@@ -7,11 +7,12 @@
  * 不写剪贴板的命令（`p`/`J`/`u`/缩进…）不改它；`u` 会恢复寄存器，属已知偏差。 */
 static bool s_reg_linewise;
 
-/* 单条命令可用的键码预算。发送队列是 256 格且**溢出静默丢键**（= 数据损坏，见 design §2），
- * 故带计数的命令按实测每键成本自行截断，绝不让队列到顶。留 6 格余量。 */
+/* 单条命令可用的键码预算（README §4.4 的 256 软上限，与队列无关）。
+ * 带计数的命令按实测每键成本自行截断；超过上限只是停止几何扩展，绝不丢键。 */
 #define KV_CMD_KEY_BUDGET 250
 
-/* 剩余预算（design §4.4）：KV_CMD_KEY_BUDGET − 尚在队列里的键数，下限 0。 */
+/* 剩余预算（design §4.4）：同步发键后不会有积压，恒为 KV_CMD_KEY_BUDGET；
+ * 保留接口给各发射器做确定性截断。 */
 int kv_emit_room(void) {
     int room = KV_CMD_KEY_BUDGET - kv_emit_pending();
     return (room > 0) ? room : 0;
@@ -45,24 +46,54 @@ static int emit_taps_room(kv_keycode_t kc, int n, int reserve) {
 void kv_emit_reset_reg(void) { s_reg_linewise = false; }
 bool kv_emit_reg_linewise(void) { return s_reg_linewise; }
 
+/* NEW-07 (final5): tag a tap as a normalized NORMAL-mode direction motion.
+ * The QMK adapter keeps the physical Ctrl/Alt/GUI only for these four motions
+ * (TR-4.5-06 / NM-05 / TR-T4.5-06); operator/indent/Visual selection frames
+ * stay exact so a held Alt/Ctrl/GUI cannot widen `dl`/`dj`/`>j`. */
+static void emit_phys_tap(kv_keycode_t kc) {
+    kv_emit_phys_motion_begin();
+    kv_emit_tap(kc);
+    kv_emit_phys_motion_end();
+}
+
 static void emit_motion_once(kv_motion_t m) {
     switch (m) {
-        case M_H:      kv_emit_tap(KV_LEFT);  break;
-        case M_J:      kv_emit_tap(KV_DOWN);  break;
-        case M_K:      kv_emit_tap(KV_UP);    break;
-        case M_L:      kv_emit_tap(KV_RGHT);  break;
+        case M_H:      emit_phys_tap(KV_LEFT);  break;
+        case M_J:      emit_phys_tap(KV_DOWN);  break;
+        case M_K:      emit_phys_tap(KV_UP);    break;
+        case M_L:      emit_phys_tap(KV_RGHT);  break;
         case M_W:
         case M_WBIG:
         case M_E:
         case M_EBIG:   kv_emit_tap(KV_LCTL_KC(KV_RGHT)); break;
         case M_B:
         case M_BBIG:   kv_emit_tap(KV_LCTL_KC(KV_LEFT)); break;
-        case M_ZERO:
+        case M_ZERO:   kv_emit_tap(KV_HOME); kv_emit_tap(KV_HOME); break;
         case M_CARET:  kv_emit_tap(KV_HOME);  break;
         case M_DOLLAR: kv_emit_tap(KV_END);   break;
         case M_G_BIG:  kv_emit_tap(KV_LCTL_KC(KV_END));  break;
         case M_GG:     kv_emit_tap(KV_LCTL_KC(KV_HOME)); break;
         default: break;
+    }
+}
+
+/* Counted host chords: `3+Shift+Left` / `3+Ctrl+Shift+Left` must repeat the
+ * *shifted* arrow (TR-4.5-06 count extension).  The glue encodes the physical
+ * Shift into the vim keycode (KV_MOD_LSFT); only the four direction arrows
+ * carry it into the emitted chord.  `^`/`$` are shifted command encodings
+ * (KV_C_CARET/KV_C_DLR), not a physical Shift request. */
+static void emit_motion_once_mods(kv_motion_t m, kv_keycode_t mods) {
+    const bool sft = (mods & (KV_MOD_LSFT | KV_MOD_RSFT)) != 0;
+    if (!sft) { emit_motion_once(m); return; }
+    switch (m) {
+        case M_H:      emit_phys_tap(KV_LSFT_KC(KV_LEFT));  break;
+        case M_J:      emit_phys_tap(KV_LSFT_KC(KV_DOWN));  break;
+        case M_K:      emit_phys_tap(KV_LSFT_KC(KV_UP));    break;
+        case M_L:      emit_phys_tap(KV_LSFT_KC(KV_RGHT));  break;
+        /* KV_C_CARET / KV_C_DLR are *shifted command encodings*, not a
+         * physical Shift request; emitting them shifted would turn `^` into
+         * Shift+Home (H-E15/H-E16). */
+        default:       emit_motion_once(m);               break;
     }
 }
 
@@ -72,6 +103,12 @@ void kv_emit_motion(kv_motion_t m, int n) {
     for (int i = 0; i < n; i++) emit_motion_once(m);
 }
 
+void kv_emit_motion_mods(kv_motion_t m, int n, kv_keycode_t mods) {
+    if (n < 1) n = 1;
+    n = kv_emit_clamp_n(n, 0, 1);
+    for (int i = 0; i < n; i++) emit_motion_once_mods(m, mods);
+}
+
 /* Emit the shifted selection keys for an operator range.
  *
  * 键码预算（design §4.4）：`tail_fixed`/`tail_per` 是调用方在本函数返回后**还会发的**
@@ -79,8 +116,8 @@ void kv_emit_motion(kv_motion_t m, int n) {
  * 调用方若还有按 n 缩放的尾键（`y` 的光标回位），必须用返回的 n 而不是入参。
  * 成本模型（实测）：
  *   普通动作（h/l/0/^/$ 与词动作）：0 + 1×n
- *   `j`：Home + Shift+Down×(n+1)   ⇒ 2 + 1×n
- *   `k`：Home,End,Right + Shift+Up×(n+1) ⇒ 4 + 1×n
+ *   `j`：Home,Home + Shift+Down×(n+1)   ⇒ 3 + 1×n
+ *   `k`：Home,Home,Up×n,Home + Shift+Down×(n+1) ⇒ 4 + 2×n
  *   `G`：Home + Ctrl+Shift+End      ⇒ 2（不用 n）
  *   `gg`：End,Right + Ctrl+Shift+Home ⇒ 3（不用 n） */
 static int emit_op_range(kv_motion_t m, int n, int tail_fixed, int tail_per) {
@@ -88,8 +125,8 @@ static int emit_op_range(kv_motion_t m, int n, int tail_fixed, int tail_per) {
     int rfix = 0, rper = 1;
     switch (m) {
         case M_H:      sel = KV_LSFT_KC(KV_LEFT);  break;
-        case M_J:      rfix = 2;                   break;
-        case M_K:      rfix = 4;                   break;
+        case M_J:      rfix = 3;                   break;
+        case M_K:      rfix = 4; rper = 2;         break;
         case M_L:      sel = KV_LSFT_KC(KV_RGHT);  break;
         case M_W:
         case M_WBIG:
@@ -108,18 +145,21 @@ static int emit_op_range(kv_motion_t m, int n, int tail_fixed, int tail_per) {
     /* 行选动作（j/k/G/gg）在 Vim 里是**整行**操作：先把光标移到行首再扩选。
      * `dj` = 当前行 + 下一行 = 2 行（即 n+1 行），`2dj` = 3 行；`dG`/`dgg` 到文档端。
      * 旧实现从**当前列**开始 Shift+Down，实际切掉"上一行尾部 + 下一行头部"（数据损坏）。 */
-    if (m == M_J) {                       /* 向下：Home + Shift+Down×(n+1) = n+1 行 */
+    if (m == M_J) {                       /* 向下：Home,Home + Shift+Down×(n+1) = n+1 行 */
+        kv_emit_tap(KV_HOME);
         kv_emit_tap(KV_HOME);
         kv_emit_taps(KV_LSFT_KC(KV_DOWN), n + 1);
         return n;
     }
     if (m == M_K) {
-        /* 向上：锚点必须**越过当前行的行尾换行**（End, Right）到下一行行首，半开区间
-         * [anchor,cursor) 才包含当前行的换行 —— 否则 `d` 会删掉行内容却留下一个空行。 */
+        /* 向上（README §4.5b：不能直接 Shift+Up 越锚，宿主会塌选区少删一行）：
+         * Home,Home, Up×n（先把光标移到上一 n 行行首）, Home,
+         * Shift+Down×(n+1)（向下重建 n+1 行选区，含当前行）, Ctrl+X/C。 */
         kv_emit_tap(KV_HOME);
-        kv_emit_tap(KV_END);
-        kv_emit_tap(KV_RGHT);
-        kv_emit_taps(KV_LSFT_KC(KV_UP), n + 1);
+        kv_emit_tap(KV_HOME);
+        kv_emit_taps(KV_UP, n);
+        kv_emit_tap(KV_HOME);
+        kv_emit_taps(KV_LSFT_KC(KV_DOWN), n + 1);
         return n;
     }
     if (m == M_G_BIG) {                   /* 到末行：Home + Ctrl+Shift+End */
@@ -270,14 +310,14 @@ void kv_emit_indent_motion(kv_keycode_t ang, kv_motion_t m, int n) {
         return;
     }
     if (m == M_K) {
-        /* 向上：锚点越过当前行行尾换行（同 op+动作），活动端落在范围内**首行**；
-         * 宿主 Tab 的插入点就在光标处 ⇒ 光标已在"首个非空白"，只需 Esc 取消残留选区。
-         * 成本：3(Home,End,Right) + (n+1)(Shift+Up) + 2(tab,Esc) = 6 + 1×n。 */
-        n = kv_emit_clamp_n(n, 6, 1);
+        /* README §4.5b：Home,Home,Up×N,Home,Shift+Down×(N+1),Tab。
+         * 成本：3 Home + 2×N + 1 Down + 2(tab,Esc) = 6 + 2×N。 */
+        n = kv_emit_clamp_n(n, 6, 2);
         kv_emit_tap(KV_HOME);
-        kv_emit_tap(KV_END);
-        kv_emit_tap(KV_RGHT);
-        kv_emit_taps(KV_LSFT_KC(KV_UP), n + 1);
+        kv_emit_tap(KV_HOME);
+        kv_emit_taps(KV_UP, n);
+        kv_emit_tap(KV_HOME);
+        kv_emit_taps(KV_LSFT_KC(KV_DOWN), n + 1);
         kv_emit_tap(tab);
         kv_emit_tap(KV_ESC);
         return;
@@ -308,34 +348,14 @@ void kv_emit_indent_motion(kv_keycode_t ang, kv_motion_t m, int n) {
 void kv_emit_indent_line(kv_keycode_t ang, int n) {
     if (n < 1) n = 1;
     kv_keycode_t tab = (ang == KV_C_GT) ? KV_TAB : KV_LSFT_KC(KV_TAB);
-    /* 多行成本：2(Home,Home) + (n−1)(Shift+Down) + 1(Shift+End) + 1(Shift+→)
-     *           + 1(tab) + 1(Esc) + n(Up) + 1(Home) + [1(Right) 仅 `>`]
-     *           = (6 或 7) + 2×n。
-     * 截断到 1 时退化为下面的单行分支（无选区，行首插 Tab），仍是完整命令。 */
-    n = kv_emit_clamp_n(n, (ang == KV_C_GT) ? 7 : 6, 2);
-    /* 真实 Vim：`>>` 1 行、`2>>` 2 行、`3>>` 3 行。
-     * 顺序关键（同 `dd`/`yy`/`cc`）：先下移 (n−1) 次、**再** Shift+End/Shift+→ 把行尾换行纳入
-     * 半开选区。若用旧的 `Shift+Down×n`（或把 End/→ 放在下移之前），宿主在**末行**会把下移
-     * 夹取到行首/行首之后 ⇒ 计数触到缓冲区末尾时**少缩进最后一行**（`3>>`@L2 只缩进 2 行，
-     * Vim 缩进 3 行）。下移 (n−1) 次后补 End/→ 不依赖"再下一行存在"，故末行也能选全。 */
-    if (n == 1) {
-        /* 单行：`Home, Tab`（**无选区** = 在行首插入一个 Tab）。宿主插入后光标停在插入点
-         * 之后 = 未缩进行的"首个非空白"，与真实 Vim 的 `>>x` ⇒ `\t2` 完全一致；且不会
-         * 因 Shift+Down 在末行被夹取而多缩进。 */
-        kv_emit_tap(KV_HOME);
-        kv_emit_tap(tab);
-        return;
-    }
+    /* README §2.10d / v3 IND-03/IND-06: `N>>` = Home,Home,Shift+Down×N,Tab —
+     * N counted lines, not N tabs on the current line.  The host indents every
+     * line touched by the line selection.  Cost = 2 Home + 1×(N down) + 1 Tab. */
+    n = kv_emit_clamp_n(n, 3, 1);
     kv_emit_tap(KV_HOME);
     kv_emit_tap(KV_HOME);
-    if (n > 1) kv_emit_taps(KV_LSFT_KC(KV_DOWN), n - 1);
-    kv_emit_tap(KV_LSFT_KC(KV_END));
-    kv_emit_tap(KV_LSFT_KC(KV_RGHT));
+    kv_emit_taps(KV_LSFT_KC(KV_DOWN), n);
     kv_emit_tap(tab);
-    kv_emit_tap(KV_ESC);          /* 取消宿主残留选区（D6：否则 x/p/. 替换整段 = 数据损坏） */
-    kv_emit_taps(KV_UP, n);       /* 回到范围内首行（Shift+→ 已把活动端带到第 n+1 行行首） */
-    kv_emit_tap(KV_HOME);
-    if (ang == KV_C_GT) kv_emit_tap(KV_RGHT);  /* 首个非空白（刚插入的 Tab 之后） */
 }
 
 /* design §4.9 VISUAL_LINE（v2）—— 与真实 Vim 行选对齐，动作方向无关。
@@ -417,7 +437,16 @@ void kv_emit_vline_action(kv_keycode_t op, bool dir_up) {
     switch (op) {
         case KV_Y: kv_emit_tap(KV_LCTL_KC(KV_C)); kv_emit_tap(KV_ESC); break;
         case KV_D: kv_emit_tap(KV_LCTL_KC(KV_X)); break;
-        case KV_C: kv_emit_tap(KV_LCTL_KC(KV_X)); kv_emit_tap(KV_LSFT_KC(KV_ENT)); break;
+        case KV_C:
+            /* README §4.5b / TR-2.5-09/10: delete the whole line, leave one
+             * empty line, then put the cursor ON that empty line.  The
+             * Shift+Enter creates the line while the cursor stays on the next
+             * one; LEFT must follow (review N-D5).  Same sequence as the
+             * NORMAL `cc`/`S` branch (kv_emit_line_op). */
+            kv_emit_tap(KV_LCTL_KC(KV_X));
+            kv_emit_tap(KV_LSFT_KC(KV_ENT));
+            kv_emit_tap(KV_LEFT);
+            break;
         case KV_P: kv_emit_tap(KV_LCTL_KC(KV_V)); kv_emit_tap(KV_ESC); break;
         default: break;
     }
@@ -435,10 +464,9 @@ void kv_emit_visual_motion(kv_keycode_t kc) {
         case KV_C_B:                kv_emit_tap(KV_CS(KV_LEFT)); break;
         case KV_0: case KV_C_CARET: kv_emit_tap(KV_LSFT_KC(KV_HOME)); break;
         case KV_C_DLR:
-            /* 真实 Vim 的 visual `$` 把行尾**换行**也纳入选区（v$d 会删掉换行），
-             * 故 Shift+End 之后要再 Shift+Right 越过换行。 */
+            /* README §4.5b / v3 TR-4.5b-74：字符选 `$` 只发 Shift+End，
+             * **不含** Shift+Right（行选 `$` 由调用方判断为不发键）。 */
             kv_emit_tap(KV_LSFT_KC(KV_END));
-            kv_emit_tap(KV_LSFT_KC(KV_RGHT));
             break;
         case KV_C_G:                kv_emit_tap(KV_CS(KV_END));  break;
         default: break;
@@ -507,33 +535,24 @@ void kv_emit_visual_word_back_anchor(int n) {
     kv_emit_taps(KV_CS(KV_LEFT), n);
 }
 
-/* `x`：真实 Vim 删光标下 1 字符**并写无名寄存器**（`xp` 交换字符）。旧实现只发 Delete，
- * 剪贴板不更新 ⇒ `xp` 变成"删一个字符"（独立审查 D7）。Shift+Right 选中的就是光标下 1 字符
- * （宿主 Shift+→ 按**字符**前进，行尾时选中的是末字符本身而非换行）。 */
-/* `x`/`Nx`：真实 Vim 删光标下 N 字符**并写无名寄存器**（`xp` 交换字符）。一次选中 N 个字符
- * 再剪切 —— 寄存器拿到全部 N 个（审查 P0-6），键码 N+1（逐个删是 3N，`99X` = 297 键会撑爆
- * 256 格发送队列 → **静默丢键** = 数据损坏，审查 P0-1）。Shift+→ 按**字符**前进，行尾时
- * 选中的是末字符本身而非换行。 */
+/* `x`/`Nx`：README §3.3.2 / §4.5b —— 走 Delete 键，宿主直接删，**不写剪贴板**
+ * （因此 `xp` 在本项目中不成立）。寄存器类型复位为字符级，但内容不更新。 */
 void kv_emit_delete_char_n(int n) {
     if (n < 1) n = 1;
     s_reg_linewise = false;
-    n = kv_emit_clamp_n(n, 1, 1);      /* Shift+Right×n + Ctrl+X */
-    kv_emit_taps(KV_LSFT_KC(KV_RGHT), n);
-    kv_emit_tap(KV_LCTL_KC(KV_X));
+    n = kv_emit_clamp_n(n, 0, 1);
+    kv_emit_taps(KV_DEL, n);
 }
 void kv_emit_delete_char(void) { kv_emit_delete_char_n(1); }
 
-/* `X`/`NX`：删光标**前** N 字符并写寄存器。列 0 时 Vim 是 no-op；若用 Shift+Left,Ctrl+X，
- * 宿主空选区会被当成"剪切整行"（数据损坏），故先 Ctrl+C 复制选区再 BSPC 删选区。
- * **已知偏差**：列 0 且**不在缓冲区开头**时，宿主 `Shift+Left` 会回绕选中上一行的换行，
- * BSPC 就把它删掉 → 两行被拼接（Vim 是 no-op）。引擎读不到列号，固有。 */
+/* `X`/`NX`：README §3.3.2 / §4.5b —— 走 Backspace 键，**不写剪贴板**。
+ * 已知偏差：列 0 且不在缓冲区开头时 Backspace 会拼接上一行（Vim 是 no-op）；
+ * 引擎读不到列号，固有。 */
 void kv_emit_backspace_char_n(int n) {
     if (n < 1) n = 1;
     s_reg_linewise = false;
-    n = kv_emit_clamp_n(n, 2, 1);      /* Shift+Left×n + Ctrl+C + BSPC */
-    kv_emit_taps(KV_LSFT_KC(KV_LEFT), n);
-    kv_emit_tap(KV_LCTL_KC(KV_C));
-    kv_emit_tap(KV_BSPC);
+    n = kv_emit_clamp_n(n, 0, 1);
+    kv_emit_taps(KV_BSPC, n);
 }
 void kv_emit_backspace_char(void) { kv_emit_backspace_char_n(1); }
 
@@ -596,15 +615,25 @@ void kv_emit_visual_paste(void)  { kv_emit_tap(KV_LCTL_KC(KV_V)); kv_emit_tap(KV
  * 旧实现一律 Ctrl+V（`P` 先 `←`）：`xp`/`ylp`/`ddp` 都会粘错位置（行级 `yyp` 恰好蒙对）。 */
 void kv_emit_paste_n(bool before, int n) {
     if (n < 1) n = 1;
-    /* 定位键数（固定）：行级 p 是 End,→ 2 键，字符级 p 是 → 1 键，P 无定位。
-     * 成本 = 定位 + 1×n（Ctrl+V），尾键没有别的。**先截断再定位**：
-     * 定位键会占掉预算，若先发再取 room，算出的 n 会偏大。 */
-    const int loc = before ? 0 : (s_reg_linewise ? 2 : 1);
+    /* README §4.5b:
+     *   字符级 P → Ctrl+V（粘在光标前）；行级 P → Home, Ctrl+V（粘在当前行上方）
+     *   字符级 p → Right, Ctrl+V；行级 p → End,Right,Shift+Enter, Ctrl+V（下一行新建）
+     * 成本 = 定位 + 1×n（Ctrl+V）。**先截断再定位**：定位键会占掉预算，
+     * 若先发再取 room，算出的 n 会偏大。 */
+    const int loc = before ? (s_reg_linewise ? 1 : 0)
+                           : (s_reg_linewise ? 3 : 1);
     n = kv_emit_clamp_n(n, loc, 1);
     /* **只定位一次**：逐个"定位 + 粘贴"会把副本交错插到不同位置（审查 P0-5）。 */
-    if (!before) {
-        if (s_reg_linewise) { kv_emit_tap(KV_END); kv_emit_tap(KV_RGHT); }
-        else                { kv_emit_tap(KV_RGHT); }
+    if (before) {
+        if (s_reg_linewise) kv_emit_tap(KV_HOME);
+    } else {
+        if (s_reg_linewise) {
+            kv_emit_tap(KV_END);
+            kv_emit_tap(KV_RGHT);
+            kv_emit_tap(KV_LSFT_KC(KV_ENT));
+        } else {
+            kv_emit_tap(KV_RGHT);
+        }
     }
     kv_emit_taps(KV_LCTL_KC(KV_V), n);
 }

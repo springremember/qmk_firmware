@@ -38,7 +38,17 @@ kv_token_t kv_classify(kv_keycode_t kc) {
         case KV_P:         return T_P;
         case KV_C_P:       return T_PUP;
         case KV_S:         return T_s;
-        default:           return T_OTHER;
+        default: break;
+    }
+    /* TR-4.5-06 count extension: a physically held Shift is encoded on the
+     * arrow's vim keycode (KV_H|KV_MOD_LSFT).  It is still a motion; the
+     * shifted command codes (KV_C_D etc.) were matched exactly above. */
+    switch (KV_BASIC(kc)) {
+        case KV_H: case KV_J: case KV_K: case KV_L:
+        case KV_W: case KV_E: case KV_B:
+            return T_MOTION;
+        default:
+            return T_OTHER;
     }
 }
 

@@ -25,6 +25,10 @@ typedef enum {
 /* Emit a standalone motion (n times). */
 void kv_emit_motion(kv_motion_t m, int n);
 
+/* Same, but keep the Shift bit encoded in the source keycode (counted
+ * Shift+arrow / Ctrl+Shift+arrow host chords). */
+void kv_emit_motion_mods(kv_motion_t m, int n, kv_keycode_t mods);
+
 /* Emit an operator (d/y/c) combined with a motion.  chg => change (Insert). */
 void kv_emit_op_motion(kv_keycode_t op, kv_motion_t m, int n);
 

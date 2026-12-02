@@ -8,6 +8,7 @@ void kv_init(void) {
     rec_clear();
     s_last_len = 0;
     s_replaying = false;
+    kv_visual_reset_state(); /* visual.c contract: init starts with a clean model */
     kv_emit_clear();
     kv_emit_reset_reg();   /* 无名寄存器类型复位（design §4.4 p/P 定位） */
 }
@@ -81,6 +82,7 @@ void kv_task(uint32_t now_ms) {
 kv_mode_t kv_get_mode(void) { return s_mode; }
 bool      kv_vim_enabled(void) { return s_enabled; }
 bool      kv_pending(void) { return s_state != ST_IDLE; }
+bool      kv_count_only(void) { return s_state == ST_CNT; }
 bool      kv_visual_count_pending(void) { return s_visual_digits > 0 || s_visual_gp; }
 void      kv_visual_cancel(void) {
     // 与 kv_cancel() 等价：作废未完成输入（计数/操作符/g 前缀）+ 丢弃 repeat 记录。
@@ -92,6 +94,14 @@ void kv_set_mode(kv_mode_t m) {
     /* 只在**明确回到 NORMAL** 时提交：切到 MOUSE（鼠标层）不得把插入从中间劈开并
      * 吞掉后半段（P1-2）。design §4.14：提交点是 INSERT→NORMAL 转换。 */
     if (m == KV_MODE_NORMAL) rec_commit_insert();
+    /* Review E1: every path that leaves VISUAL/VLINE (CAG+Esc, mouse entry,
+     * the Esc press snapshot, ...) must reset the visual offset model, not
+     * only feed_visual()'s own Esc/d/c/y exits.  Otherwise `V j Alt+Esc`
+     * leaks s_vl_off into the next `V k` session. */
+    if ((s_mode == KV_MODE_VISUAL || s_mode == KV_MODE_VISUAL_LINE) &&
+        m != s_mode) {
+        kv_visual_reset_state();
+    }
     s_mode = m;
     abort_input();
 }

@@ -49,14 +49,19 @@ kv_feed_t feed_normal(kv_keycode_t kc) {
                 case T_g_LOWER: s_state = ST_GP; return R_CONSUMED;
                 case T_Z_BIG:  s_state = ST_ZP; return R_CONSUMED;
                 case T_MOTION: case T_ZERO: case T_CARET: case T_DOLLAR:
-                    kv_emit_motion(motion_of(kc), 1); return R_CONSUMED;
+                    kv_emit_motion_mods(motion_of(kc), 1, KV_MODS(kc)); return R_CONSUMED;
                 case T_G_BIG:  kv_emit_motion(M_G_BIG, 1); return R_CONSUMED;
                 case T_S_BIG:  kv_emit_line_op(KV_C, 1); s_mode = KV_MODE_INSERT; return R_CONSUMED;
                 case T_INSERT: kv_emit_enter_insert(kc); s_mode = KV_MODE_INSERT; s_ins_count = 1; return R_CONSUMED;
                 case T_VISUAL:
                     /* The host owns the selection: v selects the character under
                      * the cursor, V selects the whole line.  Without this the
-                     * following d/c/y would act on an empty selection. */
+                     * following d/c/y would act on an empty selection.
+                     * Review E1: entering Visual from NORMAL must reset the
+                     * offset model too (a previous VLINE session can leave
+                     * s_vl_off/s_vl_up behind; `V k` then emits a re-anchor
+                     * sequence instead of a simple one-line extension). */
+                    kv_visual_reset_state();
                     if (kc == KV_C_V) {
                         kv_emit_tap(KV_HOME);
                         kv_emit_tap(KV_LSFT_KC(KV_END));
@@ -64,6 +69,7 @@ kv_feed_t feed_normal(kv_keycode_t kc) {
                     } else {
                         kv_emit_tap(KV_LSFT_KC(KV_RGHT));
                         s_mode = KV_MODE_VISUAL;
+                        kv_visual_enter_state();
                     }
                     return R_CONSUMED;
                 case T_X: case T_XUP: case T_s: case T_C_BIG: case T_D_BIG:
@@ -80,12 +86,16 @@ kv_feed_t feed_normal(kv_keycode_t kc) {
             int i;
             switch (t) {
                 case T_DIGIT:
-                    if (s_ctx.count < 10) s_ctx.count = s_ctx.count * 10 + digit_of(kc);
+                    /* README §3.2 / §3.3.7: counts are a SINGLE digit, and a
+                     * later digit replaces the earlier one (3 then 5 then j
+                     * moves 5, not 35). */
+                    s_ctx.count = digit_of(kc);
                     return R_CONSUMED;
                 case T_OP:     s_state = ST_OP; s_ctx.op = kc; s_ctx.has_op = true; return R_CONSUMED;
                 case T_INDENT: s_state = ST_ANG; s_ctx.ang = kc; s_ctx.has_ang = true; return R_CONSUMED;
                 case T_MOTION: case T_ZERO: case T_CARET: case T_DOLLAR:
-                    kv_emit_motion(motion_of(kc), n); reset_pending(); return R_CONSUMED;
+                    kv_emit_motion_mods(motion_of(kc), n, KV_MODS(kc));
+                    reset_pending(); return R_CONSUMED;
                 case T_G_BIG:  kv_emit_motion(M_G_BIG, 1); reset_pending(); return R_CONSUMED;
                 case T_g_LOWER: s_state = ST_GP; return R_CONSUMED;
                 case T_Z_BIG:  s_state = ST_ZP; return R_CONSUMED;
@@ -120,6 +130,7 @@ kv_feed_t feed_normal(kv_keycode_t kc) {
                     } else {
                         kv_emit_tap(KV_LSFT_KC(KV_RGHT));
                         s_mode = KV_MODE_VISUAL;
+                        kv_visual_enter_state();
                     }
                     reset_pending();
                     return R_CONSUMED;
@@ -154,7 +165,11 @@ kv_feed_t feed_normal(kv_keycode_t kc) {
                     if (s_ctx.op == KV_C) s_mode = KV_MODE_INSERT;
                     reset_pending(); return R_CONSUMED;
                 case T_g_LOWER: s_state = ST_GP; return R_CONSUMED;
-                case T_COUNT:  s_state = ST_OPCNT; s_ctx.count2 = digit_of(kc); return R_CONSUMED;
+                case T_COUNT:
+                    /* README §2.10a: counting is only allowed before the
+                     * operator (3dw); a digit after the operator is swallowed
+                     * so 2d3w stays 2dw, not 6dw. */
+                    return R_CONSUMED;
                 default:
                     reset_pending();
                     return R_REIDENTIFY;
@@ -162,16 +177,18 @@ kv_feed_t feed_normal(kv_keycode_t kc) {
         }
 
         case ST_OPCNT: {
+            const int n = kv_ctx_n(&s_ctx);
             switch (t) {
                 case T_DIGIT:
-                    if (s_ctx.count2 < 10) s_ctx.count2 = s_ctx.count2 * 10 + digit_of(kc);
+                    /* operator-side digits are swallowed (README §2.10a) */
                     return R_CONSUMED;
                 case T_MOTION: case T_CARET: case T_DOLLAR:
-                    kv_emit_op_motion(s_ctx.op, motion_of(kc), fold_counts(kv_ctx_n(&s_ctx), s_ctx.count2));
+                    kv_emit_op_motion(s_ctx.op, motion_of(kc), n);
                     if (s_ctx.op == KV_C) s_mode = KV_MODE_INSERT;
                     reset_pending(); return R_CONSUMED;
-                case T_ZERO: /* d20: 0 continues the count; d20 alone is not a command */
-                    if (s_ctx.count2 < 10) s_ctx.count2 = s_ctx.count2 * 10;
+                case T_ZERO:
+                    /* d0 is target 0 (handled in ST_OP); this state is only
+                     * reachable from a swallowed digit, so stay swallowed. */
                     return R_CONSUMED;
                 case T_G_BIG:
                     kv_emit_op_motion(s_ctx.op, M_G_BIG, 1);
@@ -197,7 +214,9 @@ kv_feed_t feed_normal(kv_keycode_t kc) {
                     kv_emit_indent_motion(s_ctx.ang, M_ZERO, 1); reset_pending(); return R_CONSUMED;
                 case T_G_BIG:  kv_emit_indent_motion(s_ctx.ang, M_G_BIG, 1); reset_pending(); return R_CONSUMED;
                 case T_g_LOWER: s_state = ST_GP; return R_CONSUMED;
-                case T_COUNT:  s_state = ST_ANGCnt; s_ctx.count2 = digit_of(kc); return R_CONSUMED;
+                case T_COUNT:
+                    /* same single-side rule as operators (3>>) */
+                    return R_CONSUMED;
                 default:
                     reset_pending();
                     return R_REIDENTIFY;
@@ -205,15 +224,14 @@ kv_feed_t feed_normal(kv_keycode_t kc) {
         }
 
         case ST_ANGCnt: {
+            const int n = kv_ctx_n(&s_ctx);
             switch (t) {
                 case T_DIGIT:
-                    if (s_ctx.count2 < 10) s_ctx.count2 = s_ctx.count2 * 10 + digit_of(kc);
                     return R_CONSUMED;
                 case T_MOTION: case T_CARET: case T_DOLLAR:
-                    kv_emit_indent_motion(s_ctx.ang, motion_of(kc), fold_counts(kv_ctx_n(&s_ctx), s_ctx.count2));
+                    kv_emit_indent_motion(s_ctx.ang, motion_of(kc), n);
                     reset_pending(); return R_CONSUMED;
                 case T_ZERO:
-                    if (s_ctx.count2 < 10) s_ctx.count2 = s_ctx.count2 * 10;
                     return R_CONSUMED;
                 case T_G_BIG:  kv_emit_indent_motion(s_ctx.ang, M_G_BIG, 1); reset_pending(); return R_CONSUMED;
                 case T_g_LOWER: s_state = ST_GP; return R_CONSUMED;

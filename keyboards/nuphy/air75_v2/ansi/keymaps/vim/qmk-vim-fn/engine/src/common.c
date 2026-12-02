@@ -29,6 +29,11 @@ bool    s_visual_gp;
 void reset_pending(void) {
     kv_ctx_reset(&s_ctx);
     s_state = ST_IDLE;
+    /* N-F-06: VISUAL/VLINE keep their count/g-prefix outside s_state.  An
+     * abort or mode change (Esc, CAG+Esc, mouse entry, ...) must drop them as
+     * well; engine.c's kv_visual_cancel() already documents this contract. */
+    s_visual_digits = 0;
+    s_visual_gp     = false;
 }
 
 int digit_of(kv_keycode_t kc) {
@@ -79,7 +84,19 @@ kv_motion_t motion_of(kv_keycode_t kc) {
         case KV_C_CARET: return M_CARET;
         case KV_C_DLR:   return M_DOLLAR;
         case KV_C_G:     return M_G_BIG;
-        default:         return M_NONE;
+        default: break;
+    }
+    /* Counted Shift+arrow: classify() accepted KV_H|KV_MOD_LSFT as a motion;
+     * map it back to the same motion kind. */
+    switch (KV_BASIC(kc)) {
+        case KV_H: return M_H;
+        case KV_J: return M_J;
+        case KV_K: return M_K;
+        case KV_L: return M_L;
+        case KV_W: return M_W;
+        case KV_E: return M_E;
+        case KV_B: return M_B;
+        default:   return M_NONE;
     }
 }
 

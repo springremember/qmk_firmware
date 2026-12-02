@@ -63,5 +63,7 @@ void rec_replay_n(int n);
 void       do_single(kv_token_t t, kv_keycode_t kc);
 kv_feed_t  feed_normal(kv_keycode_t kc);
 kv_feed_t  feed_visual(kv_keycode_t kc);
+/* Initialise the character-VISUAL offset model on a NORMAL `v` entry. */
+void       kv_visual_enter_state(void);
 
 #endif /* ENGINE_INTERNAL_H */

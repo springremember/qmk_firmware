@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // vim_keymap_common.h — shared keymap layer for the qmk-vim-fn engine.
-// Design authority: qmk-vim-fn/vim/design.md §4.9 (mouse mode), §4.10
-// (key-up / modifiers), §4.12 (single-source vim_pipeline_process chain).
 //
-// All keyboards share this file.  Keyboard-specific bits (RGB LED index,
-// vendor combos, physical key definitions, VIA) stay in the keymap.
+// Design authority: qmk-vim-fn/README.md (32-layer layout) and the Air75 V2
+// 承接报告 appendix A.  The layer numbers are configuration, never hard-coded
+// in the engine; every keyboard supplies them through vim_cfg_t.
 
 #pragma once
 
@@ -20,43 +19,67 @@
 extern "C" {
 #endif
 
-/* A §2.1 keyboard-layer shortcut: matched on the base keycode plus the
- * physically-held modifier set, then emitted with the physical modifiers
- * stripped.  Comparison is side-agnostic and subset-shaped: `mods_req` names a
- * mask (e.g. MOD_MASK_CTRL = LCTL|RCTL); no requirement means no masked
- * modifier may be down, otherwise the held set must be a non-empty subset. */
-typedef void (*vim_shortcut_fn)(void);
+/* ------------------------------------------------------------------------- */
+/* VIM_* layer keycodes                                                        */
+/* ------------------------------------------------------------------------- */
+/* The mode layers contain these codes instead of host keycodes.  They live in
+ * the 0x7F00..0x7F7F range, which the NuPhy Air75 V2 firmware does not use
+ * (QK_KB occupies 0x7E00.., QK_USER starts at 0x7E40).  Keeping them away from
+ * QK_KB matters: QK_KB_0 is RF_DFU on this keyboard. */
+enum {
+    VIM_ESC = 0x7F00,
+    VIM_MOUSE,
+    VIM_TOGGLE,
+    VIM_PASSTHRU,
 
-/* Custom keycodes (design §4.19): the vim mode layers map single keys to these
- * so the engine can tell a command (d/c/y) from a plain pass-through.
- *
- * RANGE 0x7E40+ = QK_USER (QMK's user range).  It must NOT live in QK_KB
- * (0x7E00..0x7E3F): NuPhy already uses QK_KB_0.. for SIDE_SPI/MAC_DND/
- * RGB_TEST..., and an overlap turns a keyboard key into a vim command
- * (e.g. MAC_DND 0x7E15 == the old VIM_D_UPPER -> delete-to-EOL). */
-#ifndef VIM_D
-#    define VIM_D        0x7E40 /* d */
-#    define VIM_C        0x7E41 /* c */
-#    define VIM_Y        0x7E42 /* y */
-#    define VIM_CTRL_F   0x7E43 /* Ctrl+f -> PageDown */
-#    define VIM_CTRL_B   0x7E44 /* Ctrl+b -> PageUp */
-#    define VIM_D_UPPER  0x7E45 /* D */
-#    define VIM_C_UPPER  0x7E46 /* C */
-#    define VIM_Y_UPPER  0x7E47 /* Y */
-#    define VIM_X        0x7E48 /* x */
-#    define VIM_I        0x7E49 /* i */
-#    define VIM_A        0x7E4A /* a */
-#    define VIM_O        0x7E4B /* o */
-#    define VIM_V        0x7E4C /* v */
-#    define VIM_TOGGLE   0x7E4D /* Fn+Caps: vim on/off (QMK layer key) */
-#    define VIM_W        0x7E4E /* w */
-#    define VIM_B        0x7E4F /* b */
-#    define VIM_E        0x7E50 /* e */
-#    define VIM_ZERO     0x7E51 /* 0 */
-#    define VIM_DOLLAR   0x7E52 /* $ */
-#    define VIM_G_LOWER  0x7E53 /* g (prefix) */
-#    define VIM_G        0x7E54 /* G */
-#endif
+    VIM_1, VIM_2, VIM_3, VIM_4, VIM_5, VIM_6, VIM_7, VIM_8, VIM_9, VIM_0,
+
+    VIM_I, VIM_A, VIM_O, VIM_P, VIM_U, VIM_S,
+    VIM_W, VIM_B, VIM_E, VIM_X,
+    VIM_D, VIM_C, VIM_Y, VIM_V, VIM_VLINE,
+
+    VIM_D_UPPER, VIM_C_UPPER, VIM_Y_UPPER, VIM_S_UPPER, VIM_W_UPPER,
+    VIM_B_UPPER, VIM_E_UPPER, VIM_J_UPPER, VIM_G_UPPER, VIM_P_UPPER,
+    VIM_I_UPPER, VIM_A_UPPER, VIM_O_UPPER, VIM_X_UPPER,
+
+    VIM_DOLLAR, VIM_CARET, VIM_DOWN_HOME,
+    VIM_GG, VIM_VIS_GG, VIM_VLINE_GG,
+    VIM_INDENT_GT, VIM_INDENT_LT,
+
+    VIM_OP_DD, VIM_OP_DW, VIM_OP_DB, VIM_OP_DE, VIM_OP_DJ, VIM_OP_DK,
+    VIM_OP_DL, VIM_OP_D0, VIM_OP_DDOL, VIM_OP_DG_OR_GG,
+    VIM_OP_CC, VIM_OP_CW, VIM_OP_CB, VIM_OP_CE, VIM_OP_CJ, VIM_OP_CK,
+    VIM_OP_CL, VIM_OP_C0, VIM_OP_CDOL, VIM_OP_CG_OR_GG,
+    VIM_OP_YY, VIM_OP_YW, VIM_OP_YB, VIM_OP_YE, VIM_OP_YJ, VIM_OP_YK,
+    VIM_OP_YL, VIM_OP_Y0, VIM_OP_YDOL, VIM_OP_YG_OR_GG,
+    VIM_OP_GT, VIM_OP_LT,
+    VIM_OP_IND_W, VIM_OP_IND_B, VIM_OP_IND_E, VIM_OP_IND_J, VIM_OP_IND_K,
+
+    VIM_VIS_H, VIM_VIS_J, VIM_VIS_K, VIM_VIS_L,
+    VIM_VIS_W, VIM_VIS_B, VIM_VIS_E,
+    VIM_VIS_0, VIM_VIS_CARET, VIM_VIS_DOL,
+    VIM_VIS_D, VIM_VIS_X, VIM_VIS_Y, VIM_VIS_C, VIM_VIS_S, VIM_VIS_P,
+    VIM_VIS_G,
+
+    VIM_CTRL_F, VIM_CTRL_B,
+
+    /* Internal synthetic codes; never parsed as commands by the engine, but
+     * they MUST fall inside IS_VIM_KEYCODE so NORMAL `-` / `/` reach
+     * custom_process() instead of falling into QMK's ACTION_NO (review V30:
+     * 0x7F80/0x7F81 used to sit outside VIM_LAST). */
+    VIMK_UP_HOME, VIMK_FIND,
+
+    VIM_LAST
+};
+
+#define VIM_ZERO VIM_0
+
+#define IS_VIM_KEYCODE(kc) ((kc) >= VIM_ESC && (kc) < VIM_LAST)
+
+/* ------------------------------------------------------------------------- */
+/* Keyboard configuration                                                      */
+/* ------------------------------------------------------------------------- */
+typedef void (*vim_shortcut_fn)(void);
 
 typedef struct {
     uint16_t        base;      /* base QMK keycode; 0 terminates the table */
@@ -65,110 +88,97 @@ typedef struct {
     vim_shortcut_fn action;
 } vim_shortcut_t;
 
-/* Per-keyboard configuration for the shared layer.  Either of the boolean
- * callbacks may be NULL (link_ok -> always true, is_mac -> false). */
+/* Per-keyboard configuration for the shared layer.  Air75 V2 uses all 18
+ * layer fields below; shift_layer/ctrl_layer are compatibility aliases used by
+ * older host tests and older keyboards. */
 typedef struct {
-    uint8_t  fn_layer;     /* myfn layer index */
+    uint8_t  base_layer;
+    uint8_t  fn_layer;
+    /* Layer that Fn itself can open and that must outrank Fn during physical
+     * redispatch (Air75 V2: Fn+M -> MO(4), the factory side-light layer).
+     * 0 = the keyboard has no such layer. */
+    uint8_t  side_light_layer;
 
-    /* Layer-based modes (design §4.19, 2026-12 refactor).  Each vim mode is a
-     * QMK layer so that single-key commands (h/j/k/l/x/...) can be plain layer
-     * mappings and QMK owns their press/release pairing and OS auto-repeat.
-     * Set to 0xFF to keep the mode in the engine state machine instead
-     * (legacy / keyboard without spare layers). */
-    uint8_t  normal_layer; /* NORMAL mode layer (e.g. 5) */
-    uint8_t  visual_layer; /* VISUAL / VISUAL_LINE mode layer (e.g. 6) */
-    uint8_t  mouse_layer;  /* MOUSE mode layer (e.g. 7) */
-    uint8_t  shift_layer;  /* NORMAL_SHIFT overlay layer (e.g. 8), MO() only */
-    uint8_t  ctrl_layer;   /* NORMAL_CTRL overlay layer (e.g. 10), MO() only */
+    uint8_t  normal_layer;
+    uint8_t  normal_shift_l_layer;
+    uint8_t  normal_shift_r_layer;
+    uint8_t  normal_ctrl_layer;
+    uint8_t  g_normal;
+    uint8_t  delete_op_layer;
+    uint8_t  change_op_layer;
+    uint8_t  yank_op_layer;
+    uint8_t  indent_layer;
 
-    /* Mouse mode (keyboard-layer mode; engine only reports it). */
-    uint16_t trigger_kc;   /* key that toggles mouse mode on tap */
-    uint16_t mod_win;      /* modifier emitted on trigger long-press (Win) */
-    uint16_t mod_mac;      /* modifier emitted on trigger long-press (Mac) */
-    bool   (*is_mac)(void);  /* platform select, NULL -> Win */
-    bool   (*link_ok)(void); /* mouse link gate, NULL -> always ok */
-    uint16_t hold_ms;        /* tap/hold threshold (200) */
+    uint8_t  visual_layer;
+    uint8_t  visual_shift_layer;
+    uint8_t  g_visual;
+    uint8_t  visual_line_layer;
+    uint8_t  visual_line_shift_layer;
+    uint8_t  g_vline;
+
+    uint8_t  mouse_layer;
+
+    /* Compatibility aliases (keep in sync). */
+    uint8_t  shift_layer;
+    uint8_t  ctrl_layer;
+
+    /* Mouse entry (bottom Alt / right Cmd position). */
+    uint16_t trigger_kc;
+    uint16_t mod_win;
+    uint16_t mod_mac;
+    bool   (*is_mac)(void);
+    bool   (*link_ok)(void);
+    uint16_t hold_ms;
 
     /* Shift+Esc combo (Insert only). */
     bool     shift_esc_enable;
 
-    /* RGB indicator LED index used by vim_rgb_state_color(). */
+    /* RGB indicator. */
     uint16_t led_index;
-
-    /* "Back to typing" flash colour (design §4.12): while vim_insert_flash() is
-     * true the keyboard replaces the INSERT mode colour with this 0xRRGGBB
-     * value.  0 = no flash (plain INSERT colour). */
     uint32_t insert_flash_color;
 
-    /* Pipeline hooks / myfn dispatch (may be NULL). */
-    bool (*hook_pre)(uint16_t keycode, keyrecord_t *record);      /* true = consumed */
-    bool (*hook_post_myfn)(uint16_t keycode, keyrecord_t *record);/* true = consumed */
-    bool (*myfn_declared)(uint16_t keycode);                      /* myfn table membership */
-    bool (*myfn)(uint16_t keycode, bool pressed);                  /* true = consume (do not pass to QMK); false = pass */
-    void (*vim_set_enabled)(bool enabled);                        /* NULL -> kv_enable/disable */
+    /* Optional keyboard hooks (may be NULL). */
+    bool (*hook_pre)(uint16_t keycode, keyrecord_t *record);
+    bool (*hook_post_myfn)(uint16_t keycode, keyrecord_t *record);
+    bool (*myfn_declared)(uint16_t keycode);
+    bool (*myfn)(uint16_t keycode, bool pressed);
+    void (*vim_set_enabled)(bool enabled);
 
-    /* §2.1 shortcut table (base + mods), terminated by base == 0. */
     const vim_shortcut_t *shortcuts;
 } vim_cfg_t;
 
-/* Single-source interception chain (pipeline steps 0..10, design §4.12).
- * Returns true when QMK should keep processing the key (QMK polarity). */
+/* Main pipeline (QMK polarity: true = keep processing the key). */
 bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record, const vim_cfg_t *cfg);
 
-/* Reset the shared-layer static state (mouse FSM, Caps tap/hold, escape grace)
- * and re-init the engine/glue.  Call from the keymap's keyboard_post_init_user
- * instead of vim_glue_init(). */
+/* Lifecycle. */
 void vim_keymap_common_init(void);
-
-/* Housekeeping: drain the engine emit queue and service mouse long-presses. */
 void vim_keymap_common_task(uint32_t now_ms);
 
-/* Send a bare keycode with the physical modifiers temporarily stripped and
- * then restored (design §2.1 "剥修饰发裸键"). */
+/* Helpers shared with keyboard keymaps. */
 void send_plain_tap(uint16_t keycode);
-
-/* QK layer-key exemption (fn readme §3): press/release must always pass QMK. */
+/* Keyboard-supplied factory-key override (U-24; weak no-op in the shared
+ * layer).  Return true when the key was consumed. */
+bool vim_factory_mac_key(uint16_t keycode, keyrecord_t *record);
 bool vim_is_layer_key(uint16_t keycode);
-
-/* Keys the mode layers map directly (arrows, Home/End, ...): QMK owns them. */
 bool vim_is_direct_mapped(uint16_t keycode);
 
-/* Seven-state RGB colour: cyan (mouse) / red (off) / purple (visual) /
- * rose #FF0080 (visual-line) / yellow (normal pending) / blue (normal) / green
- * (insert).  `pending` never overrides Visual / Visual-Line. */
-void vim_rgb_state_color(bool enabled, kv_mode_t m, bool pending, bool mouse, uint8_t *r, uint8_t *g, uint8_t *b);
-
-/* True while the "back to typing" flash is due (design §4.13): vim is enabled,
- * the mode is INSERT, and the Esc grace window is still open — i.e. the current
- * INSERT was entered by an idle-Normal Esc, within VIM_ESC_GRACE_MS (3000 ms).
- * An in-window Esc restarts the window; leaving INSERT drops it immediately, so
- * boot / Caps-on / i,a,o,s,c ... report false, as do NORMAL / VISUAL / MOUSE.
- * The window is stamped with the 32-bit timer: the 16-bit reading wraps after
- * 65536 ms and would resurrect an already-expired window. */
+/* RGB state colour (8 colours, see README §1.3). */
+void vim_rgb_state_color(bool enabled, kv_mode_t m, bool pending, bool mouse,
+                         uint8_t *r, uint8_t *g, uint8_t *b);
+/* V6/LED-05: true only for a bare Normal count (yellow); the operator /
+ * prefix / indent / g transient layers stay blue even though kv_pending() is
+ * true there.  Keymaps should pass this instead of kv_pending(). */
+bool vim_rgb_pending(void);
 bool vim_insert_flash(void);
-
-/* Predicate AND colour in one call (design §4.12): returns true — and unpacks
- * cfg->insert_flash_color's 0xRRGGBB into the r/g/b out-params — only when
- * vim_insert_flash() holds and the configured colour is non-zero (0 = do not
- * override).  Returns false, leaving the out-params untouched, when the keyboard
- * must keep the mode colour.  The keyboard supplies the colour in cfg and
- * decides which LEDs to repaint. */
 bool vim_insert_flash_color(uint8_t *r, uint8_t *g, uint8_t *b);
-
-/* RGB indicator LED index carried by the active keyboard cfg (design §4.12:
- * the keyboard supplies only the LED position; consumed by its RGB helper). */
 uint16_t vim_rgb_led_index(void);
 
-/* Shared tap/hold timing helper (guards against a zero timer_read()). */
+/* Timers. */
 uint16_t vim_timer_start(void);
 bool     vim_timer_elapsed(uint16_t start, uint16_t ms);
-
-/* 32-bit variant for windows that may go unchecked across the 16-bit wrap
- * (design §4.13: the Esc grace window). */
 uint32_t vim_timer_start32(void);
 bool     vim_timer_elapsed32(uint32_t start, uint32_t ms);
 
-/* Default §2.1 shortcut table (identical for every keyboard). */
 extern const vim_shortcut_t vim_default_shortcuts[];
 
 #ifdef __cplusplus

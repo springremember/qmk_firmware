@@ -38,11 +38,53 @@ static void vchar_enter(void) {
     s_v_rt1 = true;
 }
 
+/* NORMAL `v` entry: the host selection is already the character under the
+ * cursor (kv_emit_visual_enter emitted Shift+Right), so the offset model must
+ * start from [0,1) instead of its power-on/reset values.  Without this the
+ * first horizontal/word/0/$ move re-anchors against an empty model
+ * (`v l` used to emit Esc,Shift+Right×3). */
+void kv_visual_enter_state(void) { vchar_enter(); }
+
 /* 重置两套可视状态。所有进入/离开可视、模式切换、kv_init、V/v 切换都经此
  * （design §4.9）：字符级偏移若不同步清掉，会把上一次的选区状态泄漏给下一次。 */
 static void vline_reset(void) {
     s_vl_off = 0; s_vl_up = false; s_vl_abs = false;
     vchar_reset();
+}
+
+/* Public reset for mode changes that leave VISUAL/VLINE without going through
+ * feed_visual() (CAG+Esc, mouse entry, the Esc press snapshot, ...).
+ * Review E1: `V j Alt+Esc` used to leave s_vl_off=1 behind, so the next
+ * `V k` emitted a different frame sequence than a fresh session. */
+void kv_visual_reset_state(void) { vline_reset(); }
+
+/* E1 regression: save/restore the complete offset model around a temporary
+ * MOUSE round-trip (see kv.h).  Restoring is deliberately explicit: only the
+ * keyboard layer knows whether the return mode is the same VISUAL/VLINE. */
+void kv_visual_snapshot(kv_visual_snapshot_t *out) {
+    if (!out) return;
+    out->vl_off    = s_vl_off;
+    out->vl_up     = s_vl_up;
+    out->vl_abs    = s_vl_abs;
+    out->v_lo      = s_v_lo;
+    out->v_hi      = s_v_hi;
+    out->v_end_r   = s_v_end_r;
+    out->v_abs     = s_v_abs;
+    out->v_word_ok = s_v_word_ok;
+    out->v_rt1     = s_v_rt1;
+}
+
+void kv_visual_restore(const kv_visual_snapshot_t *in) {
+    if (!in) return;
+    s_vl_off    = in->vl_off;
+    s_vl_up     = in->vl_up;
+    s_vl_abs    = in->vl_abs;
+    s_v_lo      = in->v_lo;
+    s_v_hi      = in->v_hi;
+    s_v_end_r   = in->v_end_r;
+    s_v_abs     = in->v_abs;
+    s_v_word_ok = in->v_word_ok;
+    s_v_rt1     = in->v_rt1;
 }
 
 /* 行选移动：把 off 从 s_vl_off 变成 s_vl_off±n，并让宿主字符选区**始终覆盖整行**。
@@ -305,11 +347,10 @@ kv_feed_t feed_visual(kv_keycode_t kc) {
     // design §4.9: 数字先在可视模式内累积（与 §4.8 一致，最多 2 位）；
     // 累积不算多键 pending（kv_pending() 在 Visual 下恒为 false）。
     if (t == T_COUNT) {
-        if (s_visual_digits < 2) { // 上限 2 位（≤99）；第 3 位起忽略
-            s_ctx.count = (s_ctx.count < 100 ? s_ctx.count : 99) * 10 + digit_of(kc);
-            if (s_ctx.count > 99) s_ctx.count = 99;
-            s_visual_digits++;
-        }
+        /* README §3.3.9 / TR-3.3.9-20: counts are a SINGLE digit and a later
+         * digit replaces the earlier one (12l == 2l), same as NORMAL. */
+        s_ctx.count = digit_of(kc);
+        s_visual_digits = 1;
         return R_CONSUMED;
     }
     if (t == T_g_LOWER) { // gg 前缀（design §4.9）：可视模式内自行处理
@@ -324,6 +365,21 @@ kv_feed_t feed_visual(kv_keycode_t kc) {
      * 行选下动作前先把"整行"选中（Home+Shift+End），使 d/y/c/s 作用于整行。 */
     /* design §4.9：动作后退出可视（Vim 语义）。行选下动作与选区方向无关：
      * kv_emit_vline_action 统一按"整行 + 行尾换行"处理。 */
+    /* VISUAL_SHIFT d/c = D/C: delete/change from the selection to the end of
+     * the line.  Expand the host selection with Shift+End first, then cut
+     * (README §2.6 / TR-2.6-02/03; review N-03).  In line-visual the range is
+     * already whole lines, so D/C behave like d/c. */
+    if (kc == KV_C_D || kc == KV_C_C) {
+        if (!vline) kv_emit_tap(KV_LSFT_KC(KV_END));
+        if (kc == KV_C_D) {
+            if (vline) kv_emit_vline_action(KV_D, s_vl_up); else kv_emit_visual_cut();
+            s_mode = KV_MODE_NORMAL;
+        } else {
+            if (vline) kv_emit_vline_action(KV_C, s_vl_up); else kv_emit_visual_change();
+            s_mode = KV_MODE_INSERT;
+        }
+        vline_reset(); reset_pending(); return R_CONSUMED;
+    }
     if (kc == KV_D || kc == KV_X) {
         if (vline) kv_emit_vline_action(KV_D, s_vl_up); else kv_emit_visual_cut();
         s_mode = KV_MODE_NORMAL; vline_reset(); reset_pending(); return R_CONSUMED;

@@ -1,8 +1,9 @@
 /* kv.h — public API of the vim engine (QMK-agnostic core).
  *
  * Design authority: ../vim/design.md (v4.7 关键接口).
- * The engine turns vim commands into host key sequences.  It never blocks:
- * emitted keys are queued and drained by kv_task() under a timer.
+ * The engine turns vim commands into host key sequences.  Emission is
+ * synchronous (README §4.1/§4.4): there is no queue and no timer drain;
+ * kv_task() stays as a no-op compatibility hook.
  */
 #ifndef KV_ENGINE_H
 #define KV_ENGINE_H
@@ -50,13 +51,34 @@ bool kv_is_vim_key(kv_keycode_t kc);
 /* Install the emit callback (a recorder in host tests). */
 void kv_set_emit(kv_emit_fn fn);
 
-/* Housekeeping: send queued emit events according to their timers. */
+/* Compatibility hook: emission is synchronous, so this is a no-op. */
 void kv_task(uint32_t now_ms);
 
 /* ---- query / set (added for the keyboard layer) ---- */
 kv_mode_t kv_get_mode(void);        /* current mode */
 bool      kv_vim_enabled(void);     /* vim master switch */
 bool      kv_pending(void);         /* any pending (count/op/prefix/indent) */
+bool      kv_count_only(void);      /* pending is a bare count (ST_CNT) */
+void      kv_visual_reset_state(void); /* reset the VISUAL/VLINE offset model */
+
+/* E1 regression: MOUSE is a temporary mode, but entering it must reset the
+ * Visual offset model (E1 contract).  The keyboard layer snapshots the model
+ * before a mouse entry and restores it when the round-trip returns to the
+ * same VISUAL/VLINE mode, so `V j <mouse tap> k` emits the same frames as a
+ * fresh session. */
+typedef struct {
+    int  vl_off;
+    bool vl_up;
+    bool vl_abs;
+    int  v_lo;
+    int  v_hi;
+    bool v_end_r;
+    bool v_abs;
+    bool v_word_ok;
+    bool v_rt1;
+} kv_visual_snapshot_t;
+void      kv_visual_snapshot(kv_visual_snapshot_t *out);
+void      kv_visual_restore(const kv_visual_snapshot_t *in);
 bool      kv_visual_count_pending(void); /* visual-mode count digits collected */
 void      kv_visual_cancel(void);        /* 作废可视模式内已累积的输入（计数 + g 前缀） */
 void      kv_set_mode(kv_mode_t m); /* set mode directly */
