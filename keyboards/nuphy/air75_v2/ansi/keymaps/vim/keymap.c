@@ -370,6 +370,8 @@ static bool vim_link_ok(void) {
 static const vim_cfg_t g_vim_cfg = {
     .base_layer                = 0,
     .fn_layer                  = 1,
+    .win_base_layer            = 2,
+    .win_fn_layer              = 3,
     .side_light_layer          = 4,
     .normal_layer              = 16,
     .normal_shift_l_layer      = 17,

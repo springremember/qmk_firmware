@@ -244,6 +244,9 @@ static uint8_t       s_mouse_wheel_n;
 /* ------------------------------------------------------------------------- */
 /* small helpers                                                              */
 /* ------------------------------------------------------------------------- */
+/* Defined after vim_layer_for_mode(), but used by it for the INSERT default. */
+static uint8_t cfg_base_layer(void);
+
 static uint8_t cfg_layer(uint8_t layer, uint8_t fallback) {
     return (layer == 0xFF) ? fallback : layer;
 }
@@ -256,8 +259,29 @@ static uint8_t vim_layer_for_mode(kv_mode_t m) {
         case KV_MODE_VISUAL_LINE: return cfg_layer(s_cfg->visual_line_layer, 28);
         case KV_MODE_MOUSE:       return cfg_layer(s_cfg->mouse_layer, 31);
         case KV_MODE_INSERT:
-        default:                  return cfg_layer(s_cfg->base_layer, 0);
+        default:                  return cfg_base_layer();
     }
+}
+
+/* Default-layer resolution.  ansi.c stores only the *base* layer in
+ * default_layer_state: Mac -> 0, Win -> 2.  Layer 3 is the Win Fn MO() layer
+ * and never becomes a default layer, so a Win Fn hold does not disturb the
+ * detection.  0xFF disables the Win pair (older keyboards). */
+static bool cfg_win_active(void) {
+    return s_cfg && s_cfg->win_base_layer != 0xFF &&
+           layer_state_cmp(default_layer_state, s_cfg->win_base_layer);
+}
+
+static uint8_t cfg_base_layer(void) {
+    if (!s_cfg) return 0;
+    if (cfg_win_active()) return s_cfg->win_base_layer;
+    return cfg_layer(s_cfg->base_layer, 0);
+}
+
+static uint8_t cfg_fn_layer(void) {
+    if (!s_cfg) return 0xFF;
+    if (cfg_win_active()) return s_cfg->win_fn_layer;
+    return s_cfg->fn_layer;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -312,7 +336,7 @@ static uint8_t raw_host_mod_mask(void) {
     if (s_raw_mod_cfg != s_cfg) {
         s_raw_mod_cfg = s_cfg;
         s_raw_mod_n   = 0;
-        const uint8_t base = cfg_layer(s_cfg->base_layer, 0);
+        const uint8_t base = cfg_base_layer();
         for (uint8_t row = 0; row < VIM_RAW_MATRIX_ROWS; row++) {
             for (uint8_t col = 0; col < VIM_RAW_MATRIX_COLS; col++) {
                 const uint16_t kc =
@@ -374,7 +398,7 @@ static bool vim_transient_active(void) {
 }
 
 static bool vim_fn_active(void) {
-    return s_cfg && s_cfg->fn_layer != 0xFF && layer_state_cmp(layer_state, s_cfg->fn_layer);
+    return s_cfg && cfg_fn_layer() != 0xFF && layer_state_cmp(layer_state, cfg_fn_layer());
 }
 
 /* E2 / README §1.2: while Fn is physically held, layer_move() would clear the
@@ -396,7 +420,7 @@ static void vim_move_layer_or_defer(uint8_t layer) {
 static bool vim_cfg_layer(uint8_t layer) {
     if (!s_cfg || layer == 0xFF) return false;
     const uint8_t ls[] = {
-        s_cfg->base_layer, s_cfg->normal_layer, s_cfg->normal_shift_l_layer,
+        cfg_base_layer(), s_cfg->normal_layer, s_cfg->normal_shift_l_layer,
         s_cfg->normal_shift_r_layer, s_cfg->normal_ctrl_layer,
         s_cfg->g_normal, s_cfg->delete_op_layer, s_cfg->change_op_layer,
         s_cfg->yank_op_layer, s_cfg->indent_layer, s_cfg->visual_layer,
@@ -914,7 +938,7 @@ static int mouse_exit_redispatch(uint16_t keycode, keyrecord_t *record) {
         kc = keymap_key_to_keycode(ret_layer, key);
     }
     if (kc == KC_TRNS) {
-        kc = keymap_key_to_keycode(cfg_layer(s_cfg->base_layer, 0), key);
+        kc = keymap_key_to_keycode(cfg_base_layer(), key);
     }
     /* Review N-D1: KC_NO is an explicit swallow in the vim layer (NORMAL maps
      * q/r/t/f/z/n/m/, to KC_NO).  Never fall through to BASE: the already
@@ -1014,17 +1038,17 @@ static void fn_redispatch_key(uint16_t kc, keyrecord_t *record, bool pressed,
                               uint8_t source_layer) {
     dispatch_custom(kc, record, pressed,
                     source_layer != 0xFF ? source_layer
-                                         : (s_cfg ? s_cfg->fn_layer : 0xFF));
+                                         : (s_cfg ? cfg_fn_layer() : 0xFF));
 }
 
 static int fn_reparse_process(uint16_t keycode, keyrecord_t *record) {
     (void)keycode;
-    if (!s_cfg || s_cfg->fn_layer == 0xFF) return 0;
-    if (!layer_state_cmp(layer_state, s_cfg->fn_layer)) return 0;
+    if (!s_cfg || cfg_fn_layer() == 0xFF) return 0;
+    if (!layer_state_cmp(layer_state, cfg_fn_layer())) return 0;
 
     const keypos_t key = record->event.key;
     uint16_t kc  = KC_TRNS;
-    uint8_t  src = s_cfg->fn_layer;
+    uint8_t  src = cfg_fn_layer();
 
     /* A layer the Fn layer itself opened sits above Fn in QMK's top-down
      * resolution, so it must win at that position: Air75 V2 Fn+M enters the
@@ -1043,8 +1067,8 @@ static int fn_reparse_process(uint16_t keycode, keyrecord_t *record) {
      * above Fn and must win at that position.  Only quantum/vendor codes
      * (>= 0x100) are taken, and vim's own mode/transient layers are excluded,
      * so Fn+1 still reaches the Fn layer's LNK_BLE1. */
-    if (kc == KC_TRNS && s_cfg->fn_layer != 0xFF) {
-        for (int l = 31; l > (int)s_cfg->fn_layer; l--) {
+    if (kc == KC_TRNS && cfg_fn_layer() != 0xFF) {
+        for (int l = 31; l > (int)cfg_fn_layer(); l--) {
             if (!layer_state_cmp(layer_state, (uint8_t)l)) continue;
             if (vim_cfg_layer((uint8_t)l)) continue;
             const uint16_t v = keymap_key_to_keycode((uint8_t)l, key);
@@ -1057,11 +1081,11 @@ static int fn_reparse_process(uint16_t keycode, keyrecord_t *record) {
     }
 
     /* README §2.0.0: Fn is resolved by physical position. */
-    if (kc == KC_TRNS) kc = keymap_key_to_keycode(s_cfg->fn_layer, key);
+    if (kc == KC_TRNS) kc = keymap_key_to_keycode(cfg_fn_layer(), key);
 
     if (kc == KC_TRNS) {
-        kc  = keymap_key_to_keycode(cfg_layer(s_cfg->base_layer, 0), key);
-        src = cfg_layer(s_cfg->base_layer, 0);
+        kc  = keymap_key_to_keycode(cfg_base_layer(), key);
+        src = cfg_base_layer();
         if (kc == KC_TRNS || kc == KC_NO) return 2;
         if (IS_MODIFIER_KEYCODE(kc)) return 2;
         if (vim_is_layer_key(kc)) return 2;
@@ -1126,7 +1150,7 @@ static int fn_reparse_process(uint16_t keycode, keyrecord_t *record) {
 /* ------------------------------------------------------------------------- */
 static uint16_t rshift_f_key(keypos_t key) {
     if (!s_cfg) return 0;
-    const uint16_t base = keymap_key_to_keycode(cfg_layer(s_cfg->base_layer, 0), key);
+    const uint16_t base = keymap_key_to_keycode(cfg_base_layer(), key);
     switch (base) {
         case KC_1: return KC_F1;
         case KC_2: return KC_F2;
@@ -1701,7 +1725,7 @@ static bool is_arrow_kc(uint16_t kc) {
 static bool reidentify_at(uint8_t origin, keyrecord_t *record) {
     const keypos_t key = record->event.key;
     uint16_t kc = keymap_key_to_keycode(origin, key);
-    if (kc == KC_TRNS) kc = keymap_key_to_keycode(cfg_layer(s_cfg->base_layer, 0), key);
+    if (kc == KC_TRNS) kc = keymap_key_to_keycode(cfg_base_layer(), key);
     if (kc == KC_TRNS) kc = KC_NO;
 
     /* README §4.5 / TR-2.10a-14/16 / TR-3.1-08 / TR-3.3.3-07 / TR-4.5-07:
@@ -1780,7 +1804,7 @@ static bool reidentify_at(uint8_t origin, keyrecord_t *record) {
              * the BASE key instead.  (Layer-move + kv_cancel already ran at
              * the top of this function: strict clear.) */
             const uint16_t base =
-                keymap_key_to_keycode(cfg_layer(s_cfg->base_layer, 0), key);
+                keymap_key_to_keycode(cfg_base_layer(), key);
             if (base != KC_NO && base != KC_TRNS && base < 0x100 &&
                 !vim_is_layer_key(base) && !IS_MODIFIER_KEYCODE(base)) {
                 vim_tap_now(base);
@@ -1834,7 +1858,7 @@ static bool alt_gui_passthrough(uint16_t keycode, keyrecord_t *record) {
         if (vim_transient_active() && keycode != VIM_PASSTHRU) return false;
     }
 
-    const uint16_t base = keymap_key_to_keycode(cfg_layer(s_cfg->base_layer, 0),
+    const uint16_t base = keymap_key_to_keycode(cfg_base_layer(),
                                                 record->event.key);
     if (base == KC_NO || base == KC_TRNS) return false;
     if (vim_is_layer_key(base) || IS_MODIFIER_KEYCODE(base)) return false;
@@ -2135,7 +2159,7 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
                     return false;
                 }
                 const uint16_t base = keymap_key_to_keycode(
-                    cfg_layer(s_cfg->base_layer, 0), record->event.key);
+                    cfg_base_layer(), record->event.key);
                 if (base != KC_NO && base != KC_TRNS && base < 0x100 &&
                     !vim_is_layer_key(base) && !IS_MODIFIER_KEYCODE(base)) {
                     const uint8_t saved = get_mods();

@@ -88,12 +88,18 @@ typedef struct {
     vim_shortcut_fn action;
 } vim_shortcut_t;
 
-/* Per-keyboard configuration for the shared layer.  Air75 V2 uses all 18
- * layer fields below; shift_layer/ctrl_layer are compatibility aliases used by
+/* Per-keyboard configuration for the shared layer.  Air75 V2 uses all layer
+ * fields below; shift_layer/ctrl_layer are compatibility aliases used by
  * older host tests and older keyboards. */
 typedef struct {
     uint8_t  base_layer;
     uint8_t  fn_layer;
+    /* Win-mode default layers (Air75 V2: 2/3).  0xFF = no separate Win
+     * layers; the shared layer then falls back to base_layer/fn_layer.
+     * Kept right after base_layer/fn_layer so the four default layers are
+     * adjacent in the config. */
+    uint8_t  win_base_layer;
+    uint8_t  win_fn_layer;
     /* Layer that Fn itself can open and that must outrank Fn during physical
      * redispatch (Air75 V2: Fn+M -> MO(4), the factory side-light layer).
      * 0 = the keyboard has no such layer. */

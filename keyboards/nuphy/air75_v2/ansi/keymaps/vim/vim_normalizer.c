@@ -1,4 +1,4 @@
-/* Strong Win→Mac default-layer normaliser.
+/* Strong Win/Mac default-layer normaliser.
  *
  * quantum/action_layer.h declares default_layer_state_set_user() with
  * __attribute__((weak)); a definition placed in keymap.c would inherit that
@@ -7,21 +7,15 @@
  * weak prototype) produces a real strong symbol and the linker resolves the
  * pass-through to it.
  *
- * The layer numbers follow README §2.0.0: Win base/Fn (2/3) normalise to the
- * Mac base/Fn (0/1).
+ * final9: the Win default layers (2/3) must stay active so that the Win bottom
+ * row (Ctrl/Win/Alt) reaches the host.  Do NOT map 2/3 back to the Mac layers
+ * 0/1; the shared layer selects the Win base/Fn layers from
+ * vim_cfg.win_base_layer / win_fn_layer instead.
  */
 #include <stdint.h>
 
 typedef uint32_t layer_state_t;
 
 layer_state_t default_layer_state_set_user(layer_state_t state) {
-    if (state & ((layer_state_t)1u << 2)) {
-        state &= ~((layer_state_t)1u << 2);
-        state |= (layer_state_t)1u << 0;
-    }
-    if (state & ((layer_state_t)1u << 3)) {
-        state &= ~((layer_state_t)1u << 3);
-        state |= (layer_state_t)1u << 1;
-    }
     return state;
 }
