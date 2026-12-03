@@ -1399,9 +1399,13 @@ static int fn_reparse_process(uint16_t keycode, keyrecord_t *record) {
             fn_push(s_fn_stack, &s_fn_n, FN_STACK, key, kc, FN_KIND_USAGE, src);
             return 1;
         }
-        vim_tap_now(kc); /* keep the physical modifiers, like QMK's own tap */
-        fn_push(s_fn_stack, &s_fn_n, FN_STACK, key, kc, FN_KIND_PLAIN, src);
-        return 1;
+        /* basic 键（F1-F12、字母、编辑键）：放行给 QMK 原生。
+         * vim_tap_now() 在同一个 scan 里同时 press+release，press 与
+         * release 落在同一个 USB 报告间隔里，主机只看到松开 —— 真机上
+         * Fn+数字（F1-F12）因此完全无效。层 1/3 优先于 BASE，QMK 的
+         * get_record_keycode 已经把 record->keycode 解析成 Fn 层的码，
+         * 直接 return 2 让 QMK 的 action 管线去发即可。 */
+        return 2;
     }
 
     /* Custom / quantum / vendor code (BLE, reset, RGB_TEST, SIDE_*, ...). */
