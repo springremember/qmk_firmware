@@ -2698,6 +2698,17 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
             return false;
         }
 
+        /* 层键（MO/TO/LT…）必须在 fn_reparse_process 之前处理：
+         * 按下 Fn（MO(1)/MO(3)）的那一刻目标层还没开，fn_reparse_process
+         * 的入口守卫 layer_state_cmp(layer_state, fn_layer) 为假会直接
+         * return 0，它内部那条 apply_layer_key(MO(x)) 永远走不到 ——
+         * 层打不开，Fn 层上的 F 区/音量/亮度/BLE 全部失效。
+         * 这里自己配对按下/松开（放在 release 分支之前，两向都覆盖）。 */
+        if (vim_is_layer_key(keycode)) {
+            apply_layer_key(keycode, record->event.pressed);
+            return false;
+        }
+
         /* Fn has the highest priority: resolve by physical position. */
         const int fn = fn_reparse_process(keycode, record);
         if (fn == 1) return false;
