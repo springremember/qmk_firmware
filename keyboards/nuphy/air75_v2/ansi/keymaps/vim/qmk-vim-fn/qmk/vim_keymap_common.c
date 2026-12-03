@@ -315,23 +315,64 @@ __attribute__((weak)) bool matrix_is_on(uint8_t row, uint8_t col) {
 #    define VIM_RAW_MATRIX_COLS MATRIX_COLS
 #endif
 
+/* final10 / P2+P3: physical (pre-debounce) matrix access.
+ *
+ * matrix_is_on() returns the DEBOUNCED matrix.  QMK processes the changed keys
+ * of one matrix scan row by row, and a modifier pressed in the same scan as a
+ * letter has not necessarily been confirmed by the debouncer yet (Air75 V2
+ * uses DEBOUNCE=2 and a ~1 ms scan): the letter's event (row 3) is processed
+ * before the modifier's event (row 4/5), so neither get_mods(), the vim
+ * modifier shadow nor the debounced matrix can see it.  raw_matrix[] already
+ * holds this scan's physical levels, which is exactly what the host-chord
+ * guards need.
+ *
+ * Air75 V2 is a single (non-split) board.  Other builds keep the debounced
+ * matrix; host harnesses may provide a strong definition with a separate
+ * physical matrix (verify/probe-fix-alt does exactly that). */
+#if defined(__arm__) && !defined(SPLIT_KEYBOARD)
+extern matrix_row_t raw_matrix[MATRIX_ROWS];
+bool vim_raw_matrix_is_on(uint8_t row, uint8_t col) {
+    if (row >= MATRIX_ROWS || col >= MATRIX_COLS) return false;
+    return (raw_matrix[row] & ((matrix_row_t)1u << col)) != 0;
+}
+/* The firmware reads real physical levels.  Host harnesses do not, unless a
+ * probe overrides this hook together with vim_raw_matrix_is_on(). */
+bool vim_raw_matrix_modeled(void) { return true; }
+#else
+__attribute__((weak)) bool vim_raw_matrix_is_on(uint8_t row, uint8_t col) {
+    return matrix_is_on(row, col);
+}
+/* Host harnesses that only model the debounced matrix must not run the
+ * physical-shift re-resolution: their raw reads are always 0 and would turn
+ * every sequential `Shift+J` back into the lowercase command.  A probe that
+ * models both matrices overrides this with a strong `true`. */
+__attribute__((weak)) bool vim_raw_matrix_modeled(void) { return false; }
+#endif
+
 #define VIM_RAW_MOD_MAX 8
 static keypos_t         s_raw_mod_pos[VIM_RAW_MOD_MAX];
 static uint8_t          s_raw_mod_bit[VIM_RAW_MOD_MAX];
 static uint8_t          s_raw_mod_n;
 static const vim_cfg_t *s_raw_mod_cfg;
 
-/* QMK MOD_BIT mask of every host modifier (Ctrl/Alt/GUI) held in the raw
- * matrix.
+/* QMK MOD_BIT mask of every modifier (Ctrl/Shift/Alt/GUI) held in the
+ * PHYSICAL matrix (see vim_raw_matrix_is_on above).
  *
- * final7 / review-3 P2-R added this scan for Ctrl only (same-scan
- * Ctrl+Shift+J used to execute `3J`).  final8 / review-final7-3 P2-B: the
- * identical race exists for Alt/GUI (same-scan Alt/GUI+Shift+J was still
- * `3J` while the sequential path sends the host chord), so the scan now
- * collects Ctrl, Alt AND GUI positions.  A modifier held in the raw matrix
- * means the host chord wins even when the periodic overlay layer has not
- * opened yet (QMK processes the changed keys row by row inside one scan). */
-static uint8_t raw_host_mod_mask(void) {
+ * final7 / review-3 P2-R added the scan for Ctrl only; final8 extended it to
+ * Alt/GUI (same-scan `3 + Alt/GUI + Shift + J` executed `3J`).  final10:
+ *   - read the pre-debounce matrix (the debounced one is one or more scans
+ *     late for a modifier pressed in the same scan);
+ *   - collect Shift too, because the mouse-mode wheel (Shift+J/K) and the
+ *     Alt+Shift+J/K host chords need the physical Shift before QMK processes
+ *     it.
+ * raw_host_mod_mask() deliberately filters Shift out: the P2-B guard must not
+ * treat a plain (sequential) Shift+J as a host chord. */
+#define VIM_HOST_MOD_MASK                                                   \
+    (MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL) | MOD_BIT(KC_LALT) |              \
+     MOD_BIT(KC_RALT) | MOD_BIT(KC_LGUI) | MOD_BIT(KC_RGUI))
+#define VIM_SHIFT_MOD_MASK (MOD_BIT(KC_LSFT) | MOD_BIT(KC_RSFT))
+
+static uint8_t raw_mod_mask_all(void) {
     if (!s_cfg) return 0;
     if (s_raw_mod_cfg != s_cfg) {
         s_raw_mod_cfg = s_cfg;
@@ -345,6 +386,8 @@ static uint8_t raw_host_mod_mask(void) {
                 switch (kc) {
                     case KC_LCTL: mod = MOD_BIT(KC_LCTL); break;
                     case KC_RCTL: mod = MOD_BIT(KC_RCTL); break;
+                    case KC_LSFT: mod = MOD_BIT(KC_LSFT); break;
+                    case KC_RSFT: mod = MOD_BIT(KC_RSFT); break;
                     case KC_LALT: mod = MOD_BIT(KC_LALT); break;
                     case KC_RALT: mod = MOD_BIT(KC_RALT); break;
                     case KC_LGUI: mod = MOD_BIT(KC_LGUI); break;
@@ -361,10 +404,18 @@ static uint8_t raw_host_mod_mask(void) {
     }
     uint8_t mask = 0;
     for (uint8_t i = 0; i < s_raw_mod_n; i++) {
-        if (matrix_is_on(s_raw_mod_pos[i].row, s_raw_mod_pos[i].col))
+        if (vim_raw_matrix_is_on(s_raw_mod_pos[i].row, s_raw_mod_pos[i].col))
             mask |= s_raw_mod_bit[i];
     }
     return mask;
+}
+
+static uint8_t raw_host_mod_mask(void) {
+    return (uint8_t)(raw_mod_mask_all() & VIM_HOST_MOD_MASK);
+}
+
+static bool raw_shift_held(void) {
+    return (raw_mod_mask_all() & VIM_SHIFT_MOD_MASK) != 0;
 }
 
 /* The keycodes NORMAL_SHIFT (17/18) maps to.  With Ctrl physically held these
@@ -985,11 +1036,44 @@ static int mouse_exit_redispatch(uint16_t keycode, keyrecord_t *record) {
     return 2; /* the outer event already carries the same BASE code */
 }
 
+/* final10 / P2-mouse: README §三.2 — in MOUSE mode the physical arrow keys
+ * are pointer keys, exactly equivalent to h/j/k/l, and must NOT leave the
+ * mode:
+ *     ← / ↓ / ↑ / → = MS_LEFT / MS_DOWN / MS_UP / MS_RGHT
+ * (h/j/k/l stay pointer left/down/up/right on the MOUSE layer; the wheel is
+ *  only Shift+J/K, §三.3.)  The arrow positions fall through layer 31 to
+ * BASE, so resolve them by PHYSICAL position: a KC_TRNS/KC_NO/overridden
+ * arrow position still works, and codes already resolved to MS_* are covered
+ * too. */
+static uint16_t mouse_pointer_for(keypos_t key) {
+    uint16_t kc = keymap_key_to_keycode(cfg_base_layer(), key);
+    if (kc == KC_TRNS) kc = KC_NO;
+    switch (kc) {
+        case KC_LEFT: return MS_LEFT;
+        case KC_DOWN: return MS_DOWN;
+        case KC_UP:   return MS_UP;
+        case KC_RGHT: return MS_RGHT;
+        default:      return 0;
+    }
+}
+
 /* Returns 0 = not handled, 1 = consumed, 2 = handled and pass to QMK. */
 static int mouse_mode_process(uint16_t keycode, keyrecord_t *record) {
     if (kv_get_mode() != KV_MODE_MOUSE) return 0;
 
     if (!record->event.pressed) {
+        /* final10 / P2-mouse: the physical arrow keys are pointer keys, in
+         * both directions (press and release), and are resolved by PHYSICAL
+         * position.  This must come before is_mouse_key(): the MOUSE layer
+         * maps ↑/↓ to MS_WHL* (its h/j/k/l wheel legacy), so the keycode
+         * alone cannot tell a physical arrow from a wheel key.  The host must
+         * never see the bare KC_LEFT/... arrow. */
+        const uint16_t mp = mouse_pointer_for(record->event.key);
+        if (mp) {
+            mousekey_off((uint8_t)mp);
+            mouse_held_remove(mp);
+            return 1;
+        }
         if (is_mouse_key(keycode)) {
             uint16_t wk;
             if (mouse_wheel_take(record->event.key, &wk)) {
@@ -1009,12 +1093,32 @@ static int mouse_mode_process(uint16_t keycode, keyrecord_t *record) {
         return 2;
     }
 
+    /* final10 / P2-mouse: physical arrows move the pointer (README §三.2,
+     * equivalent to h/j/k/l), never the wheel and never an exit.  Resolved by
+     * physical position before is_mouse_key() for the same reason as the
+     * release path above. */
+    {
+        const uint16_t mp = mouse_pointer_for(record->event.key);
+        if (mp) {
+            mousekey_on((uint8_t)mp);
+            mouse_held_add(mp);
+            return 1;
+        }
+    }
+
     if (is_mouse_key(keycode)) {
         /* Shift+J / Shift+K = wheel (README §三.3).  Execute through QMK's
          * mousekey API; forwarding the code through process_record_quantum
          * would be re-resolved by layer 31 to MS_DOWN/MS_UP and would not run
-         * the mousekey action at all. */
-        if ((keycode == MS_DOWN || keycode == MS_UP) && is_shift_held()) {
+         * the mousekey action at all.
+         *
+         * final10 / P3-mouse: Shift pressed in the same scan as J/K is not in
+         * the shadow/get_mods() yet (J is row 3, Shift is row 4, DEBOUNCE=2 may
+         * not have confirmed it) -> the key fell through to a plain pointer
+         * move.  raw_shift_held() closes that race; a sequential (already
+         * registered) Shift keeps the old is_shift_held() path. */
+        if ((keycode == MS_DOWN || keycode == MS_UP) &&
+            (is_shift_held() || raw_shift_held())) {
             const uint16_t wheel = (keycode == MS_DOWN) ? MS_WHLD : MS_WHLU;
             mousekey_on((uint8_t)wheel);
             mouse_held_add(wheel);
@@ -1837,6 +1941,47 @@ static bool is_alt_gui_held(void) {
                                MOD_BIT(KC_LGUI) | MOD_BIT(KC_RGUI))) != 0;
 }
 
+/* final10 / P1: the NORMAL_SHIFT overlay (17/18) is applied by
+ * vim_keymap_common_task() after the whole matrix scan.  QMK processes the
+ * changed keys row by row, so a Shift press/release in the same scan as a
+ * NORMAL key is one event late:
+ *   - releasing Shift together with the first `d` leaves the SHIFT layer open
+ *     while d is resolved -> VIM_D_UPPER (`D`, delete-to-eol) instead of
+ *     TO(21) (`dd` prefix): dd silently stops deleting lines;
+ *   - pressing Shift together with a letter resolves through NORMAL and runs
+ *     the lowercase command instead of the uppercase one.
+ * Resolve the key from the layer selected by the PHYSICAL Shift state while
+ * in NORMAL on the mode layer.  In the sequential path the raw state and the
+ * overlay agree, so this is a no-op.  Host harnesses that do not model the
+ * physical matrix keep the old behaviour (vim_raw_matrix_modeled()).  A
+ * Ctrl/Alt/GUI chord is left untouched: its keycode comes from the overlay
+ * layer (19) or the Alt/GUI guard and must not be re-parsed as a vim key. */
+static uint16_t normal_shift_resolve(uint16_t keycode, keyrecord_t *record) {
+    if (!s_cfg || !record->event.pressed) return keycode;
+    if (!vim_raw_matrix_modeled()) return keycode;
+    if (kv_get_mode() != KV_MODE_NORMAL) return keycode;
+    if (vim_fn_active()) return keycode;
+    const uint8_t normal = cfg_layer(s_cfg->normal_layer, 16);
+    if (!layer_state_cmp(layer_state, normal)) return keycode;
+    if (vim_transient_active()) return keycode;
+
+    const uint8_t raw = raw_mod_mask_all();
+    if (raw & VIM_HOST_MOD_MASK) return keycode; /* Ctrl/Alt/GUI host chord */
+    const bool lsft = (raw & MOD_BIT(KC_LSFT)) != 0;
+    const bool rsft = (raw & MOD_BIT(KC_RSFT)) != 0;
+    const uint8_t target =
+        lsft ? cfg_layer(s_cfg->normal_shift_l_layer, 17)
+        : rsft ? cfg_layer(s_cfg->normal_shift_r_layer, 18)
+               : normal;
+    uint16_t resolved = keymap_key_to_keycode(target, record->event.key);
+    if (resolved == KC_TRNS && target != normal)
+        resolved = keymap_key_to_keycode(normal, record->event.key);
+    /* KC_TRNS = the position falls through to BASE; QMK already resolved the
+     * BASE code, so keep it.  KC_NO is a real swallow in the vim layer. */
+    if (resolved == KC_TRNS || resolved == keycode) return keycode;
+    return resolved;
+}
+
 /* README §2.1: a held Alt/GUI turns the next key into a host shortcut.  The
  * guard must run before the VIM_* / TO() dispatch: without it a VISUAL
  * "Cmd+C" becomes the vim change operator (Ctrl+X, selection destroyed) and
@@ -2105,6 +2250,12 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
         const int er = esc_press_process(keycode, record);
         if (er == 1) return false;
         if (er == 2) return true;
+
+        /* final10 / P1: the SHIFT overlay (17/18) is one matrix scan late.
+         * Re-resolve the key from the PHYSICAL Shift state so a Shift press or
+         * release in the same scan as `d` cannot turn the `dd` prefix into `D`
+         * (see normal_shift_resolve()). */
+        keycode = normal_shift_resolve(keycode, record);
 
         /* Alt/GUI host chords win over every vim command and over TO()/MO()
          * mode-entry keys (review N-F-01).  Must precede mode_entry_process()
