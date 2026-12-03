@@ -1386,7 +1386,16 @@ static int fn_reparse_process(uint16_t keycode, keyrecord_t *record) {
          * Press the usage ourselves and pair it by physical position; the
          * release branch sends the zero usage. */
         if (IS_SYSTEM_KEYCODE(kc) || IS_CONSUMER_KEYCODE(kc)) {
-            register_code16(kc);
+            /* register_code16() is NOT enough: it falls through to
+             * register_code() -> add_key() for basic-range codes such as
+             * KC_VOLD (0x00A9), i.e. a keyboard report; the consumer usage
+             * never reaches the host.  Send the usage on its own page and
+             * release it with usage 0 (same as QMK's action.c). */
+            if (IS_SYSTEM_KEYCODE(kc)) {
+                host_system_send(KEYCODE2SYSTEM((uint8_t)kc));
+            } else {
+                host_consumer_send(KEYCODE2CONSUMER((uint8_t)kc));
+            }
             fn_push(s_fn_stack, &s_fn_n, FN_STACK, key, kc, FN_KIND_USAGE, src);
             return 1;
         }
@@ -2633,7 +2642,12 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
             } else if (e.kind == FN_KIND_CUSTOM) {
                 fn_redispatch_key(e.kc, record, false, e.layer);
             } else if (e.kind == FN_KIND_USAGE) {
-                unregister_code16(e.kc);
+                /* Usage 0 releases the page-specific usage. */
+                if (IS_SYSTEM_KEYCODE(e.kc)) {
+                    host_system_send(0);
+                } else {
+                    host_consumer_send(0);
+                }
             }
             return false;
         }
