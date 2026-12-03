@@ -501,17 +501,36 @@ static bool normal_shift_command(uint16_t kc) {
     }
 }
 
+/* 0xFF is vim_cfg_t's "layer disabled" marker; shifting by >= 32 would be
+ * undefined, so a disabled entry contributes no bit. */
+static inline layer_state_t vim_layer_bit(uint8_t layer) {
+    return layer == 0xFF ? 0 : ((layer_state_t)1 << layer);
+}
+
+/* The seven transient layers used to be walked from a stack array on every
+ * call.  They only depend on *s_cfg, a const table, so fold them into one
+ * mask and rebuild it only when the config pointer changes.
+ * vim_transient_active() runs on every matrix scan (four times through
+ * update_overlay_layers), on every key event (shift_overlay_resolve,
+ * alt_gui_passthrough, ...) and on every housekeeping tick (vim_rgb_pending):
+ * one AND against a cached word instead of a 7-iteration loop plus a 7-byte
+ * stack copy.  Bit semantics are identical to layer_state_cmp(). */
+static const vim_cfg_t *s_transient_cfg;
+static layer_state_t    s_transient_mask;
+
 static bool vim_transient_active(void) {
     if (!s_cfg) return false;
-    const uint8_t ls[] = {
-        s_cfg->g_normal, s_cfg->delete_op_layer, s_cfg->change_op_layer,
-        s_cfg->yank_op_layer, s_cfg->indent_layer,
-        s_cfg->g_visual, s_cfg->g_vline,
-    };
-    for (unsigned i = 0; i < sizeof(ls) / sizeof(ls[0]); i++) {
-        if (ls[i] != 0xFF && layer_state_cmp(layer_state, ls[i])) return true;
+    if (s_transient_cfg != s_cfg) {
+        s_transient_cfg  = s_cfg;
+        s_transient_mask = vim_layer_bit(s_cfg->g_normal) |
+                           vim_layer_bit(s_cfg->delete_op_layer) |
+                           vim_layer_bit(s_cfg->change_op_layer) |
+                           vim_layer_bit(s_cfg->yank_op_layer) |
+                           vim_layer_bit(s_cfg->indent_layer) |
+                           vim_layer_bit(s_cfg->g_visual) |
+                           vim_layer_bit(s_cfg->g_vline);
     }
-    return false;
+    return (layer_state & s_transient_mask) != 0;
 }
 
 static bool vim_fn_active(void) {
@@ -640,23 +659,27 @@ static void update_overlay_layers(void) {
 
     const bool enabled = kv_vim_enabled() && !vim_fn_active();
     const kv_mode_t m = kv_get_mode();
-    const bool in_normal = enabled && m == KV_MODE_NORMAL &&
-                           layer_state_cmp(layer_state, cfg_layer(s_cfg->normal_layer, 16)) &&
-                           !vim_transient_active();
+    /* One sample per call: this runs on every matrix scan and every branch
+     * below reads the same layer word and the same mode.  The transient probe
+     * used to be evaluated four times and the NORMAL-layer test twice; both
+     * are pure reads with no side effects, so hoisting them changes nothing. */
+    const bool transient = vim_transient_active();
+    const bool normal_on = layer_state_cmp(layer_state, cfg_layer(s_cfg->normal_layer, 16));
+    const bool in_normal = enabled && m == KV_MODE_NORMAL && normal_on && !transient;
     const bool in_visual = enabled && m == KV_MODE_VISUAL &&
                            layer_state_cmp(layer_state, cfg_layer(s_cfg->visual_layer, 25)) &&
-                           !vim_transient_active();
+                           !transient;
     const bool in_vline = enabled && m == KV_MODE_VISUAL_LINE &&
                           layer_state_cmp(layer_state, cfg_layer(s_cfg->visual_line_layer, 28)) &&
-                          !vim_transient_active();
+                          !transient;
 
     const bool lsft = (vim_glue_mods() & MOD_BIT(KC_LSFT)) != 0;
     const bool rsft = (vim_glue_mods() & MOD_BIT(KC_RSFT)) != 0;
 
-    const bool ctrl_ok = enabled && m == KV_MODE_NORMAL &&
-                         layer_state_cmp(layer_state, cfg_layer(s_cfg->normal_layer, 16)) &&
-                         !vim_transient_active() &&
-                         (caps_held() || physical_ctrl_held());
+    /* ctrl_ok's first four conjuncts are exactly in_normal; the remaining
+     * term is only evaluated when in_normal is true, exactly as before (in
+     * INSERT/VISUAL the old code short-circuited before caps_held() too). */
+    const bool ctrl_ok = in_normal && (caps_held() || physical_ctrl_held());
 
     const uint8_t l_nsl  = cfg_layer(s_cfg->normal_shift_l_layer, 17);
     const uint8_t l_nsr  = cfg_layer(s_cfg->normal_shift_r_layer, 18);
