@@ -118,7 +118,7 @@ void kv_emit_motion_mods(kv_motion_t m, int n, kv_keycode_t mods) {
  *   普通动作（h/l/0/^/$ 与词动作）：0 + 1×n
  *   `j`：Home,Home + Shift+Down×(n+1)   ⇒ 3 + 1×n
  *   `k`：Home,Home,Up×n,Home + Shift+Down×(n+1) ⇒ 4 + 2×n
- *   `G`：Home + Ctrl+Shift+End      ⇒ 2（不用 n）
+ *   `G`：Home,Home + Ctrl+Shift+End ⇒ 3（不用 n；绝对列 0 需双 Home）
  *   `gg`：End,Right + Ctrl+Shift+Home ⇒ 3（不用 n） */
 static int emit_op_range(kv_motion_t m, int n, int tail_fixed, int tail_per) {
     kv_keycode_t sel = 0;
@@ -134,10 +134,10 @@ static int emit_op_range(kv_motion_t m, int n, int tail_fixed, int tail_per) {
         case M_EBIG:   sel = KV_CS(KV_RGHT);       break;
         case M_B:
         case M_BBIG:   sel = KV_CS(KV_LEFT);       break;
-        case M_ZERO:
-        case M_CARET:  sel = KV_LSFT_KC(KV_HOME);  break;
+        case M_ZERO:   rfix = 2; rper = 0;         break;  /* 绝对列 0：Shift+Home ×2（P1-11） */
+        case M_CARET:  sel = KV_LSFT_KC(KV_HOME);  break;  /* 首个非空白：单次 */
         case M_DOLLAR: sel = KV_LSFT_KC(KV_END);   break;
-        case M_G_BIG:  rfix = 2; rper = 0;         break;
+        case M_G_BIG:  rfix = 3; rper = 0;         break;  /* Home×2 + Ctrl+Shift+End */
         case M_GG:     rfix = 3; rper = 0;         break;
         default:       return n;                   /* 无输出 */
     }
@@ -145,6 +145,12 @@ static int emit_op_range(kv_motion_t m, int n, int tail_fixed, int tail_per) {
     /* 行选动作（j/k/G/gg）在 Vim 里是**整行**操作：先把光标移到行首再扩选。
      * `dj` = 当前行 + 下一行 = 2 行（即 n+1 行），`2dj` = 3 行；`dG`/`dgg` 到文档端。
      * 旧实现从**当前列**开始 Shift+Down，实际切掉"上一行尾部 + 下一行头部"（数据损坏）。 */
+    if (m == M_ZERO) {                    /* README §4.5b:2325：d0/c0/y0 = Shift+Home ×2。
+                                           * 单次 Shift+Home 在 smart-Home 宿主上停在首个非空白，
+                                           * 行首缩进删不掉、复制范围偏小（P1-11）。 */
+        kv_emit_taps(KV_LSFT_KC(KV_HOME), 2);
+        return 1;
+    }
     if (m == M_J) {                       /* 向下：Home,Home + Shift+Down×(n+1) = n+1 行 */
         kv_emit_tap(KV_HOME);
         kv_emit_tap(KV_HOME);
@@ -162,7 +168,12 @@ static int emit_op_range(kv_motion_t m, int n, int tail_fixed, int tail_per) {
         kv_emit_taps(KV_LSFT_KC(KV_DOWN), n + 1);
         return n;
     }
-    if (m == M_G_BIG) {                   /* 到末行：Home + Ctrl+Shift+End */
+    if (m == M_G_BIG) {                   /* 到末行：Home,Home + Ctrl+Shift+End */
+        /* P1-11 同类：`G` 的目标是**整行**，选区起点必须在绝对列 0。单次 Home 在
+         * smart-Home 宿主上停在首个非空白 ⇒ `dG` 只删掉首行缩进之后的正文（缩进残留）、
+         * `yG` 复制范围偏小。README §4.5b:2256-2257 总规则要求写两次；执行表
+         * `VIM_OP_DG`（README:2345）连 Home 都没写，需一并裁决更新。 */
+        kv_emit_tap(KV_HOME);
         kv_emit_tap(KV_HOME);
         kv_emit_tap(KV_CS(KV_END));
         return n;
@@ -331,6 +342,10 @@ void kv_emit_indent_motion(kv_keycode_t ang, kv_motion_t m, int n) {
         return;
     }
     if (m == M_G_BIG) {           /* 到文末：光标停在文末（design §4.4 已知偏差①） */
+        /* 同 emit_op_range 的 M_G_BIG：行级缩进的选区起点也要绝对列 0（P1-11 同类）。
+         * `>G` 的「首行缩进残留」是否可见取决于宿主是否按行缩进（待真机），
+         * 但键序列按总规则统一双 Home，不再与 `dd`/`d0` 分叉。 */
+        kv_emit_tap(KV_HOME);
         kv_emit_tap(KV_HOME);
         kv_emit_tap(KV_CS(KV_END));
         kv_emit_tap(tab);
@@ -350,12 +365,14 @@ void kv_emit_indent_line(kv_keycode_t ang, int n) {
     kv_keycode_t tab = (ang == KV_C_GT) ? KV_TAB : KV_LSFT_KC(KV_TAB);
     /* README §2.10d / v3 IND-03/IND-06: `N>>` = Home,Home,Shift+Down×N,Tab —
      * N counted lines, not N tabs on the current line.  The host indents every
-     * line touched by the line selection.  Cost = 2 Home + 1×(N down) + 1 Tab. */
+     * line touched by the line selection.
+     * 成本：2 Home + 1×(N down) + 2（tab, Esc）。 */
     n = kv_emit_clamp_n(n, 3, 1);
     kv_emit_tap(KV_HOME);
     kv_emit_tap(KV_HOME);
     kv_emit_taps(KV_LSFT_KC(KV_DOWN), n);
     kv_emit_tap(tab);
+    kv_emit_tap(KV_ESC);          /* 取消宿主 Tab 后残留的高亮选区（否则下一个键替换整段） */
 }
 
 /* design §4.9 VISUAL_LINE（v2）—— 与真实 Vim 行选对齐，动作方向无关。
@@ -363,8 +380,13 @@ void kv_emit_indent_line(kv_keycode_t ang, int n) {
  * "只选一个换行"，动作前的 Shift+Home/End 又把范围缩错（V k d 拼接两行、V gg y 丢首尾正文，
  * 属数据损坏），已废弃；现在由引擎自记行偏移 off 重建整行选区。 */
 
-/* 进入行选：Home + Shift+End = 选中整行（只发 Shift+End 会漏光标前的半行）。 */
+/* 进入行选：Home,Home + Shift+End = 选中整行（只发 Shift+End 会漏光标前的半行）。
+ * P1-11 同类：Home 必须到**绝对列 0**，否则 smart-Home 宿主停在首个非空白，
+ * 带缩进行的 `Vd` 只删掉缩进之后的正文，缩进残留且下一行被并上来（缓冲区可见）。
+ * README §4.5b:2256-2257 总规则要求写两次；执行表 `VIM_VLINE`
+ * （README:2365）仍写单次 Home，两者冲突，本次按总规则修，表待裁决更新。 */
 void kv_emit_visual_line_enter(void) {
+    kv_emit_tap(KV_HOME);
     kv_emit_tap(KV_HOME);
     kv_emit_tap(KV_LSFT_KC(KV_END));
 }
@@ -382,7 +404,14 @@ void kv_emit_vline_move_tail(void) { kv_emit_tap(KV_LSFT_KC(KV_END)); }
 
 /* 活动端是**上边界**（`gg` 之后）时贴行首：整行选区的上边界是"行首"而不是"行尾"，
  * 用 Shift+End 收边会让选区从该行行尾开始 → 丢半行/退化成只选一个换行（`V gg j y`）。 */
-void kv_emit_vline_move_head(void) { kv_emit_tap(KV_LSFT_KC(KV_HOME)); }
+void kv_emit_vline_move_head(void) {
+    /* Shift+Home ×2（绝对列 0，README §4.5b:2256-2257）：单次只到首个非空白，
+     * 行选上边界的行首缩进会漏选。当前唯一调用路径（`gg` 之后，visual.c:100）
+     * 宿主光标已在列 0，第二次是 no-op —— 双发是按总规则统一，避免将来光标
+     * 不在列 0 时静默丢缩进（P1-11 同类）。 */
+    kv_emit_tap(KV_LSFT_KC(KV_HOME));
+    kv_emit_tap(KV_LSFT_KC(KV_HOME));
+}
 
 /* 方向翻转时重建锚点：**直接从当前光标**（位于 A+off_before）重建，不做
  * "先按 Shift+↑/↓ 移动再重锚"的冗余移动 —— 后者会把键码数抬到 ~3n，撑爆发送队列。
@@ -462,7 +491,13 @@ void kv_emit_visual_motion(kv_keycode_t kc) {
         case KV_C_W: case KV_C_E:   kv_emit_tap(KV_CS(KV_RGHT)); break;
         case KV_B:                  kv_emit_tap(KV_CS(KV_LEFT)); break;
         case KV_C_B:                kv_emit_tap(KV_CS(KV_LEFT)); break;
-        case KV_0: case KV_C_CARET: kv_emit_tap(KV_LSFT_KC(KV_HOME)); break;
+        case KV_0:                  /* 绝对列 0：Shift+Home ×2（README §4.5b:2360） */
+            kv_emit_tap(KV_LSFT_KC(KV_HOME));
+            kv_emit_tap(KV_LSFT_KC(KV_HOME));
+            break;
+        case KV_C_CARET:            /* `^`（首个非空白）：单次（README 明确例外） */
+            kv_emit_tap(KV_LSFT_KC(KV_HOME));
+            break;
         case KV_C_DLR:
             /* README §4.5b / v3 TR-4.5b-74：字符选 `$` 只发 Shift+End，
              * **不含** Shift+Right（行选 `$` 由调用方判断为不发键）。 */
@@ -494,10 +529,16 @@ void kv_emit_visual_reanchor_right(int w, int n) {
 }
 
 /* 字符级 VISUAL 的 `0`/`^`（光标在右端）：目标列 0 一定 ≤ 锚列，故需重锚到
- * [行首, 锚字符] 的半开表示：Esc, Left×(w−1), Shift+Home。 */
+ * [行首, 锚字符] 的半开表示：Esc, Left×(w−1), Shift+Home。
+ * P1-11：`v0` 的主路径就在这里（v 进入后 s_v_abs=false、s_v_end_r=true），
+ * 故与 `kv_emit_visual_motion` 的 KV_0 一致发两次，取绝对列 0。
+ * 注：调用方只传 w，本函数看不到是 `0` 还是 `^`（`^` 的重锚也走这里），
+ * 统一发两次会让 `^` 在本路径也到列 0 —— 已知偏差，需把键码/次数透传进来才能
+ * 区分，见 impl-audit/fix-P1-11.md「遗留」。 */
 void kv_emit_visual_zero_from_right(int w) {
     kv_emit_tap(KV_ESC);
-    emit_taps_room(KV_LEFT, w - 1, 1);
+    emit_taps_room(KV_LEFT, w - 1, 2);
+    kv_emit_tap(KV_LSFT_KC(KV_HOME));
     kv_emit_tap(KV_LSFT_KC(KV_HOME));
 }
 

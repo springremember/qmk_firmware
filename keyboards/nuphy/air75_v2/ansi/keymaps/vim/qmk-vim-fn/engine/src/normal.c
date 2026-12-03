@@ -18,6 +18,32 @@ void do_single(kv_token_t t, kv_keycode_t kc) {
     }
 }
 
+/* Single entry point for `v`/`V` (from ST_IDLE and from a pending count).
+ * The host owns the selection: v selects the character under the cursor,
+ * V selects the whole line.  Without this the following d/c/y would act on
+ * an empty selection.
+ *
+ * Review E1 / audit P0-4: entering Visual must ALWAYS reset the offset model
+ * first (a previous VLINE session can leave s_vl_off/s_vl_up behind; the next
+ * `V k` then emits a re-anchor sequence instead of a simple one-line
+ * extension).  The character model is re-seeded afterwards through
+ * kv_visual_enter_state().  Keeping one helper stops the two entries from
+ * drifting apart: the count path used to miss the reset, so `2V` inherited the
+ * old VLINE anchor and the first j/k selected — and a following line-op deleted
+ * — the wrong lines. */
+static void enter_visual(kv_keycode_t kc) {
+    kv_visual_reset_state();
+    if (kc == KV_C_V) {
+        kv_emit_tap(KV_HOME);
+        kv_emit_tap(KV_LSFT_KC(KV_END));
+        s_mode = KV_MODE_VISUAL_LINE;
+    } else {
+        kv_emit_tap(KV_LSFT_KC(KV_RGHT));
+        s_mode = KV_MODE_VISUAL;
+        kv_visual_enter_state();
+    }
+}
+
 kv_feed_t feed_normal(kv_keycode_t kc) {
     kv_token_t t = (s_state == ST_CNT || s_state == ST_OPCNT || s_state == ST_ANGCnt)
                        ? kv_classify_digit(kc)
@@ -54,23 +80,7 @@ kv_feed_t feed_normal(kv_keycode_t kc) {
                 case T_S_BIG:  kv_emit_line_op(KV_C, 1); s_mode = KV_MODE_INSERT; return R_CONSUMED;
                 case T_INSERT: kv_emit_enter_insert(kc); s_mode = KV_MODE_INSERT; s_ins_count = 1; return R_CONSUMED;
                 case T_VISUAL:
-                    /* The host owns the selection: v selects the character under
-                     * the cursor, V selects the whole line.  Without this the
-                     * following d/c/y would act on an empty selection.
-                     * Review E1: entering Visual from NORMAL must reset the
-                     * offset model too (a previous VLINE session can leave
-                     * s_vl_off/s_vl_up behind; `V k` then emits a re-anchor
-                     * sequence instead of a simple one-line extension). */
-                    kv_visual_reset_state();
-                    if (kc == KV_C_V) {
-                        kv_emit_tap(KV_HOME);
-                        kv_emit_tap(KV_LSFT_KC(KV_END));
-                        s_mode = KV_MODE_VISUAL_LINE;
-                    } else {
-                        kv_emit_tap(KV_LSFT_KC(KV_RGHT));
-                        s_mode = KV_MODE_VISUAL;
-                        kv_visual_enter_state();
-                    }
+                    enter_visual(kc);
                     return R_CONSUMED;
                 case T_X: case T_XUP: case T_s: case T_C_BIG: case T_D_BIG:
                 case T_Y_BIG: case T_P: case T_PUP: case T_JOIN: case T_UNDO:
@@ -123,15 +133,9 @@ kv_feed_t feed_normal(kv_keycode_t kc) {
                 /* P2-3/D28（design §4.16）：插入入口的计数 N ⇒ 键入文本重复 N 次。 */
                 case T_INSERT: kv_emit_enter_insert(kc); s_mode = KV_MODE_INSERT; s_ins_count = n; reset_pending(); return R_CONSUMED;
                 case T_VISUAL:
-                    if (kc == KV_C_V) {
-                        kv_emit_tap(KV_HOME);
-                        kv_emit_tap(KV_LSFT_KC(KV_END));
-                        s_mode = KV_MODE_VISUAL_LINE;
-                    } else {
-                        kv_emit_tap(KV_LSFT_KC(KV_RGHT));
-                        s_mode = KV_MODE_VISUAL;
-                        kv_visual_enter_state();
-                    }
+                    /* P0-4: the count path shares the single entry so it
+                     * can never again miss the offset-model reset. */
+                    enter_visual(kc);
                     reset_pending();
                     return R_CONSUMED;
                 default: /* drop count, re-identify */
@@ -166,10 +170,13 @@ kv_feed_t feed_normal(kv_keycode_t kc) {
                     reset_pending(); return R_CONSUMED;
                 case T_g_LOWER: s_state = ST_GP; return R_CONSUMED;
                 case T_COUNT:
-                    /* README §2.10a: counting is only allowed before the
-                     * operator (3dw); a digit after the operator is swallowed
-                     * so 2d3w stays 2dw, not 6dw. */
-                    return R_CONSUMED;
+                    /* README §2.10a / §3.3.7: a digit after the operator is
+                     * NOT a target.  Cancel the operator and re-identify the
+                     * digit in NORMAL, where it starts a fresh single-digit
+                     * count: `d3j` == `3j` (never `dj`); `2d3w` == `3w` (the
+                     * old prefix count is discarded, not multiplied). */
+                    reset_pending();
+                    return R_REIDENTIFY;
                 default:
                     reset_pending();
                     return R_REIDENTIFY;
@@ -215,8 +222,11 @@ kv_feed_t feed_normal(kv_keycode_t kc) {
                 case T_G_BIG:  kv_emit_indent_motion(s_ctx.ang, M_G_BIG, 1); reset_pending(); return R_CONSUMED;
                 case T_g_LOWER: s_state = ST_GP; return R_CONSUMED;
                 case T_COUNT:
-                    /* same single-side rule as operators (3>>) */
-                    return R_CONSUMED;
+                    /* README §3.3.7: counts are only allowed before the
+                     * indent operator (3>>).  A digit after `>`/`<` cancels
+                     * it and starts a fresh NORMAL count: `>3j` == `3j`. */
+                    reset_pending();
+                    return R_REIDENTIFY;
                 default:
                     reset_pending();
                     return R_REIDENTIFY;

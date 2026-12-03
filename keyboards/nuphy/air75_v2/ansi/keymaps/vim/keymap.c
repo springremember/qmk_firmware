@@ -29,6 +29,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * 生成器：tools/gen_keymap.py（本文件由它产出，位置常量与 84 键顺序一一对应）。
  */
 #include QMK_KEYBOARD_H
+#include "usb_device_state.h" /* fix-rgb-c */
 #include "qmk-vim-fn/qmk/vim_keymap_common.h"
 
 /* README §2.0.0：32 层必须真的可寻址。 */
@@ -187,7 +188,7 @@ const uint16_t PROGMEM keymaps[32][MATRIX_ROWS][MATRIX_COLS] = {
 	KC_NO, VIM_1, VIM_2, VIM_3, VIM_4, VIM_5, VIM_6, VIM_7, VIM_8, VIM_9, VIM_0, VIMK_UP_HOME, KC_NO, KC_LEFT, KC_TRNS,
 	KC_TRNS, KC_NO, VIM_W, VIM_E, KC_NO, KC_NO, TO(23), VIM_U, VIM_I, VIM_O, VIM_P, KC_NO, KC_NO, KC_NO, KC_TRNS,
 	KC_TRNS, VIM_A, VIM_S, TO(21), KC_NO, TO(20), KC_LEFT, KC_DOWN, KC_UP, KC_RGHT, KC_NO, KC_NO, KC_TRNS, KC_TRNS,
-	KC_TRNS, KC_NO, VIM_X, TO(22), VIM_V, VIM_B, KC_NO, KC_NO, KC_NO, KC_NO, VIMK_FIND, KC_TRNS, KC_TRNS, KC_TRNS,
+	KC_TRNS, KC_NO, VIM_X, TO(22), VIM_V, VIM_B, KC_NO, KC_NO, KC_NO, KC_DOT, VIMK_FIND, KC_TRNS, KC_TRNS, KC_TRNS,
 	KC_TRNS, KC_TRNS, KC_TRNS, KC_RGHT, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS
 ),
 
@@ -196,16 +197,16 @@ const uint16_t PROGMEM keymaps[32][MATRIX_ROWS][MATRIX_COLS] = {
 	KC_NO, KC_NO, KC_NO, KC_NO, VIM_DOLLAR, KC_NO, VIM_CARET, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, VIM_DOWN_HOME, KC_TRNS, KC_TRNS,
 	KC_TRNS, KC_NO, VIM_W_UPPER, VIM_E_UPPER, KC_NO, KC_NO, VIM_Y_UPPER, KC_NO, VIM_I_UPPER, VIM_O_UPPER, VIM_P_UPPER, KC_NO, KC_NO, KC_NO, KC_TRNS,
 	KC_TRNS, VIM_A_UPPER, VIM_S_UPPER, VIM_D_UPPER, KC_NO, VIM_G_UPPER, KC_NO, VIM_J_UPPER, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS, KC_TRNS,
-	KC_TRNS, KC_NO, VIM_X_UPPER, VIM_C_UPPER, VIM_VLINE, VIM_B_UPPER, KC_NO, KC_NO, VIM_INDENT_LT, VIM_INDENT_GT, KC_NO, KC_TRNS, KC_TRNS, KC_TRNS,
+	KC_TRNS, LSFT(KC_Z), VIM_X_UPPER, VIM_C_UPPER, VIM_VLINE, VIM_B_UPPER, KC_NO, KC_NO, VIM_INDENT_LT, VIM_INDENT_GT, KC_NO, KC_TRNS, KC_TRNS, KC_TRNS,
 	KC_TRNS, KC_TRNS, KC_TRNS, KC_NO, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS
 ),
 
 [18] = LAYOUT_ansi_84(
 	KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,
-	KC_NO, KC_NO, KC_NO, KC_NO, VIM_DOLLAR, KC_NO, VIM_CARET, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, VIM_DOWN_HOME, KC_TRNS, KC_TRNS,
+	KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS, KC_TRNS,
 	KC_TRNS, KC_NO, VIM_W_UPPER, VIM_E_UPPER, KC_NO, KC_NO, VIM_Y_UPPER, KC_NO, VIM_I_UPPER, VIM_O_UPPER, VIM_P_UPPER, KC_NO, KC_NO, KC_NO, KC_TRNS,
 	KC_TRNS, VIM_A_UPPER, VIM_S_UPPER, VIM_D_UPPER, KC_NO, VIM_G_UPPER, KC_NO, VIM_J_UPPER, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS, KC_TRNS,
-	KC_TRNS, KC_NO, VIM_X_UPPER, VIM_C_UPPER, VIM_VLINE, VIM_B_UPPER, KC_NO, KC_NO, VIM_INDENT_LT, VIM_INDENT_GT, KC_NO, KC_TRNS, KC_TRNS, KC_TRNS,
+	KC_TRNS, LSFT(KC_Z), VIM_X_UPPER, VIM_C_UPPER, VIM_VLINE, VIM_B_UPPER, KC_NO, KC_NO, VIM_INDENT_LT, VIM_INDENT_GT, KC_NO, KC_TRNS, KC_TRNS, KC_TRNS,
 	KC_TRNS, KC_TRNS, KC_TRNS, KC_NO, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS
 ),
 
@@ -229,7 +230,7 @@ const uint16_t PROGMEM keymaps[32][MATRIX_ROWS][MATRIX_COLS] = {
 
 [21] = LAYOUT_ansi_84(
 	VIM_ESC, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
-	VIM_PASSTHRU, KC_NO, KC_NO, KC_NO, VIM_OP_DDOL, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, VIM_OP_D0, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
+	VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_DDOL, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_D0, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_DW, VIM_OP_DE, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_DD, VIM_PASSTHRU, VIM_OP_DG_OR_GG, VIM_PASSTHRU, VIM_OP_DJ, VIM_OP_DK, VIM_OP_DL, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_DB, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU,
@@ -238,7 +239,7 @@ const uint16_t PROGMEM keymaps[32][MATRIX_ROWS][MATRIX_COLS] = {
 
 [22] = LAYOUT_ansi_84(
 	VIM_ESC, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
-	VIM_PASSTHRU, KC_NO, KC_NO, KC_NO, VIM_OP_CDOL, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, VIM_OP_C0, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
+	VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_CDOL, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_C0, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_CW, VIM_OP_CE, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_CG_OR_GG, VIM_PASSTHRU, VIM_OP_CJ, VIM_OP_CK, VIM_OP_CL, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_CC, VIM_PASSTHRU, VIM_OP_CB, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU,
@@ -247,7 +248,7 @@ const uint16_t PROGMEM keymaps[32][MATRIX_ROWS][MATRIX_COLS] = {
 
 [23] = LAYOUT_ansi_84(
 	VIM_ESC, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
-	VIM_PASSTHRU, KC_NO, KC_NO, KC_NO, VIM_OP_YDOL, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, VIM_OP_Y0, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
+	VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_YDOL, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_Y0, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_YW, VIM_OP_YE, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_YY, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_YG_OR_GG, VIM_PASSTHRU, VIM_OP_YJ, VIM_OP_YK, VIM_OP_YL, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_YB, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU,
@@ -256,7 +257,7 @@ const uint16_t PROGMEM keymaps[32][MATRIX_ROWS][MATRIX_COLS] = {
 
 [24] = LAYOUT_ansi_84(
 	VIM_ESC, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
-	VIM_PASSTHRU, VIM_PASSTHRU, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
+	VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_IND_W, VIM_OP_IND_E, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_IND_J, VIM_OP_IND_K, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_IND_B, VIM_PASSTHRU, VIM_PASSTHRU, VIM_OP_LT, VIM_OP_GT, VIM_PASSTHRU, KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU,
@@ -276,8 +277,8 @@ const uint16_t PROGMEM keymaps[32][MATRIX_ROWS][MATRIX_COLS] = {
 	KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,
 	KC_NO, KC_NO, KC_NO, KC_NO, VIM_VIS_DOL, KC_NO, VIM_VIS_CARET, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS,
 	KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, VIM_VIS_Y, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS,
-	KC_TRNS, KC_NO, KC_NO, VIM_D_UPPER, KC_NO, VIM_VIS_G, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS,
-	KC_TRNS, KC_NO, KC_NO, VIM_C_UPPER, TO(28), KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS, KC_TRNS, KC_TRNS,
+	KC_TRNS, KC_NO, KC_NO, VIM_VIS_D, KC_NO, VIM_VIS_G, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS,
+	KC_TRNS, KC_NO, KC_NO, VIM_VIS_C, TO(28), KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS, KC_TRNS, KC_TRNS,
 	KC_TRNS, KC_TRNS, KC_TRNS, KC_NO, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS
 ),
 
@@ -303,8 +304,8 @@ const uint16_t PROGMEM keymaps[32][MATRIX_ROWS][MATRIX_COLS] = {
 	KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,
 	KC_NO, KC_NO, KC_NO, KC_NO, VIM_VIS_DOL, KC_NO, VIM_VIS_CARET, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS,
 	KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, VIM_VIS_Y, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS,
-	KC_TRNS, KC_NO, KC_NO, VIM_D_UPPER, KC_NO, VIM_VIS_G, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS,
-	KC_TRNS, KC_NO, KC_NO, VIM_C_UPPER, TO(25), KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS, KC_NO, KC_TRNS,
+	KC_TRNS, KC_NO, KC_NO, VIM_VIS_D, KC_NO, VIM_VIS_G, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS,
+	KC_TRNS, KC_NO, KC_NO, VIM_VIS_C, TO(25), KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS, KC_NO, KC_TRNS,
 	KC_TRNS, KC_TRNS, KC_TRNS, KC_NO, KC_TRNS, KC_TRNS, KC_TRNS, KC_NO, KC_NO, KC_NO
 ),
 
@@ -312,7 +313,7 @@ const uint16_t PROGMEM keymaps[32][MATRIX_ROWS][MATRIX_COLS] = {
 	VIM_ESC, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
-	KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_VIS_GG, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
+	KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_VLINE_GG, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU,
 	KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU, KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU,
 	KC_TRNS, KC_TRNS, KC_TRNS, VIM_PASSTHRU, KC_TRNS, KC_TRNS, KC_TRNS, VIM_PASSTHRU, VIM_PASSTHRU, VIM_PASSTHRU
 ),
@@ -409,6 +410,16 @@ static const vim_cfg_t g_vim_cfg = {
 };
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+#ifdef __arm__
+    /* fix-fn-c2：ansi.c:445-449 只在 process_record_user() 返回 true 时才把
+     * no_act_time 清零；vim 在 NORMAL/VISUAL 下吞掉的大部分按键返回 false，
+     * 空闲计时因此照常累加（timer_pro() 每 10ms +1，SLEEP_TIME_DELAY=36000
+     * -> 约 6 分钟），RF 档会在正常使用中进入睡眠并断链；唤醒判据
+     * sleep.c:65 `no_act_time < 10` 又只能靠一个未被吞的键来满足，于是出现
+     * “反复断开/重连、按键无反应”。任何物理按键都是用户活动，这里先归零。 */
+    extern uint16_t no_act_time;
+    no_act_time = 0;
+#endif
     return vim_pipeline_process(keycode, record, &g_vim_cfg);
 }
 
@@ -419,36 +430,120 @@ void matrix_scan_user(void) {
 void keyboard_post_init_user(void) {
     vim_keymap_common_init();
     rgb_matrix_mode_noeeprom(RGB_MATRIX_SOLID_COLOR);
-    /* 不要用 rgb_matrix_sethsv_noeeprom(0,0,0) 关全局 value（承接报告 §2.5.1）；
-     * rgb_matrix_indicators_user() 的 set_color_all(0,0,0) 已清屏。 */
+    /* fix-rgb-c：底效 SOLID_COLOR 每帧都用全局 HSV 填满 85 颗灯，
+     * 白色基色与 indicators 的清屏交替写同一 WS2812 帧缓冲，是"背光闪烁"根因。
+     * 把底效基色压成纯黑后，indicators 的 rgb_matrix_set_color() 是直写驱动
+     * 缓冲（不经 HSV 缩放，rgb_matrix_drivers.c setled 原样存储），状态灯不受影响。 */
+    rgb_matrix_sethsv_noeeprom(0, 0, 0);
+    rgb_matrix_enable_noeeprom();
+    /* fix-rgb-c 取代原「不要 sethsv(0,0,0)」注释：驱动层已核实
+     * rgb_matrix_set_color() 直写缓冲、不经 HSV val 缩放，状态灯不会被压黑；
+     * 而保留亮色基色正是每帧 dirty→整链 flush→DMA 撕裂闪烁的根因。 */
     /* NuPhy 无线 NKRO 位图包把 mods 字节恒置 0，Ctrl 组合会丢修饰；
      * 强制 6KRO，走完整 8 字节报告（README §5.2 / 承接报告 A.3）。 */
     keymap_config.nkro = 0;
 }
 
-/* Win 档归一化：ansi.c 的 default_layer_set(1<<2)/(1<<3) 映射回 Mac 0/1。 */
-layer_state_t default_layer_state_set_user(layer_state_t state) {
-    if (state & ((layer_state_t)1u << 2)) {
-        state &= ~((layer_state_t)1u << 2);
-        state |= (layer_state_t)1u << 0;
+/* Win 档不做归一化：默认层 2/3 必须保持（README §4.5a）。
+ * default_layer_state_set_user() 的强符号在 vim_normalizer.c，此处不得再定义：
+ * keymap.c 经 QMK 头会继承 weak 属性，且把 1<<2/1<<3 映射回 1<<0/1<<1 会让
+ * Win 档退回 Mac 键位（底排 Win/Alt 错位、Fn 层错，2026-12-03 实机返工根因）。
+ * 注意：本文件由 tools/gen_keymap.py 生成，生成器不得再输出该函数。 */
+
+/* 无线连接守卫 v2（fix-rgb2，取代 fix-rgb-link）。
+ *
+ * 判定依据仍与 rf.c 的发送准入一致（uart_send_report: link_mode == LINK_USB
+ * 或 rf_state == RF_CONNECT），但 fix-rgb-link 的实现有两个漏洞：
+ *
+ *   1) 判定每帧直读 dev_info，无任何去抖。rf_state 由板载 RF 模块异步上报
+ *      （rf.c:249-272 每次 CMD_RF_STS_SYSC 应答写入），链路正常时也可能瞬间
+ *      报成 RF_LINKING/SNIF/DISCONNECT；switch_dev_link()（ansi.c:242-245）
+ *      切换通道时还会把 rf_state 清回 RF_IDLE。任意一帧落到 false，指示灯层
+ *      就整体让位给底层 RGB_MATRIX_SOLID_COLOR 基色（rgb_matrix_set_color 直写
+ *      驱动缓冲，rgb_matrix.c:146-157；indicators 在效果渲染之后调用，
+ *      rgb_matrix.c:366-377），下一帧又压黑 —— 视觉上就是背光闪烁。
+ *   2) 守卫只包住矩阵指示灯；左侧 6 颗侧灯在 housekeeping_task_user() 里每 tick
+ *      无条件涂 vim 状态色（本文件 471 行注释即称其为「vim 状态灯」），因此
+ *      无线未连接时状态灯照旧刷新。
+ *
+ * 修法：时间迟滞锁存（未连接→已连接 100ms；已连接→未连接 600ms），上电初值
+ * 按未连接处理，避开 ansi.c:23-27 的 .link_mode = LINK_USB 默认值在无线启动
+ * 窗口里误判为有线。状态机只在 vim_rgb_link_ready() 一处更新，indicators 与
+ * housekeeping 共用；库珀式单线程调度下无并发问题。详见 impl-audit/fix-rgb2.md。 */
+#define VIM_RGB_READY_DEBOUNCE_MS   100
+#define VIM_RGB_UNREADY_DEBOUNCE_MS 600
+
+static bool vim_rgb_link_sample(void) {
+#ifdef __arm__
+    /* fix-rgb-c：dev_info.link_mode 上电默认就是 LINK_USB（ansi.c:25），
+     * 且 rf.c:136 在 LINK_USB 时直接 return，无线无接收器时它永远不会被改写，
+     * 旧的 `link_mode == LINK_USB || ...` 因此恒真 —— 状态灯永远"已连接"。
+     * 改为：USB 档必须以真实总线枚举(CONFIGURED)为准；无线档必须 RF_CONNECT。 */
+    if (dev_info.link_mode == LINK_USB) {
+        return usb_device_state == USB_DEVICE_STATE_CONFIGURED;
     }
-    if (state & ((layer_state_t)1u << 3)) {
-        state &= ~((layer_state_t)1u << 3);
-        state |= (layer_state_t)1u << 1;
+    return dev_info.rf_state == RF_CONNECT;
+#else
+    return true; /* 主机测试无 RF 硬件，保持既有行为 */
+#endif
+}
+
+/* 迟滞锁存：raw 连续成立 need ms 才翻转输出；短于该窗口的抖动一律忽略。 */
+static bool vim_rgb_link_ready(void) {
+    static bool     s_ready;   /* 锁存输出，上电按「未连接」起步 */
+    static bool     s_cand;    /* 正在观察的候选值 */
+    static uint32_t s_cand_ms; /* 候选值开始成立的时刻 */
+    static bool     s_init;
+
+    bool raw = vim_rgb_link_sample();
+    if (!s_init) {
+        s_init    = true;
+        s_cand    = raw;
+        s_cand_ms = timer_read32();
+        return false;
     }
-    return state;
+    if (raw != s_cand) {
+        s_cand    = raw;
+        s_cand_ms = timer_read32();
+    }
+    uint32_t need = s_cand ? VIM_RGB_READY_DEBOUNCE_MS : VIM_RGB_UNREADY_DEBOUNCE_MS;
+    if (s_ready != s_cand && timer_elapsed32(s_cand_ms) >= need) {
+        s_ready = s_cand;
+    }
+    return s_ready;
 }
 
 /* 左上角（Esc，RGB index 0）为 vim 状态灯；其余 LED 熄灭。 */
 bool rgb_matrix_indicators_user(void) {
-    rgb_matrix_set_color_all(0, 0, 0);
+    /* fix-rgb-c：不再每帧 set_color_all(0,0,0)。
+     * 底效基色已压黑（keyboard_post_init_user 的 sethsv(0,0,0)），
+     * 每帧全屏重写只会让 WS2812 影子缓冲反复 dirty、flush 在 DMA 正在
+     * 输出一帧时改写帧缓冲（ws2812_pwm.c DMA 常开、无 vsync），造成闪烁。
+     * 只在状态真正变化时写灯。 */
+    static bool    s_last_ready;
+    static uint8_t s_last_r, s_last_g, s_last_b;
+    static bool    s_last_valid;
+
+    if (!vim_rgb_link_ready()) {
+        if (!s_last_valid || s_last_ready) {
+            rgb_matrix_set_color_all(0, 0, 0);
+            rgb_matrix_set_color(84, 0, 0, 0);
+            s_last_ready = false;
+            s_last_valid = true;
+        }
+        return false; /* 短路 ansi.c 的 BAT_NUM / index 84 绘制 */
+    }
     uint8_t r, g, b;
     vim_rgb_state_color(kv_vim_enabled(), kv_get_mode(), vim_rgb_pending(),
                         kv_get_mode() == KV_MODE_MOUSE, &r, &g, &b);
     (void)vim_insert_flash_color(&r, &g, &b);
-    rgb_matrix_set_color(0, r, g, b);
-    /* index 84 (BAT_NUM) 强制黑色；返回 true 让键盘层随后画电量数字。 */
-    rgb_matrix_set_color(84, 0, 0, 0);
+    if (!s_last_valid || !s_last_ready || r != s_last_r || g != s_last_g || b != s_last_b) {
+        rgb_matrix_set_color_all(0, 0, 0);
+        rgb_matrix_set_color(0, r, g, b);
+        rgb_matrix_set_color(84, 0, 0, 0);
+        s_last_r = r; s_last_g = g; s_last_b = b;
+        s_last_ready = true; s_last_valid = true;
+    }
     return true;
 }
 
@@ -456,6 +551,8 @@ bool rgb_matrix_indicators_user(void) {
 extern uint8_t side_mode;
 extern void side_rgb_set_color(int index, uint8_t red, uint8_t green, uint8_t blue);
 extern void side_rgb_refresh(void);
+extern rgb_led_t side_leds[]; /* side.c: rgb_led_t side_leds[SIDE_LED_NUM] */
+
 
 static bool s_side_light_user_owned;
 
@@ -463,20 +560,30 @@ void housekeeping_task_user(void) {
     /* 层 4 是原厂侧灯控制层（Fn+M）。用户一旦进过该层，SIDE_* 改出的
      * side_mode / side_light / colour 必须保留，否则每 tick 的 SIDE_OFF
      * 会覆盖掉层 4 的全部可见效果（F-11）。未使用过该层时保持 SIDE_OFF，
-     * 右侧 6 颗不显示原厂动画；左侧 6 颗始终由本函数末尾的 vim 状态色覆盖。 */
+     * 右侧 6 颗不显示原厂动画；左侧 6 颗在已连接时由本函数覆盖为 vim 状态色。 */
     if (layer_state_cmp(layer_state, 4)) s_side_light_user_owned = true;
-    if (!s_side_light_user_owned) side_mode = 4; /* SIDE_OFF：关掉原厂侧灯彩色效果 */
+    if (!s_side_light_user_owned) side_mode = 4; /* SIDE_OFF：关掉侧灯彩色效果 */
 
     /* Win 档的 ansi.c 会先把 nkro 置 1；这里强制压回 6KRO。 */
     if (keymap_config.nkro) keymap_config.nkro = 0;
 
-    uint8_t r, g, b;
-    vim_rgb_state_color(kv_vim_enabled(), kv_get_mode(), vim_rgb_pending(),
-                        kv_get_mode() == KV_MODE_MOUSE, &r, &g, &b);
-    (void)vim_insert_flash_color(&r, &g, &b);
-    uint8_t r9 = (uint16_t)r * 9 / 100;
-    uint8_t g9 = (uint16_t)g * 9 / 100;
-    uint8_t b9 = (uint16_t)b * 9 / 100;
-    for (int i = 0; i <= 5; i++) side_rgb_set_color(i, r9, g9, b9);
-    side_rgb_refresh();
+    /* 左侧 6 颗 vim 状态色：只在已连接时写；未连接整段跳过，
+     * 交还原厂 side_led_show() / rf_led_show() 的链路提示。
+     * 30ms 节流：WS2812 软件驱动 chSysLock + 忙等，每 tick 刷新会饿死
+     * USB SOF / RF UART，导致 USB/无线反复断开重连（真机事故）。 */
+    if (vim_rgb_link_ready()) {
+        uint8_t r, g, b;
+        vim_rgb_state_color(kv_vim_enabled(), kv_get_mode(), vim_rgb_pending(),
+                            kv_get_mode() == KV_MODE_MOUSE, &r, &g, &b);
+        (void)vim_insert_flash_color(&r, &g, &b);
+        uint8_t r9 = (uint16_t)r * 9 / 100;
+        uint8_t g9 = (uint16_t)g * 9 / 100;
+        uint8_t b9 = (uint16_t)b * 9 / 100;
+        for (int i = 0; i <= 5; i++) side_rgb_set_color(i, r9, g9, b9);
+        static uint32_t s_vim_side_refresh = 0;
+        if (timer_elapsed32(s_vim_side_refresh) > 30) {
+            s_vim_side_refresh = timer_read32();
+            side_rgb_refresh();
+        }
+    }
 }

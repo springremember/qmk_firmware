@@ -17,6 +17,7 @@
 #include "qmk-vim-fn/qmk/vim_keymap_common.h"
 #include "qmk-vim-fn/qmk/vim_glue.h"
 #include "qmk-vim-fn/engine/src/emit.h"
+#include "report.h" /* KEYCODE2CONSUMER / KEYCODE2SYSTEM */
 
 /* ------------------------------------------------------------------------- */
 /* keyboard-level dispatch                                                    */
@@ -131,8 +132,13 @@ static kv_mode_t        s_last_mode;
 
 /* Recursion guard: process_record_quantum() re-enters process_record_user on
  * real QMK.  While the Fn redispatch is running the second entry must be a
- * no-op so process_record_kb handles the custom/quantum keycode exactly once. */
-static bool s_redispatch;
+ * no-op so process_record_kb handles the custom/quantum keycode exactly once.
+ * The depth counter makes the guard nest-safe: a nested dispatch must never
+ * clear the outer delivery's guard (that re-enabled the vim engine inside the
+ * outer delivery and recursed until the stack overran -> watchdog reset ->
+ * the host link dropped and reconnected). */
+static bool    s_redispatch;
+static uint8_t s_redispatch_depth;
 
 /* Esc state machine (README §1.1 / TR-1.1-09/10/13 / ESC-10/23).
  *
@@ -146,6 +152,7 @@ typedef enum {
     ESC_KIND_NORMAL_IDLE,   /* NORMAL, no unfinished command */
     ESC_KIND_NORMAL_PENDING,/* NORMAL + operator/prefix/indent/count */
     ESC_KIND_VISUAL,        /* VISUAL / VISUAL_LINE: exit + exactly 1 Esc */
+    ESC_KIND_VISUAL_GP,     /* VISUAL/VLINE g-prefix layer: stay, 1 Esc */
     ESC_KIND_INSERT,        /* INSERT: decision from the grace snapshot + hold */
     ESC_KIND_SHIFT_ESC_L,   /* INSERT + Shift+Esc -> '~' */
     ESC_KIND_SHIFT_ESC_R,   /* INSERT + Shift+Esc -> '`' (Shift stripped) */
@@ -156,6 +163,7 @@ static bool       s_esc_consumed;
 static bool       s_esc_pressed;        /* a press is waiting for its release */
 static esc_kind_t s_esc_kind;
 static kv_mode_t  s_esc_mode;           /* mode snapshot taken on the press */
+static uint8_t    s_esc_origin_layer;   /* VISUAL_GP: 25/28 snapshot (0xFF=n/a) */
 static bool       s_esc_grace_at_press; /* INSERT: 3 s window open on press */
 static bool       s_esc_vim_lost;       /* vim toggled while Esc was held */
 static uint32_t   s_esc_press_at;
@@ -175,7 +183,8 @@ static uint8_t    s_defer_layer;
 static bool       s_defer_layer_valid;
 
 /* Fn redispatch consumption stack, keyed by physical position. */
-enum { FN_KIND_PLAIN = 0, FN_KIND_CUSTOM = 1, FN_KIND_LAYER = 2 };
+enum { FN_KIND_PLAIN = 0, FN_KIND_CUSTOM = 1, FN_KIND_LAYER = 2,
+       FN_KIND_USAGE = 3 };
 typedef struct {
     keypos_t pos;
     uint16_t kc;
@@ -212,6 +221,7 @@ static bool s_toggle_pending;
 static int  esc_press_process(uint16_t keycode, keyrecord_t *record);
 static int  mode_entry_process(uint16_t keycode, keyrecord_t *record);
 static bool is_alt_gui_held(void);
+static bool raw_host_chord_process(uint16_t keycode, keyrecord_t *record);
 static void apply_layer_key(uint16_t kc, bool pressed);
 static uint16_t mouse_modifier(void);
 static void mouse_mod_apply(bool pressed);
@@ -354,6 +364,11 @@ static keypos_t         s_raw_mod_pos[VIM_RAW_MOD_MAX];
 static uint8_t          s_raw_mod_bit[VIM_RAW_MOD_MAX];
 static uint8_t          s_raw_mod_n;
 static const vim_cfg_t *s_raw_mod_cfg;
+/* final11 P0-1-3: cfg_base_layer() is dynamic (Mac 0 / Win 2 via
+ * default_layer_state).  The two base layers swap Alt and GUI on the bottom
+ * row (keymap.c), so the position->MOD_BIT table must be rebuilt whenever the
+ * dial switches base layer, not only when the config changes. */
+static uint8_t          s_raw_mod_base = 0xFF;
 
 /* QMK MOD_BIT mask of every modifier (Ctrl/Shift/Alt/GUI) held in the
  * PHYSICAL matrix (see vim_raw_matrix_is_on above).
@@ -374,10 +389,11 @@ static const vim_cfg_t *s_raw_mod_cfg;
 
 static uint8_t raw_mod_mask_all(void) {
     if (!s_cfg) return 0;
-    if (s_raw_mod_cfg != s_cfg) {
-        s_raw_mod_cfg = s_cfg;
-        s_raw_mod_n   = 0;
-        const uint8_t base = cfg_base_layer();
+    const uint8_t base = cfg_base_layer();
+    if (s_raw_mod_cfg != s_cfg || s_raw_mod_base != base) {
+        s_raw_mod_cfg  = s_cfg;
+        s_raw_mod_base = base;
+        s_raw_mod_n    = 0;
         for (uint8_t row = 0; row < VIM_RAW_MATRIX_ROWS; row++) {
             for (uint8_t col = 0; col < VIM_RAW_MATRIX_COLS; col++) {
                 const uint16_t kc =
@@ -416,6 +432,56 @@ static uint8_t raw_host_mod_mask(void) {
 
 static bool raw_shift_held(void) {
     return (raw_mod_mask_all() & VIM_SHIFT_MOD_MASK) != 0;
+}
+
+/* ------------------------------------------------------------------------- */
+/* caps_down — physical Caps key (README §2.0.0 / §2.3)                       */
+/* ------------------------------------------------------------------------- */
+/* The Caps position must be identified by the PHYSICAL position of
+ * record->event.key, never by the layer-resolved keycode (README §2.3): the
+ * BASE layers happen to map it to KC_LCTL, but a vim layer may map it to
+ * KC_NO, and then the modifier shadow alone would never show Ctrl and the
+ * 19 layer would never open (that is exactly the 2026-12-03 Win-档 incident
+ * class, README §1.2).  Air75 V2 has Caps at matrix [3,0] (承接报告 附录 A /
+ * keyboard.json).  Other boards can override the two macros. */
+#ifndef VIM_CAPS_MATRIX_ROW
+#    define VIM_CAPS_MATRIX_ROW 3
+#endif
+#ifndef VIM_CAPS_MATRIX_COL
+#    define VIM_CAPS_MATRIX_COL 0
+#endif
+
+static bool s_caps_down;
+
+static bool caps_matrix_pos(keypos_t key) {
+    return key.row == VIM_CAPS_MATRIX_ROW && key.col == VIM_CAPS_MATRIX_COL;
+}
+
+/* Event latch (always available) OR this scan's pre-debounce physical level.
+ * The raw read is only trusted when the build really models the physical
+ * matrix (vim_raw_matrix_modeled()); host harnesses keep the event latch so a
+ * debounced/flat matrix is never mistaken for the physical one. */
+static bool caps_held(void) {
+    if (s_caps_down) return true;
+    return vim_raw_matrix_modeled() &&
+           vim_raw_matrix_is_on(VIM_CAPS_MATRIX_ROW, VIM_CAPS_MATRIX_COL);
+}
+
+/* Physical Ctrl keys with the Caps position excluded: raw_mod_mask_all() folds
+ * Caps into LCTL because BASE maps it to KC_LCTL, while README §2.0.0 keeps the
+ * two sources separate (19 层 = caps_down || 左右物理 Ctrl).  Host harnesses
+ * that do not model the raw matrix fall back to the old shadow behaviour. */
+static bool physical_ctrl_held(void) {
+    if (!vim_raw_matrix_modeled()) return is_ctrl_held();
+    (void)raw_mod_mask_all(); /* populate s_raw_mod_pos[] for this cfg */
+    for (uint8_t i = 0; i < s_raw_mod_n; i++) {
+        const uint8_t bit = s_raw_mod_bit[i];
+        if (!(bit & (MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL)))) continue;
+        if (caps_matrix_pos(s_raw_mod_pos[i])) continue;
+        if (vim_raw_matrix_is_on(s_raw_mod_pos[i].row, s_raw_mod_pos[i].col))
+            return true;
+    }
+    return false;
 }
 
 /* The keycodes NORMAL_SHIFT (17/18) maps to.  With Ctrl physically held these
@@ -515,7 +581,27 @@ static bool fn_take(fn_entry_t *stack, uint8_t *n, keypos_t pos,
  * handler model (process_record_quantum) still resolves by layer. */
 static void dispatch_custom(uint16_t kc, keyrecord_t *record, bool pressed,
                             uint8_t source_layer) {
-    (void)kc;
+    /* Consumer / System usages (volume, brightness, media, power) are HID
+     * usages on ANOTHER report page, and QMK transmits them from the ACTION
+     * layer -- ACTION_USAGE_CONSUMER -> host_consumer_send(), i.e. behind
+     * action_exec().  process_record_quantum() only runs the record handlers
+     * (process_record_kb -> the keyboard's vendor switch); it never reaches the
+     * action layer.  Re-entering it for these codes therefore swallowed the
+     * event without a single consumer report reaching the host: Fn+arrows
+     * (volume) and Fn+brightness were dead while BLE and the other factory
+     * codes kept working, because those are handled directly inside
+     * process_record_kb().  Emit the usage exactly like QMK's own action.c
+     * (register_code16 -> host_consumer_send), which also keeps these codes
+     * completely out of the record chain. */
+    if (IS_SYSTEM_KEYCODE(kc) || IS_CONSUMER_KEYCODE(kc)) {
+        if (IS_SYSTEM_KEYCODE(kc)) {
+            host_system_send(pressed ? KEYCODE2SYSTEM((uint8_t)kc) : 0);
+        } else {
+            host_consumer_send(pressed ? KEYCODE2CONSUMER((uint8_t)kc) : 0);
+        }
+        return;
+    }
+
     keyrecord_t r = *record;
     r.event.pressed = pressed;
 
@@ -529,9 +615,20 @@ static void dispatch_custom(uint16_t kc, keyrecord_t *record, bool pressed,
     const layer_state_t saved = layer_state;
     if (source_layer != 0xFF) layer_move(source_layer);
 
+    /* Nest-safe guard: only the OUTERMOST dispatch re-enters QMK.  A nested
+     * delivery (the re-entered record chain resolving yet another Fn code)
+     * used to clear the plain boolean on exit, which re-enabled the vim engine
+     * while the outer delivery was still running.  That recursion is
+     * unbounded, overruns the MCU stack and the watchdog resets the chip --
+     * the keyboard then looks like it keeps dropping and reconnecting. */
+    const bool guard     = s_redispatch;
     s_redispatch = true;
-    process_record_quantum(&r);
-    s_redispatch = false;
+    if (s_redispatch_depth == 0) {
+        s_redispatch_depth = 1;
+        process_record_quantum(&r);
+        s_redispatch_depth = 0;
+    }
+    s_redispatch = guard;
     layer_state = saved;
 }
 
@@ -570,7 +667,8 @@ static void update_overlay_layers(void) {
 
     const bool ctrl_ok = enabled && m == KV_MODE_NORMAL &&
                          layer_state_cmp(layer_state, cfg_layer(s_cfg->normal_layer, 16)) &&
-                         !vim_transient_active() && is_ctrl_held();
+                         !vim_transient_active() &&
+                         (caps_held() || physical_ctrl_held());
     if (ctrl_ok) layer_on(cfg_layer(s_cfg->normal_ctrl_layer, 19));
     else         layer_off(cfg_layer(s_cfg->normal_ctrl_layer, 19));
 }
@@ -656,6 +754,30 @@ void send_plain_tap(uint16_t keycode) {
     clear_mods();
     vim_tap_now(keycode);
     set_mods(saved);
+}
+
+/* README §2.9 (qmk-vim-fn/README.md:1193): the right-Shift digit becomes a
+ * bare F key, but only *Shift* is stripped — Ctrl/Alt/GUI must keep working,
+ * e.g. Ctrl + Right Shift + 3 reaches the host as Ctrl+F3.  send_plain_tap()
+ * clears every modifier and its other 13 call sites (Esc, gg, Ctrl+F, ...)
+ * rely on that, so the F row gets its own path: drop just the Shift bits for
+ * the duration of the tap and put them back afterwards. */
+static void vim_tap_f_row(uint16_t keycode) {
+    const uint8_t shift =
+        (uint8_t)(get_mods() & (MOD_BIT(KC_LSFT) | MOD_BIT(KC_RSFT)));
+    /* P1-10-A: the digit row is dispatched before the Ctrl/Alt/GUI keys of
+     * the same matrix scan (Caps=Ctrl sits on row 3, the bottom row on row 5),
+     * so get_mods() can miss a modifier that is already physically down and
+     * Ctrl+RShift+3 would reach the host as a bare F3.  Assert only the
+     * missing host bits around the tap; add_mods() is a bitmask, so the later
+     * real press and its release still pair up. */
+    const uint8_t add =
+        (uint8_t)(raw_host_mod_mask() & (uint8_t)~get_mods());
+    if (shift) del_mods(shift);
+    if (add) add_mods(add);
+    vim_tap_now(keycode);
+    if (add) del_mods(add);
+    if (shift) add_mods(shift);
 }
 
 /* Review N-F2: some VIM_* codes are direct host-key bindings that never enter
@@ -972,9 +1094,17 @@ static int mouse_exit_redispatch(uint16_t keycode, keyrecord_t *record) {
      * no Shift variant of its own), and the old equality test silently lost
      * Shift there (d -> MOUSE -> Shift+C used to run lowercase `c`). */
     uint8_t src_layer = ret_layer;
-    if (is_shift_held()) {
+    /* P1-7 (same §4.3a class): a Shift press/release in the same scan as the
+     * key that exits MOUSE is not in the modifier shadow yet.  When the
+     * harness models the physical matrix, the raw state is authoritative;
+     * harnesses without matrix geometry keep the sequential shadow semantics. */
+    const bool    raw_modeled = vim_raw_matrix_modeled();
+    const uint8_t raw_shift =
+        raw_modeled ? (raw_mod_mask_all() & VIM_SHIFT_MOD_MASK) : 0u;
+    if (raw_modeled ? (raw_shift != 0) : is_shift_held()) {
         if (ret_mode == KV_MODE_NORMAL) {
-            src_layer = (vim_glue_mods() & MOD_BIT(KC_RSFT))
+            const uint8_t shift_bits = raw_modeled ? raw_shift : vim_glue_mods();
+            src_layer = (shift_bits & MOD_BIT(KC_RSFT))
                             ? cfg_layer(s_cfg->normal_shift_r_layer, 18)
                             : cfg_layer(s_cfg->normal_shift_l_layer, 17);
         } else if (ret_mode == KV_MODE_VISUAL) {
@@ -1238,6 +1368,28 @@ static int fn_reparse_process(uint16_t keycode, keyrecord_t *record) {
         return 1;
     }
     if (is_basic_or_consumer(kc)) {
+        /* Consumer/system codes (volume, brightness, media, power) are HID
+         * Consumer/System page usages, not keyboard-report usages.
+         * register_code16() writes them into the keyboard report and
+         * vim_tap_now() clears them again inside the same scan, so the host
+         * never receives a consumer report -- Fn+arrows/volume and the
+         * brightness keys are dead.  Hand these to QMK's own action pipeline
+         * (ACTION_USAGE_CONSUMER -> host_consumer_send on press, 0 on
+         * release).  fix-fn-c: dispatch_custom() only re-enters
+         * process_record_quantum(), but QMK executes actions in
+         * process_record() -> process_record_handler() -> process_action()
+         * (quantum/action.c:269-288), i.e. AFTER process_record_quantum()
+         * returns true.  A nested quantum call therefore never reaches
+         * ACTION_USAGE_CONSUMER and the usage was silently dropped (Fn+arrow
+         * volume/brightness dead on the Air75 while BLE keys worked, because
+         * the vendor switch in ansi.c runs inside process_record_kb()).
+         * Press the usage ourselves and pair it by physical position; the
+         * release branch sends the zero usage. */
+        if (IS_SYSTEM_KEYCODE(kc) || IS_CONSUMER_KEYCODE(kc)) {
+            register_code16(kc);
+            fn_push(s_fn_stack, &s_fn_n, FN_STACK, key, kc, FN_KIND_USAGE, src);
+            return 1;
+        }
         vim_tap_now(kc); /* keep the physical modifiers, like QMK's own tap */
         fn_push(s_fn_stack, &s_fn_n, FN_STACK, key, kc, FN_KIND_PLAIN, src);
         return 1;
@@ -1360,6 +1512,37 @@ static int esc_release_process(uint16_t keycode, keyrecord_t *record) {
             vim_tap_now(KC_ESC); /* physical Ctrl/Alt/GUI stays registered */
             return 1;
         }
+        case ESC_KIND_VISUAL_GP:
+            /* P1-13 / README §2.8a:1106-1110, §2.8b:1136-1140 (2026-12-03
+             * prefix-layer ruling): Esc on the VISUAL/VLINE g-prefix layer
+             * cancels the pending g prefix only.  Exactly one host Esc, the
+             * press-snapshot visual mode is kept, and the layer goes back
+             * to that mode's layer 25/28.
+             * kv_cancel() is mandatory: reset_pending() clears the engine's
+             * s_visual_gp / s_visual_digits; without it the next key would
+             * still be parsed as the second key of the g prefix and eaten.
+             * Forbidden: kv_set_mode(NORMAL) / kv_visual_reset_state() --
+             * leaving VISUAL resets the offset/anchor model that must
+             * survive this cancel, and the mode must not change.  Do not
+             * forward the key to the engine either: the engine does not own
+             * layers and could not leave 27/30. */
+            kv_cancel();
+            s_esc_grace = 0;
+            if (s_esc_mode == KV_MODE_VISUAL || s_esc_mode == KV_MODE_VISUAL_LINE) {
+                if (kv_get_mode() != s_esc_mode) {
+                    /* E18: the mouse trigger may have switched to MOUSE while
+                     * Esc was held; restore the press snapshot first. */
+                    kv_set_mode(s_esc_mode);
+                }
+                vim_move_layer_or_defer(s_esc_origin_layer != 0xFF
+                                            ? s_esc_origin_layer
+                                            : vim_layer_for_mode(s_esc_mode));
+            } else {
+                /* Defensive: this kind is only recorded from a visual mode. */
+                vim_move_layer_or_defer(vim_layer_for_mode(KV_MODE_NORMAL));
+            }
+            vim_emit_key(KC_ESC); /* exactly one Esc, physical mods untouched */
+            return 1;
         case ESC_KIND_VISUAL:
             /* TR-1.1-10/ESC-10 + E22: the press snapshot froze the Visual
              * selection, so the release must unconditionally produce exactly
@@ -1420,6 +1603,22 @@ static int esc_release_process(uint16_t keycode, keyrecord_t *record) {
     }
 }
 
+/* P1-13: is Esc being pressed on a VISUAL/VLINE g-prefix layer?  Returns the
+ * mode layer to return to (25/28) or 0xFF when no g-prefix layer is up.
+ * The layer, not kv_visual_count_pending(), is the criterion: the latter
+ * also reports a pure digit count (`v3 Esc`), and README §1.1 requires that
+ * one to exit the selection.  Called on the press only, and the result is
+ * snapshotted in s_esc_origin_layer, so a mode/layer change during the hold
+ * (E18 mouse entry) cannot change the decision. */
+static uint8_t esc_visual_origin_layer(void) {
+    if (!s_cfg) return 0xFF;
+    if (s_cfg->g_vline != 0xFF && layer_state_cmp(layer_state, s_cfg->g_vline))
+        return cfg_layer(s_cfg->visual_line_layer, 28);
+    if (s_cfg->g_visual != 0xFF && layer_state_cmp(layer_state, s_cfg->g_visual))
+        return cfg_layer(s_cfg->visual_layer, 25);
+    return 0xFF;
+}
+
 static int esc_press_process(uint16_t keycode, keyrecord_t *record) {
     if (keycode != VIM_ESC && keycode != KC_ESC) return 0;
     if (!kv_vim_enabled()) return 0;
@@ -1440,9 +1639,18 @@ static int esc_press_process(uint16_t keycode, keyrecord_t *record) {
     s_esc_pos            = record->event.key;
     s_esc_pos_valid      = true;
     s_esc_mode           = kv_get_mode();
+    s_esc_origin_layer   = 0xFF;
     s_esc_grace_at_press = false;
 
-    const uint8_t mods = vim_glue_mods();
+    /* final11 P0-1-2: Esc sits on row 0, the bottom modifier row on row 5, so
+     * a Ctrl/Alt/GUI pressed in the same matrix scan is still absent from the
+     * modifier shadow when Esc is dispatched.  OR in the pre-debounce matrix:
+     * otherwise the press is classified as a plain Esc and the release both
+     * drops the modifier and switches to INSERT (README line ~416: a chord
+     * with Ctrl must reach the host as Ctrl+Esc).  Shift stays shadow-only
+     * here, matching raw_host_mod_mask()'s contract. */
+    const uint8_t mods =
+        (uint8_t)(vim_glue_mods() | raw_host_mod_mask());
 
     if (mods & (MOD_MASK_CTRL | MOD_MASK_ALT | MOD_MASK_GUI)) {
         /* Ctrl/Alt/GUI+Esc is a host shortcut; the state cleanup happens on
@@ -1480,7 +1688,16 @@ static int esc_press_process(uint16_t keycode, keyrecord_t *record) {
     switch (s_esc_mode) {
         case KV_MODE_VISUAL:
         case KV_MODE_VISUAL_LINE:
-            s_esc_kind = ESC_KIND_VISUAL;
+            /* P1-13: on the VISUAL/VLINE g-prefix layer Esc belongs to the
+             * prefix layer, not to the Visual mode (README §2.8a/§2.8b),
+             * so it must not exit the selection.  The layer is tested on
+             * the press and its mode layer (25/28) is snapshotted here: a
+             * mouse entry (E18) may change the layer before the release.
+             * Deliberately not kv_visual_count_pending(): that is also
+             * true for a digit count (`v3 Esc`), which must still exit. */
+            s_esc_origin_layer = esc_visual_origin_layer();
+            s_esc_kind = (s_esc_origin_layer != 0xFF) ? ESC_KIND_VISUAL_GP
+                                                      : ESC_KIND_VISUAL;
             /* E22: freeze every destructive key until the release. */
             s_esc_freeze = true;
             break;
@@ -1538,13 +1755,30 @@ static int mode_entry_process(uint16_t keycode, keyrecord_t *record) {
     }
 
     if (m == KV_MODE_VISUAL && layer_state_cmp(layer_state, cfg_layer(s_cfg->visual_layer, 25))) {
-        if (is_to(keycode, s_cfg->g_visual))          { kv_kbd(KV_G);   return 2; }
+        if (is_to(keycode, s_cfg->g_visual)) {
+            /* fix-12（P1-12 复审）：经 TO() 进 g 层只有「前缀尚未按下」时才是
+             * 新的 g 前缀。仍残留前缀/计数，说明上一轮 g 序列没有经过
+             * reidentify_at() 的严格清理就离开了 g 层（典型：`v g` 后按
+             * Caps —— 层 27 该位 KC_TRNS 穿透到 BASE，引擎根本看不到这一击，
+             * 层也不会由 reidentify 回退；此时层回到可视化层，下一次 g 又走
+             * 这里）。那种情况下 kv_kbd(KV_G) 会让 feed_visual() 看到
+             * `s_visual_gp==true` + T_g_LOWER，误发 `gg`（Ctrl+Shift+Home，
+             * 选区静默跳到文首）。先把残留作废，让这次 g 重新成为前缀。 */
+            if (kv_visual_count_pending()) kv_visual_cancel();
+            kv_kbd(KV_G);
+            return 2;
+        }
         if (is_to(keycode, s_cfg->visual_line_layer)) { kv_kbd(KV_C_V); return 2; }
     }
 
     if (m == KV_MODE_VISUAL_LINE &&
         layer_state_cmp(layer_state, cfg_layer(s_cfg->visual_line_layer, 28))) {
-        if (is_to(keycode, s_cfg->g_vline))      { kv_kbd(KV_G); return 2; }
+        if (is_to(keycode, s_cfg->g_vline)) {
+            /* fix-12：同上（行选的 g 层 30 → TO(30)）。 */
+            if (kv_visual_count_pending()) kv_visual_cancel();
+            kv_kbd(KV_G);
+            return 2;
+        }
         if (is_to(keycode, s_cfg->visual_layer)) { kv_kbd(KV_V); return 2; }
     }
 
@@ -1627,7 +1861,19 @@ static bool custom_process(uint16_t keycode, keyrecord_t *record) {
         case VIM_OP_DL: eng = KV_L; break;
         case VIM_OP_D0: eng = KV_0; break;
         case VIM_OP_DDOL:
-            if (!is_shift_held()) return true; /* d4 without Shift: swallow */
+            if (!is_shift_held()) {
+                /* P1 (impl-audit/fix-d4j): `4` without Shift is an illegal
+                 * operator target (README §2.10a:1226).  Swallowing it left the
+                 * operator pending in its layer, so `d4j` ran `dj` and deleted
+                 * two lines.  Strict clear + back to NORMAL, then re-feed the
+                 * physical 4 as a fresh NORMAL count, exactly like the
+                 * VIM_PASSTHRU digits in the same layer (README §2.10a:1228-1230):
+                 * `d4j` == `4j`, never `dj`. */
+                kv_cancel();
+                layer_move(vim_layer_for_mode(KV_MODE_NORMAL));
+                eng = KV_4;
+                break;
+            }
             eng = KV_C_DLR;
             break;
         case VIM_OP_DG_OR_GG:
@@ -1643,7 +1889,14 @@ static bool custom_process(uint16_t keycode, keyrecord_t *record) {
         case VIM_OP_CL: eng = KV_L; break;
         case VIM_OP_C0: eng = KV_0; break;
         case VIM_OP_CDOL:
-            if (!is_shift_held()) return true;
+            if (!is_shift_held()) {
+                /* Same as VIM_OP_DDOL above: `c4` must not leave the change
+                 * operator pending (`c4j` == `4j`, not `cj`). */
+                kv_cancel();
+                layer_move(vim_layer_for_mode(KV_MODE_NORMAL));
+                eng = KV_4;
+                break;
+            }
             eng = KV_C_DLR;
             break;
         case VIM_OP_CG_OR_GG:
@@ -1659,7 +1912,14 @@ static bool custom_process(uint16_t keycode, keyrecord_t *record) {
         case VIM_OP_YL: eng = KV_L; break;
         case VIM_OP_Y0: eng = KV_0; break;
         case VIM_OP_YDOL:
-            if (!is_shift_held()) return true;
+            if (!is_shift_held()) {
+                /* Same as VIM_OP_DDOL above: `y4` must not leave the yank
+                 * operator pending (`y4j` == `4j`, not `yj`). */
+                kv_cancel();
+                layer_move(vim_layer_for_mode(KV_MODE_NORMAL));
+                eng = KV_4;
+                break;
+            }
             eng = KV_C_DLR;
             break;
         case VIM_OP_YG_OR_GG:
@@ -1928,8 +2188,76 @@ static bool reidentify_at(uint8_t origin, keyrecord_t *record) {
     return true;
 }
 
+/* ------------------------------------------------------------------------- */
+/* INDENT-layer `0` / `^` / `$` targets (P1: >0 / >$ / >^)                    */
+/* ------------------------------------------------------------------------- */
+/* README §2.10d: `0` / `^` / `h` / `l` indent exactly the current line; `$`
+ * indents N lines (N is the count in front of the indent operator: `2>` `$`
+ * = 2 lines).  Layer 24 keeps those physical positions as VIM_PASSTHRU so a
+ * plain digit can still be re-identified as a fresh NORMAL count
+ * (`>3j` == `3j`, README §3.3.7).  The generic re-identify path strict-clears
+ * the pending state first (README §2.0.1), which used to throw ST_ANG away:
+ * `>0` emitted Home, `>$` emitted End and `>^` emitted first-non-blank
+ * (impl-audit/test-P0-3.md §3.1).  These three are indent TARGETS, not
+ * abandoned commands, so detect them while the indent is still pending and
+ * feed the engine directly; ST_ANG then runs kv_emit_indent_motion() and
+ * resets the pending state itself.  Plain 4 / 6 (no physical Shift) and every
+ * other key fall through to reidentify_at() unchanged.
+ *
+ * Shift is read exactly like the NORMAL Shift overlay (fix P1-7): the raw
+ * matrix covers a Shift pressed in the same scan, the modifier shadow the
+ * sequential path.  `$` / `^` come from the Shift-layer VIM_DOLLAR /
+ * VIM_CARET at the 4 / 6 positions, i.e. the same shadow mechanism as the
+ * `VIM_OP_xDOL` handling of `d$` / `c$` / `y$`. */
+static bool indent_target_process(keyrecord_t *record) {
+    if (!s_cfg || !record->event.pressed) return false;
+    if (!layer_state_cmp(layer_state, cfg_layer(s_cfg->indent_layer, 24)))
+        return false;
+    if (!kv_pending()) return false;
+
+    const uint8_t  normal = cfg_layer(s_cfg->normal_layer, 16);
+    const uint16_t kc     = keymap_key_to_keycode(normal, record->event.key);
+    /* Same-scan Shift is not in the modifier shadow yet (fix P1-7); the raw
+     * physical matrix closes that race, exactly like d$ / c$ / y$ and
+     * Shift+J/K. */
+    const bool shift_held = is_shift_held() || raw_shift_held();
+
+    kv_keycode_t eng = 0;
+    if (kc == VIM_0) {
+        if (shift_held) return false;     /* Shift+0 is a right paren, not a target */
+        eng = KV_0;                       /* T_ZERO -> current line, 1 line */
+    } else if (kc == VIM_4 || kc == VIM_6) {
+        /* `$` / `^` are resolved from the NORMAL 4 / 6 position, never from
+         * the Shift overlay layer: layer 18 (right Shift) keeps the number
+         * row at KC_NO, so the old layer-17/18 lookup returned 0 and the
+         * generic re-identify path strict-cleared ST_ANG (audit-20 P1:
+         * right-Shift `>$` silently cancelled the indent and left a 4/6
+         * count behind).  Plain 4 / 6 without Shift is a fresh NORMAL count
+         * (`>4j` == `4j`) and still falls through to reidentify_at(). */
+        if (!shift_held) return false;
+        eng = (kc == VIM_4) ? KV_C_DLR : KV_C_CARET;
+    } else if (is_to(kc, s_cfg->g_normal)) {
+        /* `>G` / `>gg`: layer 24 keeps the G position as VIM_PASSTHRU, so the
+         * generic path used to kv_cancel() ST_ANG before the TO(g) layer key
+         * was even considered (audit-20 P2).  Claim it while the indent is
+         * pending: ST_ANG consumes T_G_BIG as indent-to-EOF and T_g_LOWER
+         * opens ST_GP, whose second g emits M_GG (indent-to-BOF). */
+        eng = shift_held ? KV_C_G : KV_G;
+    }
+    if (!eng) return false;
+
+    kv_kbd(eng);
+    /* `>g` leaves ST_GP pending for the second g, so stay on the indent layer
+     * (its G position is still VIM_PASSTHRU).  Every terminal target resets
+     * the pending state; only then return to the mode layer, mirroring the
+     * custom_process() tail. */
+    if (!kv_pending()) layer_move(vim_layer_for_mode(kv_get_mode()));
+    return true;
+}
+
 static bool reidentify_process(uint16_t keycode, keyrecord_t *record) {
     if (keycode != VIM_PASSTHRU || !record->event.pressed || !s_cfg) return false;
+    if (indent_target_process(record)) return true;
     return reidentify_at(transient_origin_layer(), record);
 }
 
@@ -1941,41 +2269,67 @@ static bool is_alt_gui_held(void) {
                                MOD_BIT(KC_LGUI) | MOD_BIT(KC_RGUI))) != 0;
 }
 
-/* final10 / P1: the NORMAL_SHIFT overlay (17/18) is applied by
+/* final10 / P1 (NORMAL) + P1-7 (VISUAL/VLINE, ruling 2026-12-03 #9): the
+ * Shift overlay layers (17/18, 26, 29) are applied by
  * vim_keymap_common_task() after the whole matrix scan.  QMK processes the
  * changed keys row by row, so a Shift press/release in the same scan as a
- * NORMAL key is one event late:
- *   - releasing Shift together with the first `d` leaves the SHIFT layer open
- *     while d is resolved -> VIM_D_UPPER (`D`, delete-to-eol) instead of
- *     TO(21) (`dd` prefix): dd silently stops deleting lines;
- *   - pressing Shift together with a letter resolves through NORMAL and runs
- *     the lowercase command instead of the uppercase one.
- * Resolve the key from the layer selected by the PHYSICAL Shift state while
- * in NORMAL on the mode layer.  In the sequential path the raw state and the
- * overlay agree, so this is a no-op.  Host harnesses that do not model the
- * physical matrix keep the old behaviour (vim_raw_matrix_modeled()).  A
- * Ctrl/Alt/GUI chord is left untouched: its keycode comes from the overlay
- * layer (19) or the Alt/GUI guard and must not be re-parsed as a vim key. */
-static uint16_t normal_shift_resolve(uint16_t keycode, keyrecord_t *record) {
+ * command key is one event late:
+ *   - NORMAL: releasing Shift together with the first `d` leaves the SHIFT
+ *     layer open while d is resolved -> VIM_D_UPPER (`D`, delete-to-eol)
+ *     instead of TO(21) (`dd` prefix): dd silently stops deleting lines;
+ *     pressing Shift together with a letter runs the lowercase command.
+ *   - VISUAL/VLINE: Shift+J/K must be swallowed by 26/29 and Shift+4/6 must
+ *     become `$`/`^`, but the stale 25/28 resolution drives the selection
+ *     instead; releasing Shift in the same scan as `d`/`c`/`y` still runs the
+ *     uppercase command.
+ * Resolve the key from the layer selected by the PHYSICAL Shift state for
+ * both NORMAL (16 -> 17/18) and VISUAL/VLINE (25 -> 26, 28 -> 29); the ruling
+ * is explicit that the same fallback applies in every mode (README §4.3a
+ * rule 4, §2.0.0).  In the sequential path the raw state and the overlay
+ * agree, so this is a no-op.  Host harnesses that do not model the physical
+ * matrix keep the old behaviour (vim_raw_matrix_modeled()).  A Ctrl/Alt/GUI
+ * chord is left untouched: its keycode comes from the NORMAL_CTRL/Alt/GUI
+ * path and must not be re-parsed as a vim key. */
+static uint16_t shift_overlay_resolve(uint16_t keycode, keyrecord_t *record) {
     if (!s_cfg || !record->event.pressed) return keycode;
     if (!vim_raw_matrix_modeled()) return keycode;
-    if (kv_get_mode() != KV_MODE_NORMAL) return keycode;
     if (vim_fn_active()) return keycode;
-    const uint8_t normal = cfg_layer(s_cfg->normal_layer, 16);
-    if (!layer_state_cmp(layer_state, normal)) return keycode;
     if (vim_transient_active()) return keycode;
+
+    uint8_t base;
+    uint8_t shift_l;
+    uint8_t shift_r;
+    switch (kv_get_mode()) {
+        case KV_MODE_NORMAL:
+            base    = cfg_layer(s_cfg->normal_layer, 16);
+            shift_l = cfg_layer(s_cfg->normal_shift_l_layer, 17);
+            shift_r = cfg_layer(s_cfg->normal_shift_r_layer, 18);
+            break;
+        case KV_MODE_VISUAL:
+            base    = cfg_layer(s_cfg->visual_layer, 25);
+            shift_l = cfg_layer(s_cfg->visual_shift_layer, 26);
+            shift_r = shift_l;
+            break;
+        case KV_MODE_VISUAL_LINE:
+            base    = cfg_layer(s_cfg->visual_line_layer, 28);
+            shift_l = cfg_layer(s_cfg->visual_line_shift_layer, 29);
+            shift_r = shift_l;
+            break;
+        default:
+            return keycode;
+    }
+    if (!layer_state_cmp(layer_state, base)) return keycode;
 
     const uint8_t raw = raw_mod_mask_all();
     if (raw & VIM_HOST_MOD_MASK) return keycode; /* Ctrl/Alt/GUI host chord */
-    const bool lsft = (raw & MOD_BIT(KC_LSFT)) != 0;
-    const bool rsft = (raw & MOD_BIT(KC_RSFT)) != 0;
+    const uint8_t raw_shift = raw & VIM_SHIFT_MOD_MASK;
     const uint8_t target =
-        lsft ? cfg_layer(s_cfg->normal_shift_l_layer, 17)
-        : rsft ? cfg_layer(s_cfg->normal_shift_r_layer, 18)
-               : normal;
+        (raw_shift & MOD_BIT(KC_LSFT)) ? shift_l
+        : (raw_shift & MOD_BIT(KC_RSFT)) ? shift_r
+                                         : base;
     uint16_t resolved = keymap_key_to_keycode(target, record->event.key);
-    if (resolved == KC_TRNS && target != normal)
-        resolved = keymap_key_to_keycode(normal, record->event.key);
+    if (resolved == KC_TRNS && target != base)
+        resolved = keymap_key_to_keycode(base, record->event.key);
     /* KC_TRNS = the position falls through to BASE; QMK already resolved the
      * BASE code, so keep it.  KC_NO is a real swallow in the vim layer. */
     if (resolved == KC_TRNS || resolved == keycode) return keycode;
@@ -2019,6 +2373,111 @@ static bool alt_gui_passthrough(uint16_t keycode, keyrecord_t *record) {
 }
 
 /* ------------------------------------------------------------------------- */
+/* same-scan Ctrl/Alt/GUI host chord (P0-1)                                   */
+/* ------------------------------------------------------------------------- */
+/* README §4.3a rule 1 + rule 4 class 3, §2.0.0, §2.3.
+ *
+ * QMK processes one matrix scan row by row, top to bottom: the letter row (3)
+ * is dispatched before the modifier rows (4/5).  A Ctrl/Alt/GUI pressed in the
+ * same scan as a letter is therefore invisible -- not in get_mods(), not in the
+ * vim modifier shadow, not in the debounced matrix -- and the key resolves
+ * through the NORMAL layer (16): `c` becomes TO(22) (change operator), `a`
+ * becomes VIM_A, ... so `Ctrl+C` never reaches the host.  Once
+ * mode_entry_process() returned 2 or custom_process() ran, the damage is done
+ * (Ctrl+C enters C_OP and the next key edits the document), so the guard must
+ * run BEFORE alt_gui_passthrough() (shadow only), mode_entry_process() and
+ * reidentify_process().
+ *
+ * The key is claimed only when the resolved keycode is one the NORMAL overlay
+ * family (16/17/18) produced -- i.e. no modifier or transient overlay has been
+ * applied yet.  A keycode that already came from layer 19 or an operator layer
+ * already carries its host-chord meaning and is left to the lower pipeline, so
+ * the sequential path is untouched.
+ *
+ * Air75 has physical arrows, so Ctrl+h/j/k/l still passes through as the BASE
+ * letter (README §2.3: only arrow-less boards keep the direction), which is
+ * exactly what layer 19 writes at those positions. */
+static bool raw_host_chord_process(uint16_t keycode, keyrecord_t *record) {
+    if (!s_cfg || !record->event.pressed) return false;
+    if (!kv_vim_enabled()) return false;
+    if (kv_get_mode() != KV_MODE_NORMAL) return false;
+    if (vim_transient_active() || vim_fn_active()) return false;
+
+    const uint8_t normal = cfg_layer(s_cfg->normal_layer, 16);
+    if (!layer_state_cmp(layer_state, normal)) return false;
+
+    /* The physical chord: the shadow sees a modifier registered by an earlier
+     * scan, the raw matrix the one pressed in this very scan (and, unlike the
+     * debounced matrix, it is not one scan late). */
+    const uint8_t mods =
+        (uint8_t)((vim_glue_mods() & VIM_HOST_MOD_MASK) | raw_host_mod_mask());
+    if (!mods) return false;
+
+    const uint16_t normal_kc =
+        keymap_key_to_keycode(normal, record->event.key);
+    if (keycode != normal_kc && keycode != KC_NO &&
+        !normal_shift_command(keycode)) {
+        return false; /* already resolved by an overlay: nothing to fix */
+    }
+    if (keycode == KC_TRNS) return false;
+
+    const uint16_t base =
+        keymap_key_to_keycode(cfg_base_layer(), record->event.key);
+    if (base == KC_NO || base == KC_TRNS) return false;
+    if (vim_is_layer_key(base) || IS_MODIFIER_KEYCODE(base)) return false;
+    if (base >= 0x100) return false;
+
+    const bool ctrl = (mods & (MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL))) != 0;
+    const bool alt_gui = (mods & (MOD_BIT(KC_LALT) | MOD_BIT(KC_RALT) |
+                                  MOD_BIT(KC_LGUI) | MOD_BIT(KC_RGUI))) != 0;
+
+    if (kv_pending() || kv_visual_count_pending()) kv_visual_cancel();
+
+    /* P3-A (review-final7-3): the sequential path resolves F/B through
+     * NORMAL_CTRL (19) to the vim page commands, not to plain BASE codes.
+     * Reuse that mapping here; Alt/GUI keep the host chord (N-F-01). */
+    if (ctrl && !alt_gui) {
+        const uint16_t ctrl_kc = keymap_key_to_keycode(
+            cfg_layer(s_cfg->normal_ctrl_layer, 19), record->event.key);
+        if (ctrl_kc == VIM_CTRL_F || ctrl_kc == VIM_CTRL_B) {
+            (void)custom_process(ctrl_kc, record);
+            vim_glue_swallow(record->event.key);
+            return true;
+        }
+    }
+
+    /* The raw modifier event may be later in this same scan, so QMK has not
+     * registered it yet.  Assert the missing modifier for this chord: the
+     * later physical press re-adds the same MOD_BIT (a bitmask, idempotent)
+     * and its release still clears it. */
+    /* final11 P0-1-1: the raw matrix also carries Shift, which `mods`
+     * deliberately excludes (a plain sequential Shift+J must stay a vim
+     * command).  A host chord still needs it: Ctrl+Shift+J pressed in the
+     * same scan has no Shift in get_mods() yet and used to reach the host as
+     * Ctrl+J (README §4.3a rule 4).  When the physical matrix is modelled,
+     * also drop a Shift whose release QMK has not processed yet (letter row
+     * before the modifier row), so the tap matches the physical state.  Both
+     * changes are undone right after the tap; add_mods()/del_mods() are
+     * bitmasks, so the real press/release still pair up. */
+    const uint8_t raw_shift =
+        (uint8_t)(raw_mod_mask_all() & VIM_SHIFT_MOD_MASK);
+    const uint8_t saved = get_mods();
+    const uint8_t add   = (uint8_t)(mods & (uint8_t)~saved);
+    const uint8_t add_s = (uint8_t)(raw_shift & (uint8_t)~saved);
+    const uint8_t del_s = vim_raw_matrix_modeled()
+                              ? (uint8_t)(saved & VIM_SHIFT_MOD_MASK &
+                                          (uint8_t)~raw_shift)
+                              : 0;
+    if (del_s) del_mods(del_s);
+    if (add || add_s) add_mods((uint8_t)(add | add_s));
+    vim_tap_now(base);
+    if (add || add_s) del_mods((uint8_t)(add | add_s));
+    if (del_s) add_mods(del_s);
+    vim_glue_swallow(record->event.key);
+    return true;
+}
+
+/* ------------------------------------------------------------------------- */
 /* lifecycle                                                                  */
 /* ------------------------------------------------------------------------- */
 /* README §4.5a public API keepalive (review R-06).  The firmware has no
@@ -2047,6 +2506,7 @@ static const vim_emit_api_t *volatile s_vim_emit_api_ref;
 void vim_keymap_common_init(void) {
     s_cfg             = NULL;
     s_last_mode       = KV_MODE_INSERT;
+    s_caps_down       = false;
     s_redispatch      = false;
     s_esc_consumed      = false;
     s_esc_pressed       = false;
@@ -2134,6 +2594,11 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
     /* Every event updates the physical modifier shadow before any decision. */
     vim_glue_mod_update(keycode, record->event.pressed);
 
+    /* README §2.0.0: caps_down follows the PHYSICAL Caps position, before the
+     * layer resolves the keycode and even when the key is later swallowed
+     * (NORMAL/VISUAL Caps = KC_TRNS/KC_NO in some layers). */
+    if (caps_matrix_pos(record->event.key)) s_caps_down = record->event.pressed;
+
     /* Factory Mac shortcut override (U-24) must run in every mode.  Review
      * N-F2: it is a keyboard-level direct tap (MAC_PRTA), so any pending count
      * belongs to a completed command and must not leak forward. */
@@ -2167,6 +2632,8 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
                 apply_layer_key(e.kc, false);
             } else if (e.kind == FN_KIND_CUSTOM) {
                 fn_redispatch_key(e.kc, record, false, e.layer);
+            } else if (e.kind == FN_KIND_USAGE) {
+                unregister_code16(e.kc);
             }
             return false;
         }
@@ -2196,11 +2663,12 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
 
         /* Ordinary key release. */
     } else {
-        /* NEW-08: a buffered Ctrl+digit must be disambiguated before any
-         * handler can consume this press — either it becomes the vim count
-         * (next key is a motion) or the host chord is replayed first (every
-         * other key).  Ordering matters: `Ctrl+3` followed by `Ctrl+C` must
-         * reach the host as two chords in that order. */
+        /* P1-8: vim_glue_ctrl_count_pre() is an inert compatibility stub that
+         * always returns false - the Ctrl+digit candidate window was removed, so
+         * no press is ever held back and there is nothing left to disambiguate
+         * here.  Ctrl+digit is emitted synchronously by vim_glue_engine() on its
+         * own press event.  The call is kept only to preserve the pipeline
+         * order; it consumes nothing. */
         if (vim_glue_ctrl_count_pre(keycode, record)) return false;
 
         /* E22: while Esc is held in VISUAL/VLINE, swallow every key that could
@@ -2225,12 +2693,26 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
          * §2.9's vim-off contract is explicit: both Shifts are plain
          * modifiers, so RShift+1 must stay a shifted '1' (review N-D4).
          * Review N-F2: this host tap completes a vim command; consume the
-         * pending count (`3 RShift+1 j` used to move three times). */
-        if (kv_vim_enabled() && (vim_glue_mods() & MOD_BIT(KC_RSFT))) {
+         * pending count (`3 RShift+1 j` used to move three times).
+         *
+         * P1-9 (impl-audit fix): the vim modifier shadow only learns RSFT
+         * when that modifier's OWN event is dispatched.  Air75 V2 dispatches
+         * the number row (row 1) before the Shift row (row 4), so a same-scan
+         * RShift+3 reached this test with the shadow still clear, fell through
+         * to shift_overlay_resolve() -> NORMAL_SHIFT_R (18), where the digit is
+         * KC_NO, and the F key was lost (inside MOUSE it also exited the
+         * mode).  Read the PHYSICAL matrix as well (README §4.3a rule 1 and
+         * §2.9: the test is the physical right Shift / raw matrix).  The
+         * shadow is kept OR-ed in, so the sequential path and host harnesses
+         * that do not model the raw matrix behave exactly as before. */
+        if (kv_vim_enabled() &&
+            ((vim_glue_mods() & MOD_BIT(KC_RSFT)) ||
+             (raw_mod_mask_all() & MOD_BIT(KC_RSFT)))) {
             const uint16_t fk = rshift_f_key(record->event.key);
             if (fk) {
                 direct_key_consume_count();
-                send_plain_tap(fk);
+                /* P1-10: strip Shift only; Ctrl/Alt/GUI stay live. */
+                vim_tap_f_row(fk);
                 if (s_rs_n < RS_STACK) s_rs_pos[s_rs_n++] = record->event.key;
                 return false;
             }
@@ -2251,11 +2733,21 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
         if (er == 1) return false;
         if (er == 2) return true;
 
-        /* final10 / P1: the SHIFT overlay (17/18) is one matrix scan late.
-         * Re-resolve the key from the PHYSICAL Shift state so a Shift press or
-         * release in the same scan as `d` cannot turn the `dd` prefix into `D`
-         * (see normal_shift_resolve()). */
-        keycode = normal_shift_resolve(keycode, record);
+        /* final10 / P1 + P1-7: the SHIFT overlay (17/18 for NORMAL, 26/29 for
+         * VISUAL/VLINE) is one matrix scan late.  Re-resolve the key from the
+         * PHYSICAL Shift state so a Shift press/release in the same scan
+         * cannot turn the `dd` prefix into `D`, leak Shift+J/K into a visual
+         * move, or turn Shift+4/6 into a count
+         * (see shift_overlay_resolve()). */
+        keycode = shift_overlay_resolve(keycode, record);
+
+        /* P0-1: same-scan Ctrl/Alt/GUI host chord.  The letter row is
+         * dispatched before the modifier rows, so the resolved keycode may
+         * still be the NORMAL command (TO()/VIM_x/KC_NO) while the
+         * modifier is physically down.  Must precede
+         * alt_gui_passthrough() (shadow only) and mode_entry_process()
+         * (see raw_host_chord_process()). */
+        if (raw_host_chord_process(keycode, record)) return false;
 
         /* Alt/GUI host chords win over every vim command and over TO()/MO()
          * mode-entry keys (review N-F-01).  Must precede mode_entry_process()
@@ -2267,71 +2759,6 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
         if (me == 2) return true;
 
         if (reidentify_process(keycode, record)) return false;
-
-        /* P2-R (final7) / P2-B (final8): same-scan race between the modifier
-         * overlay and a Shift+<key>.  The overlay is applied by the periodic
-         * task after the scan, and QMK processes J's row before the
-         * bottom-row Ctrl/Alt/GUI, so in a single scan the key still resolves
-         * through NORMAL_SHIFT (17/18) to a VIM_*_UPPER command (or KC_NO)
-         * even though the modifier is physically down.  A held Ctrl/Alt/GUI
-         * means the host chord (V17 / N-F-01), never the vim command: without
-         * this guard `3 + Ctrl/Alt/GUI + Shift + J` (same scan) executed `3J`
-         * and silently joined three lines.  Send the key with the physical
-         * chord, exactly like the sequential path. */
-        if (kv_get_mode() == KV_MODE_NORMAL && !vim_transient_active() &&
-            layer_state_cmp(layer_state, cfg_layer(s_cfg->normal_layer, 16)) &&
-            (keycode == KC_NO || normal_shift_command(keycode))) {
-            const uint8_t mods =
-                (uint8_t)((vim_glue_mods() & (MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL))) |
-                          raw_host_mod_mask());
-            if (mods) {
-                const bool ctrl =
-                    (mods & (MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL))) != 0;
-                const bool alt_gui =
-                    (mods & (MOD_BIT(KC_LALT) | MOD_BIT(KC_RALT) |
-                             MOD_BIT(KC_LGUI) | MOD_BIT(KC_RGUI))) != 0;
-                /* P3-A (review-final7-3): the sequential path resolves the
-                 * key through the NORMAL_CTRL overlay (19).  That layer is not
-                 * just "BASE with Ctrl": F/B map to the vim page commands
-                 * VIM_CTRL_F/B (PgDn/PgUp).  Reuse the same mapping here, or
-                 * the same-scan timing sends a host Ctrl+Shift+F while the
-                 * sequential path pages down.  Alt/GUI keep the host chord
-                 * (N-F-01), so the vim page command only applies to a pure
-                 * Ctrl chord. */
-                const uint16_t ctrl_kc = keymap_key_to_keycode(
-                    cfg_layer(s_cfg->normal_ctrl_layer, 19), record->event.key);
-                if (ctrl && !alt_gui &&
-                    (ctrl_kc == VIM_CTRL_F || ctrl_kc == VIM_CTRL_B)) {
-                    if (kv_pending() || kv_visual_count_pending()) {
-                        kv_visual_cancel();
-                    }
-                    (void)custom_process(ctrl_kc, record);
-                    vim_glue_swallow(record->event.key);
-                    return false;
-                }
-                const uint16_t base = keymap_key_to_keycode(
-                    cfg_base_layer(), record->event.key);
-                if (base != KC_NO && base != KC_TRNS && base < 0x100 &&
-                    !vim_is_layer_key(base) && !IS_MODIFIER_KEYCODE(base)) {
-                    const uint8_t saved = get_mods();
-                    const uint8_t add   = (uint8_t)(mods & (uint8_t)~saved);
-                    if (kv_pending() || kv_visual_count_pending()) {
-                        kv_visual_cancel();
-                    }
-                    /* The raw modifier event may be later in this same scan,
-                     * so QMK has not registered it yet.  Assert the missing
-                     * modifier for this chord: the later physical press
-                     * re-adds the same MOD_BIT (the modifier state is a
-                     * bitmask, so idempotent) and its release still clears
-                     * it. */
-                    if (add) add_mods(add);
-                    vim_tap_now(base);
-                    if (add) del_mods(add);
-                    vim_glue_swallow(record->event.key);
-                    return false;
-                }
-            }
-        }
 
         if (IS_VIM_KEYCODE(keycode)) {
             if (custom_process(keycode, record)) return false;
@@ -2347,6 +2774,22 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
         if ((kv_get_mode() == KV_MODE_VISUAL ||
              kv_get_mode() == KV_MODE_VISUAL_LINE) &&
             keycode != KC_NO && keycode != KC_TRNS) {
+            /* fix-12（P1-12 复审）：g 前缀层（27 / 30）上写成 KC_TRNS 的位
+             * （Caps/Ctrl、Fn 行、媒体键……）会穿透到 BASE 直接交给 QMK，
+             * 引擎看不到这一击；g 前缀（及计数）就残留下来。紧接的 g 在
+             * 固件上走层 27 的 VIM_VIS_GG（不经 reidentify，gp 未被清），
+             * 回层 25 的模型则走 TO(27)→mode_entry_process，两条路都会把
+             * 它当成 `gg` 的第二击（Ctrl+Shift+Home）。这一击正是 Vim 里
+             * 打断前缀的那个键：前缀/计数在此作废。只在 g 层激活时动手，
+             * 不影响普通可视模式透传键与 `vgg`（gg 两击之间没有透传键）。 */
+            if (s_cfg &&
+                ((s_cfg->g_visual != 0xFF &&
+                  layer_state_cmp(layer_state, s_cfg->g_visual)) ||
+                 (s_cfg->g_vline != 0xFF &&
+                  layer_state_cmp(layer_state, s_cfg->g_vline))) &&
+                kv_visual_count_pending()) {
+                kv_visual_cancel();
+            }
             return true;
         }
 

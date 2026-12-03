@@ -37,19 +37,25 @@ uint8_t vim_glue_mods(void);
  * true = let through, false = consumed). */
 bool vim_glue_engine(uint16_t keycode, keyrecord_t *record);
 
-/* NEW-08 (final5, delayed Ctrl-first count): a digit pressed while Ctrl is
- * held in NORMAL is held back as a *candidate* count.  If the next non-modifier
- * key is a normalized motion (arrow or h/j/k/l) the candidate becomes a real
- * vim count (TR-T4.5-06: Ctrl+3+j -> Ctrl+Down x3); on any other key, or when
- * Ctrl is released, the buffered host chord Ctrl+<digit> is replayed first.
+/* P1-8 compatibility stub - ALWAYS returns false.
  *
- * Call this at the top of EVERY pressed key event (before any handler that
- * might consume the key).  Returns true when the key itself was consumed
- * (another digit replaced the candidate).  When no candidate is pending it is
- * a cheap no-op. */
+ * The final5 "delayed Ctrl-first count" is gone: a digit pressed while a pure
+ * Ctrl is held in NORMAL is emitted by vim_glue_engine() as the host chord
+ * Ctrl+<digit> on the press event itself - no candidate, no timer, no one-deep
+ * delayed emit.  Nothing is ever buffered, so there is nothing to disambiguate
+ * against the next key.  Ctrl-FIRST `Ctrl, 3, j` is therefore NOT a vim count:
+ * Ctrl+3 goes to the host immediately and the later j arrives as Ctrl+J.
+ * A bare vim count followed by a direction (`3, Ctrl, j`) is still Ctrl+Down
+ * x3, and digit counts still start only from the VIM_1..VIM_9 layer codes.
+ *
+ * The keyboard layer still calls this at the top of every pressed key event
+ * (vim_keymap_common.c); the export is kept for source compatibility only,
+ * same treatment as vim_glue_task()/vim_glue_tap_gap_ms(). */
 bool vim_glue_ctrl_count_pre(uint16_t keycode, keyrecord_t *record);
 
-/* Flush a pending Ctrl+digit candidate as the host chord (no-op if none). */
+/* P1-8 compatibility stub - no-op, currently unreferenced.  Kept beside
+ * vim_glue_ctrl_count_pre() so both can be deleted together once its call site
+ * in vim_keymap_common.c goes away. */
 void vim_glue_ctrl_count_flush(void);
 
 /* Register a keyboard-layer consumed press so its release is consumed by the

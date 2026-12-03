@@ -283,8 +283,22 @@ static void vchar_motion(kv_keycode_t kc, int n) {
 kv_feed_t feed_visual(kv_keycode_t kc) {
     kv_token_t t = kv_classify(kc);
     const bool vline = (s_mode == KV_MODE_VISUAL_LINE);
-    // Esc 永远退出可视（design §4.9），**必须先于 g 前缀分支**：否则 `v g Esc` 会被
-    // 当作"g 后接非法键"吞掉、退不出可视（第 3 轮对抗审核 D）。
+    /* 前缀层 Esc（README §2.8a:1106-1110 / §2.8b:1136-1140，2026-12-03 裁决）：
+     * g 前缀按下后，Esc 属于**前缀层**的取消键 —— 只发这 1 个 Esc 就结束，
+     * 回原模式（VISUAL / VISUAL_LINE），**不进空闲判定**：不套用下面可视 Esc 的
+     * 规则（不退选区回 NORMAL、不补 `←`、不做行选的 Up×off+Home）。
+     * 必须先于下面的普通 Esc 分支与 g 前缀分支判定（P1-13 / m6-P4 / S-07）。 */
+    if (s_visual_gp && KV_BASIC(kc) == KV_ESC) {
+        kv_emit_tap(KV_ESC);
+        s_visual_gp     = false;
+        s_visual_digits = 0;
+        s_ctx.count     = 0;
+        reset_pending();
+        return R_CONSUMED;      /* s_mode 不变：仍在原可视模式 */
+    }
+    /* 无前缀的可视 Esc（design §4.9）：取消宿主选区、按 §1.1 退选区回 NORMAL。
+     * 位置在 g 前缀分支之前：g 前缀分支只处理前缀态，无前缀 Esc 不应落到那里
+     * （原注释「必须先于 g 前缀分支」的对抗审核 D 结论已被 2026-12-03 前缀层裁决取代）。 */
     if (KV_BASIC(kc) == KV_ESC) {
         /* 真实 Vim：Esc 取消选区。宿主在 Shift 扩展后保留高亮选区，不取消则
          * 下一个按键会替换它（第 3 轮审核 D8）。 */
@@ -317,7 +331,7 @@ kv_feed_t feed_visual(kv_keycode_t kc) {
         reset_pending();
         return R_CONSUMED;
     }
-    // g 前缀已按下：第二击 g = gg（发 Ctrl+Shift+Home）；其它键按非法键吞掉。
+    // g 前缀已按下：第二击 g = gg（发 Ctrl+Shift+Home）；其它键回原模式重识别。
     // 必须先于 T_g_LOWER 分支判定，否则第二个 g 只会再次设置前缀。
     if (s_visual_gp) {
         s_visual_gp     = false;
@@ -335,10 +349,15 @@ kv_feed_t feed_visual(kv_keycode_t kc) {
             reset_pending();
             return R_CONSUMED;
         }
-        // design §4.9：`gg` 之外的第二击按非法键处理 —— 吞掉、不产生任何输出，
-        // 并（按"非法键立即消费计数"）清掉计数与 g 前缀。
-        reset_pending();
-        return R_CONSUMED;
+        /* README §2.8a/§2.8b（2026-12-03 前缀层裁决）：`gg` 之外的第二击
+         * **不得吞掉**，要「先回原模式，再把该键当新命令重新识别」。
+         * keymap 侧 reidentify_process() 已先 layer_move 回 origin 层
+         * （VISUAL / VISUAL_LINE）、按该层重新解析本键，再把键派发到这里；
+         * 因此引擎只需丢掉 g 前缀状态，继续走下面的正常分派，让
+         * `vgd` / `vgp` / `vgj` / `vg0` 真正执行该命令
+         * （P1-12 / m6-P3 / S-06）。旧实现 `reset_pending(); return
+         * R_CONSUMED;` 让第二键既不回原模式也不执行，全部无效。
+         * 计数与 g 前缀在此一并清掉：放弃的 g 序列不把计数带进新命令。 */
     }
     // 0 在计数中作数字（design §4.3/§4.9）：已有位数时把 0 当数字处理
     if (t == T_ZERO && s_visual_digits > 0) t = T_COUNT;
@@ -365,12 +384,10 @@ kv_feed_t feed_visual(kv_keycode_t kc) {
      * 行选下动作前先把"整行"选中（Home+Shift+End），使 d/y/c/s 作用于整行。 */
     /* design §4.9：动作后退出可视（Vim 语义）。行选下动作与选区方向无关：
      * kv_emit_vline_action 统一按"整行 + 行尾换行"处理。 */
-    /* VISUAL_SHIFT d/c = D/C: delete/change from the selection to the end of
-     * the line.  Expand the host selection with Shift+End first, then cut
-     * (README §2.6 / TR-2.6-02/03; review N-03).  In line-visual the range is
-     * already whole lines, so D/C behave like d/c. */
+    /* README §2.6 / §3.3.9 用户裁决：可视模式下 Shift+D/C 只作用当前选区
+     * （D ≡ d、C ≡ c），绝不先 Shift+End 扩到行尾；层 26/29 现映射
+     * VIM_VIS_D / VIM_VIS_C。KV_C_D / KV_C_C 仅作旧码别名保留。 */
     if (kc == KV_C_D || kc == KV_C_C) {
-        if (!vline) kv_emit_tap(KV_LSFT_KC(KV_END));
         if (kc == KV_C_D) {
             if (vline) kv_emit_vline_action(KV_D, s_vl_up); else kv_emit_visual_cut();
             s_mode = KV_MODE_NORMAL;

@@ -63,22 +63,11 @@ __attribute__((weak)) void mousekey_off(uint8_t code) { (void)code; }
 
 static uint8_t s_mods_shadow;
 
-/* NEW-08 (final5): delayed Ctrl-first count.  `Ctrl+<digit>` in NORMAL is a
- * host chord (README §2.3 / V17) unless the next key is a normalized motion,
- * in which case it is a count (TR-T4.5-06).  The digit is therefore held back
- * as a candidate: `s_ctrl_cand` = 0 (none) or 1..9, `s_ctrl_cand_mods` = the
- * QMK MOD_BIT mask of the Ctrl side held when the digit was pressed. */
-static uint8_t s_ctrl_cand;
-static uint8_t s_ctrl_cand_mods;
-static uint32_t s_ctrl_cand_at;
-
-/* A candidate is only meaningful for a short chord/count window.  Without a
- * timeout a user who holds Ctrl would not see Ctrl+3 until Ctrl is released;
- * 500 ms keeps the host chord responsive while still leaving room for the
- * normal `Ctrl+3+<motion>` count (which is always typed much faster). */
-#define VIM_CTRL_CAND_MS 500u
-
-static void ctrl_cand_flush(void);
+/* P1-8 (user ruling 2026-12-03): `Ctrl+<digit>` in NORMAL is a HOST CHORD and
+ * is emitted synchronously on the press itself.  There is no candidate window,
+ * no 500 ms timer and no one-deep delayed emit path (README §4.1).  Digit
+ * counts come only from the VIM_1..VIM_9 layer codes; a physical Ctrl+digit
+ * never starts a count. */
 
 void vim_glue_mod_update(uint16_t keycode, bool pressed) {
     uint8_t bit;
@@ -100,15 +89,6 @@ void vim_glue_mod_update(uint16_t keycode, bool pressed) {
         s_mods_shadow |= bit;
     } else {
         s_mods_shadow &= (uint8_t)~bit;
-    }
-
-    /* The delayed Ctrl+digit must reach the host even if no other key follows:
-     * releasing the last Ctrl resolves the ambiguity in favour of the chord.
-     * Emitting here is safe: QMK still reports the Ctrl held for this event. */
-    if (!pressed && s_ctrl_cand &&
-        (bit & (MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL))) &&
-        !(s_mods_shadow & (MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL)))) {
-        ctrl_cand_flush();
     }
 }
 
@@ -257,12 +237,10 @@ VIM_EMIT_API void vim_emit_restore_mods(void) {
 }
 
 void vim_glue_task(uint32_t now_ms) {
-    /* NEW-08 safety net: if the user holds Ctrl after Ctrl+digit, replay the
-     * chord after a short window instead of waiting for the Ctrl release. */
-    if (s_ctrl_cand && now_ms &&
-        (uint32_t)(now_ms - s_ctrl_cand_at) >= VIM_CTRL_CAND_MS) {
-        ctrl_cand_flush();
-    }
+    /* No timer-driven work: the emitter is synchronous and P1-8 removed the
+     * Ctrl+digit candidate window (README §4.1).  Kept because the keyboard
+     * layer still calls it every scan. */
+    (void)now_ms;
 }
 
 uint32_t vim_glue_tap_gap_ms(void) { return 0; }
@@ -275,12 +253,12 @@ uint32_t vim_glue_tap_gap_ms(void) { return 0; }
  * never reach this adapter: by the time a key arrives here it is either a QMK
  * keycode or a plain host key. */
 
-/* BL-03 (final4) / NEW-08 (final5): digits are count positions in NORMAL even
- * when Ctrl is already held (Ctrl-first count).  Only KC_1..KC_9 can start a
- * count; `0` is the Vim `0` motion (Home) and never a count start, so Ctrl+0
- * must stay a host chord (review N2/P3-4).  The VIM_1..VIM_9 layer codes are
- * consumed earlier by custom_process and their low byte is not a HID digit
- * (VIM_1 = 0x7F04), so they are deliberately not matched here. */
+/* BL-03 (final4) / P1-8: the plain digit keycodes that map to a host chord
+ * when a pure Ctrl is held in NORMAL (README §4.1).  Counts are started only
+ * by the VIM_1..VIM_9 layer codes, which custom_process consumes earlier and
+ * whose low byte is not a HID digit (VIM_1 = 0x7F04), so they are
+ * deliberately not matched here.  `0` is the Vim `0` motion (Home) and never
+ * a count start, so Ctrl+0 stays a host chord (review N2/P3-4). */
 static bool is_count_digit_code(uint16_t kc) {
     return kc >= KC_1 && kc <= KC_9;
 }
@@ -299,91 +277,16 @@ static bool is_motion_keycode(uint16_t kc) {
     }
 }
 
-/* Replay the buffered host chord Ctrl+<digit>.  Called when the candidate is
- * disambiguated towards the host (next key is not a motion) or when the last
- * Ctrl is released.  vim_emit_chord() installs the stored Ctrl side for the
- * duration of the tap even though the physical key may already be gone. */
-static void ctrl_cand_flush(void) {
-    if (!s_ctrl_cand) return;
-    const uint8_t digit = s_ctrl_cand;
-    const uint8_t mods  = s_ctrl_cand_mods;
-    s_ctrl_cand      = 0;
-    s_ctrl_cand_mods = 0;
-    vim_emit_chord(mods, (uint16_t)(KC_1 + digit - 1));
-}
+/* P1-8: the candidate window is gone — `Ctrl+<digit>` is emitted by
+ * vim_glue_engine() on the press itself, so nothing is ever buffered and there
+ * is nothing to disambiguate or flush.  Both hooks stay as inert export stubs
+ * because the keyboard layer still calls them (source compatibility, same
+ * treatment as vim_glue_task()). */
+void vim_glue_ctrl_count_flush(void) {}
 
-/* Public wrapper for the keyboard layer / task safety net. */
-void vim_glue_ctrl_count_flush(void) { ctrl_cand_flush(); }
-
-/* NEW-08: pipeline hook, called on every PRESS before any keyboard-layer
- * handler.  Resolves a pending Ctrl+digit candidate:
- *   * motion (arrow / h-j-k-l)  -> commit the count, let the key continue
- *                                 (the engine will emit Ctrl+Down x3 etc.)
- *   * another digit 1..9        -> flush the old chord, buffer the new digit
- *   * anything else             -> flush the host chord, let the key continue
- * A pending candidate is never visible while a different mode is active. */
 bool vim_glue_ctrl_count_pre(uint16_t keycode, keyrecord_t *record) {
-    if (!s_ctrl_cand || !record->event.pressed) return false;
-    if (keycode >= KC_LCTL && keycode <= KC_RGUI) return false;
-
-    const uint8_t ctrl = (uint8_t)(s_mods_shadow &
-                                   (MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL)));
-    if (!ctrl || kv_get_mode() != KV_MODE_NORMAL) {
-        ctrl_cand_flush();
-        return false;
-    }
-
-    if (is_motion_keycode(keycode)) {
-        /* final6 / review P2-1 + P3-1: h/j/k/l are only a counted motion while
-         * no Shift is held.  Ctrl+Shift+J is the host chord, not `3J`; the
-         * engine would otherwise re-read the glue-added KV_MOD_LSFT as the
-         * uppercase command KV_C_J/T_JOIN (data modification).  A held
-         * Alt/GUI turns the pending Ctrl+3 over to the host shortcut path
-         * (alt_gui_passthrough), so the chord must be replayed first instead
-         * of committing a count that the pass-through would cancel.  Physical
-         * arrows stay on the counted-motion path, but final7 stops folding
-         * their physical Shift (TR-4.1-08), so `3+Ctrl+Shift+←` is Ctrl+Left
-         * x3 rather than Shift+Left x3. */
-        const bool shift_held =
-            (s_mods_shadow & (MOD_BIT(KC_LSFT) | MOD_BIT(KC_RSFT))) != 0;
-        const bool alt_gui_held =
-            (s_mods_shadow & (MOD_BIT(KC_LALT) | MOD_BIT(KC_RALT) |
-                              MOD_BIT(KC_LGUI) | MOD_BIT(KC_RGUI))) != 0;
-        if (alt_gui_held || (shift_held && !is_arrow_keycode(keycode))) {
-            ctrl_cand_flush();
-            return false;
-        }
-
-        const uint8_t digit = s_ctrl_cand;
-        s_ctrl_cand      = 0;
-        s_ctrl_cand_mods = 0;
-        if (kv_kbd((kv_keycode_t)(KV_1 + digit - 1)) == KV_CONSUMED) {
-            return false; /* count committed; this key is the motion */
-        }
-        /* The engine refused (e.g. vim was disabled meanwhile): the host must
-         * still see the chord, then the key follows its normal path. */
-        vim_emit_chord(ctrl, (uint16_t)(KC_1 + digit - 1));
-        return false;
-    }
-
-    ctrl_cand_flush();
-
-    /* `Ctrl+3, Ctrl+5`: two host chords pressed in sequence.  Replay 3 above
-     * and hold 5 as the new candidate instead of silently losing the first.
-     * final6 / review P3-2: only a pure Ctrl+digit starts a new candidate.
-     * With Alt/GUI held the digit belongs to the host chord (Alt+5 must stay
-     * Ctrl+Alt+5, never a bare replayed Ctrl+5); Shift already had the same
-     * rule because the replay would drop it. */
-    if (keycode >= KC_1 && keycode <= KC_9 &&
-        !(s_mods_shadow & (MOD_BIT(KC_LSFT) | MOD_BIT(KC_RSFT) |
-                           MOD_BIT(KC_LALT) | MOD_BIT(KC_RALT) |
-                           MOD_BIT(KC_LGUI) | MOD_BIT(KC_RGUI)))) {
-        s_ctrl_cand      = (uint8_t)(keycode - KC_1 + 1);
-        s_ctrl_cand_mods = ctrl;
-        s_ctrl_cand_at   = timer_read32();
-        pair_add(record->event.key);
-        return true;
-    }
+    (void)keycode;
+    (void)record;
     return false;
 }
 
@@ -411,30 +314,33 @@ bool vim_glue_engine(uint16_t keycode, keyrecord_t *record) {
     if (s_mods_shadow & (MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL) |
                          MOD_BIT(KC_LALT) | MOD_BIT(KC_RALT) |
                          MOD_BIT(KC_LGUI) | MOD_BIT(KC_RGUI))) {
-        /* TR-T4.5-06 (Ctrl first): `Ctrl, 3, j` / `Ctrl, 3, Left` must still
-         * become a vim count, not a host Ctrl+3 chord.  Only the Ctrl-only
-         * case and only in NORMAL are routed to the engine; Alt/GUI chords
-         * keep their N-F-01 pass-through priority. */
+        /* Ctrl-only chords are routed through the engine so that P1-8 can emit
+         * `Ctrl+<digit>` on the press itself, and so that a bare vim count
+         * followed by a direction stays a counted motion.  Only the Ctrl-only
+         * case is taken here; Alt/GUI chords keep their N-F-01 pass-through
+         * priority.  TR-T4.5-06's Ctrl-FIRST form (`Ctrl, 3, j`) is NOT a count
+         * after P1-8: Ctrl+3 is the host chord on the press and the later j is
+         * host Ctrl+J.  The reverse order (`3, Ctrl, j`) is still Ctrl+Down x3. */
         const bool ctrl_only =
             (s_mods_shadow & (MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL))) != 0 &&
             (s_mods_shadow & (MOD_BIT(KC_LALT) | MOD_BIT(KC_RALT) |
                               MOD_BIT(KC_LGUI) | MOD_BIT(KC_RGUI))) == 0;
 
-        /* NEW-08: a Ctrl+digit pressed in an idle NORMAL is buffered, not fed
-         * to the engine and not sent as a chord yet.  vim_glue_ctrl_count_pre()
-         * resolves the ambiguity on the next key or on Ctrl release.  Only a
-         * pure Ctrl+digit is a candidate: Ctrl+Shift+digit stays a host chord
-         * (its Shift must not be dropped when the chord is replayed), and no
-         * candidate is started while an operator/prefix/count is pending. */
+        /* P1-8 (user ruling 2026-12-03): a Ctrl+digit in an idle NORMAL is a
+         * host chord and goes out HERE, on the press: no buffering, no
+         * timeout, no "next key decides count vs chord".  Only a pure
+         * Ctrl+digit takes this path — Ctrl+Shift+digit keeps its host chord,
+         * and a pending operator/prefix/count leaves the digit to the
+         * pass-through path below.  Digit counts come only from VIM_1..VIM_9
+         * (custom_process), never from a physical Ctrl+digit. */
         if (pressed && ctrl_only &&
             !(s_mods_shadow & (MOD_BIT(KC_LSFT) | MOD_BIT(KC_RSFT))) &&
             kv_get_mode() == KV_MODE_NORMAL &&
             !kv_pending() && !kv_visual_count_pending() &&
             is_count_digit_code(keycode)) {
-            s_ctrl_cand      = (uint8_t)(keycode - KC_1 + 1);
-            s_ctrl_cand_mods = (uint8_t)(s_mods_shadow &
-                                         (MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL)));
-            s_ctrl_cand_at   = timer_read32();
+            vim_emit_chord((uint16_t)(s_mods_shadow &
+                                      (MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL))),
+                           keycode);
             pair_add(record->event.key);
             return false;
         }
@@ -494,10 +400,6 @@ bool vim_glue_engine(uint16_t keycode, keyrecord_t *record) {
 /* ------------------------------------------------------------------------- */
 
 void vim_glue_release_all(void) {
-    /* A mode switch / disable must not leave a delayed Ctrl+digit buffered;
-     * replay it now so the host chord is never silently dropped. */
-    ctrl_cand_flush();
-
     /* Synchronous emit means no tap is ever in flight here.  Do NOT clear the
      * pairing table: keys that were swallowed while vim was enabled still need
      * their release consumed after vim is turned off (otherwise the host sees
@@ -506,11 +408,8 @@ void vim_glue_release_all(void) {
 }
 
 void vim_glue_init(void) {
-    s_mods_shadow      = 0;
-    s_pair_n           = 0;
-    s_ctrl_cand        = 0;
-    s_ctrl_cand_mods   = 0;
-    s_ctrl_cand_at     = 0;
+    s_mods_shadow = 0;
+    s_pair_n      = 0;
 
     kv_init();
     kv_set_emit(vim_emit);
