@@ -653,24 +653,54 @@ static void update_overlay_layers(void) {
     const bool lsft = (vim_glue_mods() & MOD_BIT(KC_LSFT)) != 0;
     const bool rsft = (vim_glue_mods() & MOD_BIT(KC_RSFT)) != 0;
 
-    if (in_normal && lsft) layer_on(cfg_layer(s_cfg->normal_shift_l_layer, 17));
-    else                   layer_off(cfg_layer(s_cfg->normal_shift_l_layer, 17));
-
-    if (in_normal && rsft) layer_on(cfg_layer(s_cfg->normal_shift_r_layer, 18));
-    else                   layer_off(cfg_layer(s_cfg->normal_shift_r_layer, 18));
-
-    if (in_visual && (lsft || rsft)) layer_on(cfg_layer(s_cfg->visual_shift_layer, 26));
-    else                             layer_off(cfg_layer(s_cfg->visual_shift_layer, 26));
-
-    if (in_vline && (lsft || rsft)) layer_on(cfg_layer(s_cfg->visual_line_shift_layer, 29));
-    else                            layer_off(cfg_layer(s_cfg->visual_line_shift_layer, 29));
-
     const bool ctrl_ok = enabled && m == KV_MODE_NORMAL &&
                          layer_state_cmp(layer_state, cfg_layer(s_cfg->normal_layer, 16)) &&
                          !vim_transient_active() &&
                          (caps_held() || physical_ctrl_held());
-    if (ctrl_ok) layer_on(cfg_layer(s_cfg->normal_ctrl_layer, 19));
-    else         layer_off(cfg_layer(s_cfg->normal_ctrl_layer, 19));
+
+    const uint8_t l_nsl  = cfg_layer(s_cfg->normal_shift_l_layer, 17);
+    const uint8_t l_nsr  = cfg_layer(s_cfg->normal_shift_r_layer, 18);
+    const uint8_t l_vsh  = cfg_layer(s_cfg->visual_shift_layer, 26);
+    const uint8_t l_vlsh = cfg_layer(s_cfg->visual_line_shift_layer, 29);
+    const uint8_t l_ctl  = cfg_layer(s_cfg->normal_ctrl_layer, 19);
+    const bool    sh     = lsft || rsft;
+
+    /* update_overlay_layers() runs on every matrix scan (~1 kHz).  Each
+     * layer_on()/layer_off() funnels into layer_state_set(), which runs the
+     * layer_state_set_kb -> layer_state_set_user chain and rewrites the layer
+     * word even when that bit is already in the wanted state.  This keyboard
+     * defines no layer_state_set hook (vim_normalizer.c only overrides
+     * default_layer_state_set_user), so five writes per scan are pure
+     * overhead.  Compute the wanted value of exactly those five bits first;
+     * if the layer word already matches, the very same five writes would each
+     * be a no-op, so return early.  The resulting layer_state is bit-for-bit
+     * identical either way. */
+    const layer_state_t mask = ((layer_state_t)1 << l_nsl) |
+                               ((layer_state_t)1 << l_nsr) |
+                               ((layer_state_t)1 << l_vsh) |
+                               ((layer_state_t)1 << l_vlsh) |
+                               ((layer_state_t)1 << l_ctl);
+    const layer_state_t want = ((in_normal && lsft) ? ((layer_state_t)1 << l_nsl) : 0) |
+                               ((in_normal && rsft) ? ((layer_state_t)1 << l_nsr) : 0) |
+                               ((in_visual && sh) ? ((layer_state_t)1 << l_vsh) : 0) |
+                               ((in_vline && sh) ? ((layer_state_t)1 << l_vlsh) : 0) |
+                               (ctrl_ok ? ((layer_state_t)1 << l_ctl) : 0);
+    if (((layer_state ^ want) & mask) == 0) return;
+
+    if (in_normal && lsft) layer_on(l_nsl);
+    else                   layer_off(l_nsl);
+
+    if (in_normal && rsft) layer_on(l_nsr);
+    else                   layer_off(l_nsr);
+
+    if (in_visual && sh) layer_on(l_vsh);
+    else                 layer_off(l_vsh);
+
+    if (in_vline && sh) layer_on(l_vlsh);
+    else                layer_off(l_vlsh);
+
+    if (ctrl_ok) layer_on(l_ctl);
+    else         layer_off(l_ctl);
 }
 
 /* Level-triggered mode/layer sync, but only on a mode *transition* so the
@@ -2600,9 +2630,6 @@ __attribute__((weak)) bool vim_factory_mac_key(uint16_t keycode,
 
 bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
                           const vim_cfg_t *cfg) {
-    uprintf("IN kc=%04X p=%x ls=%08lX dl=%08lX\n",
-            keycode, (unsigned)record->event.pressed,
-            (unsigned long)layer_state, (unsigned long)default_layer_state);
     if (s_redispatch) return true; /* recursion guard: QMK handles it natively */
     if (!cfg) return true;
     s_cfg = cfg;
