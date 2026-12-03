@@ -370,6 +370,20 @@ static const vim_cfg_t *s_raw_mod_cfg;
  * dial switches base layer, not only when the config changes. */
 static uint8_t          s_raw_mod_base = 0xFF;
 
+/* One raw_matrix snapshot per key event.  rewrite-r3: raw_matrix[] is written
+ * only by matrix_scan() (quantum/matrix.c, main thread) and the whole scan's
+ * key dispatch runs inside that same matrix_task() call (quantum/keyboard.c),
+ * so the levels cannot change between two reads in one event.  The cache is
+ * invalidated at every vim_keymap_common_task() (one matrix scan) and at every
+ * vim_pipeline_process() entry (host harnesses call the pipeline directly). */
+static uint8_t s_raw_mod_mask;
+static bool    s_raw_mod_mask_valid;
+/* True when a physical Ctrl (Caps position excluded) is on, computed by the
+ * same raw_mod_mask_all() pass that builds s_raw_mod_mask. */
+static bool    s_raw_phys_ctrl;
+/* Defined in the caps_down section below; used by the folded scan. */
+static bool caps_matrix_pos(keypos_t key);
+
 /* QMK MOD_BIT mask of every modifier (Ctrl/Shift/Alt/GUI) held in the
  * PHYSICAL matrix (see vim_raw_matrix_is_on above).
  *
@@ -389,6 +403,7 @@ static uint8_t          s_raw_mod_base = 0xFF;
 
 static uint8_t raw_mod_mask_all(void) {
     if (!s_cfg) return 0;
+    if (s_raw_mod_mask_valid) return s_raw_mod_mask;
     const uint8_t base = cfg_base_layer();
     if (s_raw_mod_cfg != s_cfg || s_raw_mod_base != base) {
         s_raw_mod_cfg  = s_cfg;
@@ -418,11 +433,22 @@ static uint8_t raw_mod_mask_all(void) {
             }
         }
     }
-    uint8_t mask = 0;
+    uint8_t mask     = 0;
+    bool    phys_ctrl = false;
     for (uint8_t i = 0; i < s_raw_mod_n; i++) {
-        if (vim_raw_matrix_is_on(s_raw_mod_pos[i].row, s_raw_mod_pos[i].col))
-            mask |= s_raw_mod_bit[i];
+        if (vim_raw_matrix_is_on(s_raw_mod_pos[i].row, s_raw_mod_pos[i].col)) {
+            const uint8_t bit = s_raw_mod_bit[i];
+            mask |= bit;
+            /* same predicate as physical_ctrl_held(): a Ctrl bit on a position
+             * other than the physical Caps key. */
+            if ((bit & (MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL))) &&
+                !caps_matrix_pos(s_raw_mod_pos[i]))
+                phys_ctrl = true;
+        }
     }
+    s_raw_mod_mask       = mask;
+    s_raw_phys_ctrl      = phys_ctrl;
+    s_raw_mod_mask_valid = true;
     return mask;
 }
 
@@ -473,15 +499,8 @@ static bool caps_held(void) {
  * that do not model the raw matrix fall back to the old shadow behaviour. */
 static bool physical_ctrl_held(void) {
     if (!vim_raw_matrix_modeled()) return is_ctrl_held();
-    (void)raw_mod_mask_all(); /* populate s_raw_mod_pos[] for this cfg */
-    for (uint8_t i = 0; i < s_raw_mod_n; i++) {
-        const uint8_t bit = s_raw_mod_bit[i];
-        if (!(bit & (MOD_BIT(KC_LCTL) | MOD_BIT(KC_RCTL)))) continue;
-        if (caps_matrix_pos(s_raw_mod_pos[i])) continue;
-        if (vim_raw_matrix_is_on(s_raw_mod_pos[i].row, s_raw_mod_pos[i].col))
-            return true;
-    }
-    return false;
+    (void)raw_mod_mask_all(); /* fills s_raw_phys_ctrl in the same pass */
+    return s_raw_phys_ctrl;
 }
 
 /* The keycodes NORMAL_SHIFT (17/18) maps to.  With Ctrl physically held these
@@ -2606,6 +2625,8 @@ void vim_keymap_common_init(void) {
 }
 
 void vim_keymap_common_task(uint32_t now_ms) {
+    /* One matrix scan: raw_matrix[] was just rewritten by matrix_scan(). */
+    s_raw_mod_mask_valid = false;
     const uint32_t now = now_ms ? now_ms : timer_read32();
 
     if (s_cfg) {
@@ -2656,6 +2677,12 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
     if (s_redispatch) return true; /* recursion guard: QMK handles it natively */
     if (!cfg) return true;
     s_cfg = cfg;
+
+    /* One key event: raw_matrix[] is fixed for the whole dispatch (see the
+     * cache comment at s_raw_mod_mask).  Invalidate so a host harness that
+     * calls the pipeline directly, without matrix_scan_user(), never reads a
+     * value cached for a previous simulated event. */
+    s_raw_mod_mask_valid = false;
 
     /* Every event updates the physical modifier shadow before any decision. */
     vim_glue_mod_update(keycode, record->event.pressed);
