@@ -2600,6 +2600,9 @@ __attribute__((weak)) bool vim_factory_mac_key(uint16_t keycode,
 
 bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
                           const vim_cfg_t *cfg) {
+    uprintf("IN kc=%04X p=%x ls=%08lX dl=%08lX\n",
+            keycode, (unsigned)record->event.pressed,
+            (unsigned long)layer_state, (unsigned long)default_layer_state);
     if (s_redispatch) return true; /* recursion guard: QMK handles it natively */
     if (!cfg) return true;
     s_cfg = cfg;
