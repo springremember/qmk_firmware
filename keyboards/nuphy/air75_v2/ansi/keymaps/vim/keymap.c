@@ -54,7 +54,7 @@ const uint16_t PROGMEM keymaps[32][MATRIX_ROWS][MATRIX_COLS] = {
 	_______, LNK_BLE1, LNK_BLE2, LNK_BLE3, LNK_RF, _______, _______, _______, _______, _______, _______, DEV_RESET, SLEEP_MODE, BAT_SHOW, _______,
 	VIM_TOGGLE, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______,
 	_______, _______, _______, RGB_TEST, _______, BAT_NUM, _______, MO(4), RGB_SPD, RGB_SPI, _______, _______, KC_BRIU, _______,
-	_______, _______, _______, _______, _______, MO(1), _______, KC_VOLD, KC_BRID, KC_VOLU
+	_______, _______, _______, BAT_SHOW, _______, MO(1), _______, KC_VOLD, KC_BRID, KC_VOLU
 ),
 
 [2] = LAYOUT_ansi_84(
@@ -72,7 +72,7 @@ const uint16_t PROGMEM keymaps[32][MATRIX_ROWS][MATRIX_COLS] = {
 	_______, LNK_BLE1, LNK_BLE2, LNK_BLE3, LNK_RF, _______, _______, _______, _______, _______, _______, DEV_RESET, SLEEP_MODE, BAT_SHOW, _______,
 	VIM_TOGGLE, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______,
 	_______, _______, _______, RGB_TEST, _______, BAT_NUM, _______, MO(4), RGB_SPD, RGB_SPI, _______, _______, KC_BRIU, _______,
-	_______, _______, _______, _______, _______, MO(3), _______, KC_VOLD, KC_BRID, KC_VOLU
+	_______, _______, _______, BAT_SHOW, _______, MO(3), _______, KC_VOLD, KC_BRID, KC_VOLU
 ),
 
 [4] = LAYOUT_ansi_84(
