@@ -70,6 +70,9 @@ enum {
     VIMK_UP_HOME, VIMK_FIND,
     /* 8 层方案：FUNCTION(15) 的 M 位；glue 接线在后续阶段 */
     VIM_MOUSE_ENTER,
+    /* 8 层方案阶段 5：g 前缀单键（不占层）。NORMAL/VISUAL/VLINE 共用
+     * 同一个码，引擎按当前模式进入 ST_GP / s_visual_gp。 */
+    VIM_G,
 
     VIM_LAST
 };
@@ -111,7 +114,6 @@ typedef struct {
     uint8_t  normal_shift_l_layer;
     uint8_t  normal_shift_r_layer;
     uint8_t  normal_ctrl_layer;
-    uint8_t  g_normal;
     uint8_t  delete_op_layer;
     uint8_t  change_op_layer;
     uint8_t  yank_op_layer;
@@ -119,10 +121,8 @@ typedef struct {
 
     uint8_t  visual_layer;
     uint8_t  visual_shift_layer;
-    uint8_t  g_visual;
     uint8_t  visual_line_layer;
     uint8_t  visual_line_shift_layer;
-    uint8_t  g_vline;
 
     uint8_t  mouse_layer;
 

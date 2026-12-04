@@ -130,6 +130,15 @@ static bool is_ctrl_held(void) {
 static const vim_cfg_t *s_cfg;
 static kv_mode_t        s_last_mode;
 
+/* 阶段 5：g 前缀（8 层方案，不占层）。第一个无 Shift 的 g 只置这个变量，
+ * 并让引擎进入前缀态（NORMAL → ST_GP，VISUAL/VLINE → s_visual_gp）。下一个
+ * 键在流水线入口决定：还是 g（无 Shift）就作为 gg 的第二击交给引擎；其它
+ * 键先作废引擎前缀，再按原模式层继续正常解析（"回原模式重识别"）。
+ * 切模式 / Esc / 命令执行后清零，vim_keymap_common_task() 兜底同步。 */
+static bool      s_g_pending;
+static bool      s_g_second;   /* 本次事件是 g 前缀的第二击 g */
+static kv_mode_t s_g_mode;     /* 置 s_g_pending 时的模式 */
+
 /* Recursion guard: process_record_quantum() re-enters process_record_user on
  * real QMK.  While the Fn redispatch is running the second entry must be a
  * no-op so process_record_kb handles the custom/quantum keycode exactly once.
@@ -548,13 +557,10 @@ static bool vim_transient_active(void) {
     if (!s_cfg) return false;
     if (s_transient_cfg != s_cfg) {
         s_transient_cfg  = s_cfg;
-        s_transient_mask = vim_layer_bit(s_cfg->g_normal) |
-                           vim_layer_bit(s_cfg->delete_op_layer) |
+        s_transient_mask = vim_layer_bit(s_cfg->delete_op_layer) |
                            vim_layer_bit(s_cfg->change_op_layer) |
                            vim_layer_bit(s_cfg->yank_op_layer) |
-                           vim_layer_bit(s_cfg->indent_layer) |
-                           vim_layer_bit(s_cfg->g_visual) |
-                           vim_layer_bit(s_cfg->g_vline);
+                           vim_layer_bit(s_cfg->indent_layer);
     }
     return (layer_state & s_transient_mask) != 0;
 }
@@ -584,10 +590,10 @@ static bool vim_cfg_layer(uint8_t layer) {
     const uint8_t ls[] = {
         cfg_base_layer(), s_cfg->normal_layer, s_cfg->normal_shift_l_layer,
         s_cfg->normal_shift_r_layer, s_cfg->normal_ctrl_layer,
-        s_cfg->g_normal, s_cfg->delete_op_layer, s_cfg->change_op_layer,
+        s_cfg->delete_op_layer, s_cfg->change_op_layer,
         s_cfg->yank_op_layer, s_cfg->indent_layer, s_cfg->visual_layer,
-        s_cfg->visual_shift_layer, s_cfg->g_visual, s_cfg->visual_line_layer,
-        s_cfg->visual_line_shift_layer, s_cfg->g_vline, s_cfg->mouse_layer,
+        s_cfg->visual_shift_layer, s_cfg->visual_line_layer,
+        s_cfg->visual_line_shift_layer, s_cfg->mouse_layer,
         cfg_function_layer(),
     };
     for (unsigned i = 0; i < sizeof(ls) / sizeof(ls[0]); i++) {
@@ -880,6 +886,9 @@ static void vim_set_enabled_now(bool on) {
     /* A vim toggle while Esc is held drops the decision; stop freezing keys
      * as well (the pending release is swallowed by s_esc_vim_lost). */
     s_esc_freeze = false;
+    /* 阶段 5：vim 开关作废 g 前缀，绝不带进新会话。 */
+    s_g_pending  = false;
+    s_g_second   = false;
     /* R69: the toggle always resets the mode to INSERT.  A layer move that was
      * deferred by an Esc release from before the toggle (E2, Fn held) is now
      * stale: applying it after s_toggle_pending would restore NORMAL/16 while
@@ -1704,11 +1713,13 @@ static int esc_release_process(uint16_t keycode, keyrecord_t *record) {
  * snapshotted in s_esc_origin_layer, so a mode/layer change during the hold
  * (E18 mouse entry) cannot change the decision. */
 static uint8_t esc_visual_origin_layer(void) {
-    if (!s_cfg) return 0xFF;
-    if (s_cfg->g_vline != 0xFF && layer_state_cmp(layer_state, s_cfg->g_vline))
-        return cfg_layer(s_cfg->visual_line_layer, 28);
-    if (s_cfg->g_visual != 0xFF && layer_state_cmp(layer_state, s_cfg->g_visual))
-        return cfg_layer(s_cfg->visual_layer, 25);
+    if (!s_cfg || !s_g_pending) return 0xFF;
+    /* 阶段 5：g 前缀不占层，前缀态由变量表达。只有 VISUAL/VLINE 的 g 前缀
+     * 走"前缀层 Esc"语义（取消前缀、保留选区）；NORMAL 的 g 前缀由
+     * ESC_KIND_NORMAL_PENDING 处理。 */
+    const kv_mode_t m = kv_get_mode();
+    if (m == KV_MODE_VISUAL || m == KV_MODE_VISUAL_LINE)
+        return vim_layer_for_mode(m);
     return 0xFF;
 }
 
@@ -1728,6 +1739,11 @@ static int esc_press_process(uint16_t keycode, keyrecord_t *record) {
     s_esc_consumed       = true;
     s_esc_pressed        = true;
     s_esc_vim_lost       = false;
+    /* 阶段 5：Esc 作废 g 前缀。快照已取（s_esc_origin_layer 用的是按下前
+     * 的 s_g_pending），这里才清变量；NORMAL 的前缀仍由引擎 kv_pending()
+     * 判定为 ESC_KIND_NORMAL_PENDING，VISUAL/VLINE 用上面的前缀快照。 */
+    s_g_pending          = false;
+    s_g_second           = false;
     s_esc_press_at       = timer_read32();
     s_esc_pos            = record->event.key;
     s_esc_pos_valid      = true;
@@ -1819,7 +1835,7 @@ static int esc_press_process(uint16_t keycode, keyrecord_t *record) {
 }
 
 /* ------------------------------------------------------------------------- */
-/* mode-entry layer keys: TO(g)/TO(d)/TO(c)/TO(y)/TO(g_visual)...             */
+/* mode-entry layer keys: TO(d)/TO(c)/TO(y)/TO(visual)/TO(vline)             */
 /* ------------------------------------------------------------------------- */
 static bool is_to(uint16_t keycode, uint8_t layer) {
     return layer != 0xFF && keycode == TO(layer);
@@ -1841,37 +1857,17 @@ static int mode_entry_process(uint16_t keycode, keyrecord_t *record) {
     const kv_mode_t m = kv_get_mode();
 
     if (m == KV_MODE_NORMAL && layer_state_cmp(layer_state, cfg_layer(s_cfg->normal_layer, 16))) {
-        if (is_to(keycode, s_cfg->g_normal))        { kv_kbd(KV_G); return 2; }
         if (is_to(keycode, s_cfg->delete_op_layer)) { kv_kbd(KV_D); return 2; }
         if (is_to(keycode, s_cfg->change_op_layer)) { kv_kbd(KV_C); return 2; }
         if (is_to(keycode, s_cfg->yank_op_layer))   { kv_kbd(KV_Y); return 2; }
     }
 
     if (m == KV_MODE_VISUAL && layer_state_cmp(layer_state, cfg_layer(s_cfg->visual_layer, 25))) {
-        if (is_to(keycode, s_cfg->g_visual)) {
-            /* fix-12（P1-12 复审）：经 TO() 进 g 层只有「前缀尚未按下」时才是
-             * 新的 g 前缀。仍残留前缀/计数，说明上一轮 g 序列没有经过
-             * reidentify_at() 的严格清理就离开了 g 层（典型：`v g` 后按
-             * Caps —— 层 27 该位 KC_TRNS 穿透到 BASE，引擎根本看不到这一击，
-             * 层也不会由 reidentify 回退；此时层回到可视化层，下一次 g 又走
-             * 这里）。那种情况下 kv_kbd(KV_G) 会让 feed_visual() 看到
-             * `s_visual_gp==true` + T_g_LOWER，误发 `gg`（Ctrl+Shift+Home，
-             * 选区静默跳到文首）。先把残留作废，让这次 g 重新成为前缀。 */
-            if (kv_visual_count_pending()) kv_visual_cancel();
-            kv_kbd(KV_G);
-            return 2;
-        }
         if (is_to(keycode, s_cfg->visual_line_layer)) { kv_kbd(KV_C_V); return 2; }
     }
 
     if (m == KV_MODE_VISUAL_LINE &&
         layer_state_cmp(layer_state, cfg_layer(s_cfg->visual_line_layer, 28))) {
-        if (is_to(keycode, s_cfg->g_vline)) {
-            /* fix-12：同上（行选的 g 层 30 → TO(30)）。 */
-            if (kv_visual_count_pending()) kv_visual_cancel();
-            kv_kbd(KV_G);
-            return 2;
-        }
         if (is_to(keycode, s_cfg->visual_layer)) { kv_kbd(KV_V); return 2; }
     }
 
@@ -1909,6 +1905,23 @@ static bool custom_process(uint16_t keycode, keyrecord_t *record) {
         case VIM_C: eng = KV_C; break;
         case VIM_Y: eng = KV_Y; break;
         case VIM_V: eng = KV_V; break;
+
+        /* g 前缀（阶段 5：不占层）。Shift+g 是 G（跳文末）；裸 g 置
+         * s_g_pending 并让引擎进入前缀态。第二击由流水线入口标记
+         * s_g_second，引擎在前缀态收到第二个 T_g_LOWER 即发 gg
+         * （NORMAL = Ctrl+Home，VISUAL/VLINE = 可视版 gg）。 */
+        case VIM_G:
+            if (is_shift_held() || raw_shift_held()) {
+                eng = KV_C_G;
+            } else {
+                eng = KV_G;
+                if (!s_g_second) {
+                    s_g_pending = true;
+                    s_g_mode    = kv_get_mode();
+                }
+            }
+            s_g_second = false;
+            break;
 
         case VIM_1: eng = KV_1; break;
         case VIM_2: eng = KV_2; break;
@@ -2113,11 +2126,9 @@ static bool custom_process(uint16_t keycode, keyrecord_t *record) {
 /* ------------------------------------------------------------------------- */
 static uint8_t transient_origin_layer(void) {
     if (!s_cfg) return 0;
-    if (s_cfg->g_visual != 0xFF && layer_state_cmp(layer_state, s_cfg->g_visual))
-        return cfg_layer(s_cfg->visual_layer, 25);
-    if (s_cfg->g_vline != 0xFF && layer_state_cmp(layer_state, s_cfg->g_vline))
-        return cfg_layer(s_cfg->visual_line_layer, 28);
-    return cfg_layer(s_cfg->normal_layer, 16);
+    /* 阶段 5：g 前缀不占层，origin 就是当前模式层（VIM_PASSTHRU 只出现在
+     * 操作符/缩进层，当前层仍是模式层）。 */
+    return vim_layer_for_mode(kv_get_mode());
 }
 
 static void apply_layer_key(uint16_t kc, bool pressed) {
@@ -2160,8 +2171,8 @@ static void apply_layer_key(uint16_t kc, bool pressed) {
 /* True when the top vim layer is one of the operator/indent transient layers
  * whose non-target keys are VIM_PASSTHRU.  A physical arrow there is a command
  * target (`d→` == `dl`), which must be normalized before the pending state is
- * cleared.  The g-prefix layers are deliberately excluded: `g→` is not a
- * motion and keeps the legacy cancel/re-parse behaviour. */
+ * cleared.  The g prefix (a variable since stage 5, never a layer) is not an
+ * operator layer: an arrow after `g` cancels the prefix and re-parses. */
 static bool operator_layer_active(void) {
     if (!s_cfg) return false;
     const uint8_t ls[] = {
@@ -2329,14 +2340,9 @@ static bool indent_target_process(keyrecord_t *record) {
          * (`>4j` == `4j`) and still falls through to reidentify_at(). */
         if (!shift_held) return false;
         eng = (kc == VIM_4) ? KV_C_DLR : KV_C_CARET;
-    } else if (is_to(kc, s_cfg->g_normal)) {
-        /* `>G` / `>gg`: layer 24 keeps the G position as VIM_PASSTHRU, so the
-         * generic path used to kv_cancel() ST_ANG before the TO(g) layer key
-         * was even considered (audit-20 P2).  Claim it while the indent is
-         * pending: ST_ANG consumes T_G_BIG as indent-to-EOF and T_g_LOWER
-         * opens ST_GP, whose second g emits M_GG (indent-to-BOF). */
-        eng = shift_held ? KV_C_G : KV_G;
     }
+    /* 阶段 5：g 层已删除（indent_layer = 0xFF，本函数在那之前就返回），
+     * 旧 `>G` / `>gg` 的 TO(g) 分支一并移除，见 stage5-gpending.md。 */
     if (!eng) return false;
 
     kv_kbd(eng);
@@ -2412,6 +2418,14 @@ static uint16_t shift_overlay_resolve(uint16_t keycode, keyrecord_t *record) {
             return keycode;
     }
     if (!layer_state_cmp(layer_state, base)) return keycode;
+
+    /* 8 层方案（阶段 5）：NORMAL/VISUAL/VLINE 没有物理 Shift 层
+     * （normal_shift_*_layer = 0 = BASE 兜底），大小写由
+     * get_mods()/raw_shift_held() 在 custom_process() 里运行时判定。
+     * 此时 shift 层与 BASE 相同，重解析只会把 VIM_* 命令换成 BASE 的
+     * 宿主字符（Shift+g 变成字符 g，G 命令丢失），必须直接放行。 */
+    if (shift_l == cfg_base_layer() && shift_r == cfg_base_layer())
+        return keycode;
 
     const uint8_t raw = raw_mod_mask_all();
     if (raw & VIM_HOST_MOD_MASK) return keycode; /* Ctrl/Alt/GUI host chord */
@@ -2599,6 +2613,9 @@ static const vim_emit_api_t *volatile s_vim_emit_api_ref;
 void vim_keymap_common_init(void) {
     s_cfg             = NULL;
     s_last_mode       = KV_MODE_INSERT;
+    s_g_pending       = false;
+    s_g_second        = false;
+    s_g_mode          = KV_MODE_INSERT;
     s_caps_down       = false;
     s_redispatch      = false;
     s_esc_consumed      = false;
@@ -2658,6 +2675,19 @@ void vim_keymap_common_task(uint32_t now_ms) {
             s_mouse_mod_sent = true;
         }
         if (s_esc_grace && kv_get_mode() != KV_MODE_INSERT) s_esc_grace = 0;
+        /* 阶段 5：g 前缀生命周期兜底——切模式、命令执行完（引擎前缀态已
+         * 消失）、vim 关闭，都作废变量，避免前缀漏进下一条命令。 */
+        if (s_g_pending) {
+            const kv_mode_t gm = kv_get_mode();
+            if (!kv_vim_enabled() || gm != s_g_mode) {
+                s_g_pending = false;
+            } else if (gm == KV_MODE_VISUAL || gm == KV_MODE_VISUAL_LINE) {
+                if (!kv_visual_count_pending()) s_g_pending = false;
+            } else if (!kv_pending()) {
+                s_g_pending = false;
+            }
+        }
+        if (!s_g_pending) s_g_second = false;
         update_overlay_layers();
         sync_mode_layers();
     }
@@ -2697,8 +2727,17 @@ static bool vim_function_alt_process(uint16_t keycode, keyrecord_t *record) {
     if (keycode != KC_RALT && keycode != KC_RGUI) return false;
     const uint8_t fl = cfg_function_layer();
     if (fl == 0xFF) return false; /* 无 FUNCTION 层的键盘：右 Alt 保持原生 */
-    if (record->event.pressed) layer_on(fl);
-    else                       layer_off(fl);
+    if (record->event.pressed) {
+        /* 阶段 5：进入 FUNCTION 独占层会打断 g 前缀（Fn 组合不是 g 序列）。 */
+        if (s_g_pending) {
+            s_g_pending = false;
+            s_g_second  = false;
+            kv_cancel();
+        }
+        layer_on(fl);
+    } else {
+        layer_off(fl);
+    }
     return true;
 }
 
@@ -2948,6 +2987,24 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
         if (er == 1) return false;
         if (er == 2) return true;
 
+        /* 阶段 5：g 前缀（不占层）的第二次按键判定。Esc 已在上面处理
+         * （它清掉 s_g_pending）；修饰键由 vim_glue_engine() 直接放行。 */
+        if (s_g_pending) {
+            s_g_pending = false;
+            if (keycode == VIM_G &&
+                !(is_shift_held() || raw_shift_held())) {
+                /* 第二击 g：交给 custom_process 的 VIM_G；引擎在前缀态收到
+                 * 第二个 T_g_LOWER，发出 gg。 */
+                s_g_second = true;
+            } else {
+                /* 非 g 键：先作废引擎里的 g 前缀（ST_GP / s_visual_gp），
+                 * 再让该键按原模式层的物理位置继续走正常流水线——模式
+                 * 层没有被 g 前缀改过，这就是"回原模式重新识别"。 */
+                s_g_second = false;
+                kv_cancel();
+            }
+        }
+
         /* final10 / P1 + P1-7: the SHIFT overlay (17/18 for NORMAL, 26/29 for
          * VISUAL/VLINE) is one matrix scan late.  Re-resolve the key from the
          * PHYSICAL Shift state so a Shift press/release in the same scan
@@ -2989,22 +3046,6 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
         if ((kv_get_mode() == KV_MODE_VISUAL ||
              kv_get_mode() == KV_MODE_VISUAL_LINE) &&
             keycode != KC_NO && keycode != KC_TRNS) {
-            /* fix-12（P1-12 复审）：g 前缀层（27 / 30）上写成 KC_TRNS 的位
-             * （Caps/Ctrl、Fn 行、媒体键……）会穿透到 BASE 直接交给 QMK，
-             * 引擎看不到这一击；g 前缀（及计数）就残留下来。紧接的 g 在
-             * 固件上走层 27 的 VIM_VIS_GG（不经 reidentify，gp 未被清），
-             * 回层 25 的模型则走 TO(27)→mode_entry_process，两条路都会把
-             * 它当成 `gg` 的第二击（Ctrl+Shift+Home）。这一击正是 Vim 里
-             * 打断前缀的那个键：前缀/计数在此作废。只在 g 层激活时动手，
-             * 不影响普通可视模式透传键与 `vgg`（gg 两击之间没有透传键）。 */
-            if (s_cfg &&
-                ((s_cfg->g_visual != 0xFF &&
-                  layer_state_cmp(layer_state, s_cfg->g_visual)) ||
-                 (s_cfg->g_vline != 0xFF &&
-                  layer_state_cmp(layer_state, s_cfg->g_vline))) &&
-                kv_visual_count_pending()) {
-                kv_visual_cancel();
-            }
             return true;
         }
 

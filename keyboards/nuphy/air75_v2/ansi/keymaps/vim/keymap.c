@@ -112,7 +112,7 @@ const uint16_t PROGMEM keymaps[16][MATRIX_ROWS][MATRIX_COLS] = {
 	VIM_ESC, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,
 	KC_NO, VIM_1, VIM_2, VIM_3, VIM_4, VIM_5, VIM_6, VIM_7, VIM_8, VIM_9, VIM_0, VIMK_UP_HOME, KC_NO, KC_LEFT, KC_TRNS,
 	KC_TRNS, KC_NO, VIM_W, VIM_E, KC_NO, KC_NO, TO(11), VIM_U, VIM_I, VIM_O, VIM_P, KC_NO, KC_NO, KC_NO, KC_TRNS,
-	KC_TRNS, VIM_A, VIM_S, TO(9), KC_NO, KC_NO, KC_LEFT, KC_DOWN, KC_UP, KC_RGHT, KC_NO, KC_NO, KC_TRNS, KC_TRNS,
+	KC_TRNS, VIM_A, VIM_S, TO(9), KC_NO, VIM_G, KC_LEFT, KC_DOWN, KC_UP, KC_RGHT, KC_NO, KC_NO, KC_TRNS, KC_TRNS,
 	KC_TRNS, KC_NO, VIM_X, TO(10), VIM_V, VIM_B, KC_NO, KC_NO, KC_NO, KC_DOT, VIMK_FIND, KC_TRNS, KC_TRNS, KC_TRNS,
 	KC_TRNS, KC_TRNS, KC_TRNS, KC_RGHT, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS
 ),
@@ -144,7 +144,7 @@ const uint16_t PROGMEM keymaps[16][MATRIX_ROWS][MATRIX_COLS] = {
 	VIM_ESC, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,
 	KC_NO, VIM_1, VIM_2, VIM_3, VIM_4, VIM_5, VIM_6, VIM_7, VIM_8, VIM_9, VIM_VIS_0, KC_NO, KC_NO, KC_NO, KC_TRNS,
 	KC_NO, KC_NO, VIM_VIS_W, VIM_VIS_E, KC_NO, KC_NO, VIM_VIS_Y, KC_NO, KC_NO, KC_NO, VIM_VIS_P, KC_NO, KC_NO, KC_NO, KC_TRNS,
-	KC_TRNS, KC_NO, VIM_VIS_S, VIM_VIS_D, KC_NO, KC_NO, VIM_VIS_H, VIM_VIS_J, VIM_VIS_K, VIM_VIS_L, KC_NO, KC_NO, KC_NO, KC_TRNS,
+	KC_TRNS, KC_NO, VIM_VIS_S, VIM_VIS_D, KC_NO, VIM_G, VIM_VIS_H, VIM_VIS_J, VIM_VIS_K, VIM_VIS_L, KC_NO, KC_NO, KC_NO, KC_TRNS,
 	KC_TRNS, KC_NO, VIM_VIS_X, VIM_VIS_C, KC_NO, VIM_VIS_B, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS, VIM_VIS_K, KC_TRNS,
 	KC_TRNS, KC_TRNS, KC_TRNS, KC_NO, KC_TRNS, KC_TRNS, KC_TRNS, VIM_VIS_H, VIM_VIS_J, VIM_VIS_L
 ),
@@ -152,7 +152,7 @@ const uint16_t PROGMEM keymaps[16][MATRIX_ROWS][MATRIX_COLS] = {
 	VIM_ESC, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,
 	KC_NO, VIM_1, VIM_2, VIM_3, VIM_4, VIM_5, VIM_6, VIM_7, VIM_8, VIM_9, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS,
 	KC_NO, KC_NO, VIM_VIS_J, VIM_VIS_J, KC_NO, KC_NO, VIM_VIS_Y, KC_NO, KC_NO, KC_NO, VIM_VIS_P, KC_NO, KC_NO, KC_NO, KC_TRNS,
-	KC_TRNS, KC_NO, VIM_VIS_S, VIM_VIS_D, KC_NO, KC_NO, KC_NO, VIM_VIS_J, VIM_VIS_K, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS,
+	KC_TRNS, KC_NO, VIM_VIS_S, VIM_VIS_D, KC_NO, VIM_G, KC_NO, VIM_VIS_J, VIM_VIS_K, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS,
 	KC_TRNS, KC_NO, VIM_VIS_X, VIM_VIS_C, TO(12), VIM_VIS_K, KC_NO, KC_NO, KC_NO, KC_NO, KC_NO, KC_TRNS, VIM_VIS_K, KC_TRNS,
 	KC_TRNS, KC_TRNS, KC_TRNS, KC_NO, KC_TRNS, KC_TRNS, KC_TRNS, KC_NO, VIM_VIS_J, KC_NO
 ),
@@ -224,17 +224,14 @@ static const vim_cfg_t g_vim_cfg = {
     .normal_shift_l_layer      = 0,   /* 无物理 Shift 层；0=BASE 兜底，避免 layer_off 关掉模式层 */
     .normal_shift_r_layer      = 0,
     .normal_ctrl_layer         = 0,   /* 无物理 Ctrl 层；0=BASE 兜底 */
-    .g_normal                  = 0xFF, /* g_pending 变量，无物理层 */
     .delete_op_layer           = 9,
     .change_op_layer           = 10,
     .yank_op_layer             = 11,
     .indent_layer              = 0xFF, /* VIM_DOT/COMMA+Shift，无物理层 */
     .visual_layer              = 12,
     .visual_shift_layer        = 0,
-    .g_visual                  = 0xFF,
     .visual_line_layer         = 13,
     .visual_line_shift_layer   = 0,
-    .g_vline                   = 0xFF,
     .mouse_layer               = 14,
     .function_layer            = 15,   /* 右 Alt 全局拦截的独占层（最高） */
     .shift_layer               = 0,    /* compatibility alias */
