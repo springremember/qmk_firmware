@@ -73,6 +73,9 @@ enum {
     /* 8 层方案阶段 5：g 前缀单键（不占层）。NORMAL/VISUAL/VLINE 共用
      * 同一个码，引擎按当前模式进入 ST_GP / s_visual_gp。 */
     VIM_G,
+    /* 8 层方案阶段 7：模式层（8/12/13/14）的 Fn 位。按下临时
+     * layer_move(BASE) + layer_on(原厂 Fn 1/3)，松开回 saved_mode_layer。 */
+    VIM_FN,
 
     VIM_LAST
 };

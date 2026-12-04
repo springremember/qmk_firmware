@@ -204,6 +204,13 @@ typedef struct {
 static fn_entry_t s_fn_stack[FN_STACK];
 static uint8_t    s_fn_n;
 
+/* 阶段 7：VIM_FN 临时整栈切换（README §二.4）。s_fn_pos 是按下时的物理位置，
+ * 用于按下/抬起之间模式层被改写时的兜底配对；s_fn_temporary_switch 区分
+ * 「Fn 临时切走」与用户 TO() 切模式（前者不清 count / g_pending）。 */
+static bool     s_fn_temporary_switch;
+static keypos_t s_fn_pos;
+static uint8_t  s_saved_mode_layer;
+
 /* Re-identified key (VIM_PASSTHRU) release forwarding. */
 #define REID_STACK 4
 static fn_entry_t s_reid_stack[REID_STACK];
@@ -581,25 +588,6 @@ static void vim_move_layer_or_defer(uint8_t layer) {
     }
     s_defer_layer_valid = false;
     layer_move(layer);
-}
-
-/* True for a layer owned by the vim state machine (mode / modifier / transient
- * layers).  A Fn-opened *factory* layer is not in this set. */
-static bool vim_cfg_layer(uint8_t layer) {
-    if (!s_cfg || layer == 0xFF) return false;
-    const uint8_t ls[] = {
-        cfg_base_layer(), s_cfg->normal_layer, s_cfg->normal_shift_l_layer,
-        s_cfg->normal_shift_r_layer, s_cfg->normal_ctrl_layer,
-        s_cfg->delete_op_layer, s_cfg->change_op_layer,
-        s_cfg->yank_op_layer, s_cfg->indent_layer, s_cfg->visual_layer,
-        s_cfg->visual_shift_layer, s_cfg->visual_line_layer,
-        s_cfg->visual_line_shift_layer, s_cfg->mouse_layer,
-        cfg_function_layer(),
-    };
-    for (unsigned i = 0; i < sizeof(ls) / sizeof(ls[0]); i++) {
-        if (ls[i] == layer) return true;
-    }
-    return false;
 }
 
 static void fn_push(fn_entry_t *stack, uint8_t *n, uint8_t cap,
@@ -1353,154 +1341,17 @@ static int mouse_mode_process(uint16_t keycode, keyrecord_t *record) {
 }
 
 /* ------------------------------------------------------------------------- */
-/* Fn physical-position redispatch                                            */
+/* Fn 释放转发（阶段 7 后只剩配对出栈的释放路径）                              */
 /* ------------------------------------------------------------------------- */
 /* Forward a Fn-layer custom code to QMK's own handler with the layer it was
- * resolved from (Fn layer 1, or the Fn-opened side-light layer 4). */
+ * resolved from (Fn layer 1, or the Fn-opened side-light layer 4).  阶段 7 起
+ * 按下路径已由 vim_fn_switch_process() 临时整栈切到原厂 Fn，本函数只服务
+ * 旧消费栈里尚未出栈的释放事件（不再有新入栈）。 */
 static void fn_redispatch_key(uint16_t kc, keyrecord_t *record, bool pressed,
                               uint8_t source_layer) {
     dispatch_custom(kc, record, pressed,
                     source_layer != 0xFF ? source_layer
                                          : (s_cfg ? cfg_fn_layer() : 0xFF));
-}
-
-static int fn_reparse_process(uint16_t keycode, keyrecord_t *record) {
-    (void)keycode;
-    if (!s_cfg || cfg_fn_layer() == 0xFF) return 0;
-    if (!layer_state_cmp(layer_state, cfg_fn_layer())) return 0;
-
-    const keypos_t key = record->event.key;
-    uint16_t kc  = KC_TRNS;
-    uint8_t  src = cfg_fn_layer();
-
-    /* A layer the Fn layer itself opened sits above Fn in QMK's top-down
-     * resolution, so it must win at that position: Air75 V2 Fn+M enters the
-     * factory side-light layer 4, whose SIDE_* keys are shadowed by the Fn
-     * layer's RGB_* keys if we read Fn first. 0 means "no such layer". */
-    if (s_cfg->side_light_layer != 0 &&
-        layer_state_cmp(layer_state, s_cfg->side_light_layer)) {
-        const uint16_t side =
-            keymap_key_to_keycode(s_cfg->side_light_layer, key);
-        if (side != KC_TRNS && side != KC_NO) {
-            kc  = side;
-            src = s_cfg->side_light_layer;
-        }
-    }
-    /* Generic form of the same rule: a layer the Fn key itself opened sits
-     * above Fn and must win at that position.  Only quantum/vendor codes
-     * (>= 0x100) are taken, and vim's own mode/transient layers are excluded,
-     * so Fn+1 still reaches the Fn layer's LNK_BLE1. */
-    if (kc == KC_TRNS && cfg_fn_layer() != 0xFF) {
-        for (int l = 31; l > (int)cfg_fn_layer(); l--) {
-            if (!layer_state_cmp(layer_state, (uint8_t)l)) continue;
-            if (vim_cfg_layer((uint8_t)l)) continue;
-            const uint16_t v = keymap_key_to_keycode((uint8_t)l, key);
-            if (v != KC_TRNS && v != KC_NO && v >= 0x100) {
-                kc  = v;
-                src = (uint8_t)l;
-                break;
-            }
-        }
-    }
-
-    /* README §2.0.0: Fn is resolved by physical position. */
-    if (kc == KC_TRNS) kc = keymap_key_to_keycode(cfg_fn_layer(), key);
-
-    if (kc == KC_TRNS) {
-        kc  = keymap_key_to_keycode(cfg_base_layer(), key);
-        src = cfg_base_layer();
-        if (kc == KC_TRNS || kc == KC_NO) return 2;
-        if (IS_MODIFIER_KEYCODE(kc)) return 2;
-        if (vim_is_layer_key(kc)) return 2;
-        /* README §1.1 / v3 ESC-15: while Fn is held Esc belongs to the
-         * keyboard and a short press has no function (zero frames). */
-        if (kc == KC_ESC) {
-            fn_push(s_fn_stack, &s_fn_n, FN_STACK, key, KC_ESC,
-                    FN_KIND_PLAIN, src);
-            return 1;
-        }
-        /* E22 / NEW-02: an Fn layer position that is KC_TRNS falls back to
-         * BASE; while an Esc press freezes a Visual selection those BASE keys
-         * must stay swallowed.  Explicit Fn function codes were resolved
-         * above and keep working. */
-        if (s_esc_freeze) {
-            vim_glue_swallow(key);
-            return 1;
-        }
-    }
-
-    if (kc == KC_TRNS) return 2;
-
-    if (kc == KC_NO) {
-        fn_push(s_fn_stack, &s_fn_n, FN_STACK, key, KC_NO, FN_KIND_PLAIN, src);
-        return 1;
-    }
-    if (kc == VIM_TOGGLE) {
-        toggle_vim();
-        fn_push(s_fn_stack, &s_fn_n, FN_STACK, key, VIM_TOGGLE, FN_KIND_PLAIN, src);
-        return 1;
-    }
-    if (kc == VIM_ESC) {
-        /* Fn+Esc belongs to the keyboard: a short press has no function. */
-        fn_push(s_fn_stack, &s_fn_n, FN_STACK, key, VIM_ESC, FN_KIND_PLAIN, src);
-        return 1;
-    }
-    if (vim_is_layer_key(kc)) {
-        /* MO/LT/TO (e.g. Fn+M -> MO(4)) is resolved here, from the Fn layer,
-         * because QMK already resolved the physical key to the vim layer's
-         * KC_NO.  Returning 2 would let QMK process that stale KC_NO and the
-         * layer would never open (review #2 P1).  Apply the layer directly and
-         * pair it from the Fn consumption stack. */
-        (void)mode_entry_process(kc, record);
-        apply_layer_key(kc, true);
-        fn_push(s_fn_stack, &s_fn_n, FN_STACK, key, kc, FN_KIND_LAYER, src);
-        return 1;
-    }
-    if (is_basic_or_consumer(kc)) {
-        /* Consumer/system codes (volume, brightness, media, power) are HID
-         * Consumer/System page usages, not keyboard-report usages.
-         * register_code16() writes them into the keyboard report and
-         * vim_tap_now() clears them again inside the same scan, so the host
-         * never receives a consumer report -- Fn+arrows/volume and the
-         * brightness keys are dead.  Hand these to QMK's own action pipeline
-         * (ACTION_USAGE_CONSUMER -> host_consumer_send on press, 0 on
-         * release).  fix-fn-c: dispatch_custom() only re-enters
-         * process_record_quantum(), but QMK executes actions in
-         * process_record() -> process_record_handler() -> process_action()
-         * (quantum/action.c:269-288), i.e. AFTER process_record_quantum()
-         * returns true.  A nested quantum call therefore never reaches
-         * ACTION_USAGE_CONSUMER and the usage was silently dropped (Fn+arrow
-         * volume/brightness dead on the Air75 while BLE keys worked, because
-         * the vendor switch in ansi.c runs inside process_record_kb()).
-         * Press the usage ourselves and pair it by physical position; the
-         * release branch sends the zero usage. */
-        if (IS_SYSTEM_KEYCODE(kc) || IS_CONSUMER_KEYCODE(kc)) {
-            /* register_code16() is NOT enough: it falls through to
-             * register_code() -> add_key() for basic-range codes such as
-             * KC_VOLD (0x00A9), i.e. a keyboard report; the consumer usage
-             * never reaches the host.  Send the usage on its own page and
-             * release it with usage 0 (same as QMK's action.c). */
-            if (IS_SYSTEM_KEYCODE(kc)) {
-                host_system_send(KEYCODE2SYSTEM((uint8_t)kc));
-            } else {
-                host_consumer_send(KEYCODE2CONSUMER((uint8_t)kc));
-            }
-            fn_push(s_fn_stack, &s_fn_n, FN_STACK, key, kc, FN_KIND_USAGE, src);
-            return 1;
-        }
-        /* basic 键（F1-F12、字母、编辑键）：放行给 QMK 原生。
-         * vim_tap_now() 在同一个 scan 里同时 press+release，press 与
-         * release 落在同一个 USB 报告间隔里，主机只看到松开 —— 真机上
-         * Fn+数字（F1-F12）因此完全无效。层 1/3 优先于 BASE，QMK 的
-         * get_record_keycode 已经把 record->keycode 解析成 Fn 层的码，
-         * 直接 return 2 让 QMK 的 action 管线去发即可。 */
-        return 2;
-    }
-
-    /* Custom / quantum / vendor code (BLE, reset, RGB_TEST, SIDE_*, ...). */
-    fn_redispatch_key(kc, record, true, src);
-    fn_push(s_fn_stack, &s_fn_n, FN_STACK, key, kc, FN_KIND_CUSTOM, src);
-    return 1;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -2631,6 +2482,9 @@ void vim_keymap_common_init(void) {
     s_defer_layer_valid = false;
     s_defer_layer       = 0;
     s_fn_n            = 0;
+    s_fn_temporary_switch = false;
+    s_saved_mode_layer    = 0;
+    s_fn_pos              = (keypos_t){0, 0};
     s_reid_n          = 0;
     s_rs_n            = 0;
     s_mouse_down        = false;
@@ -2805,6 +2659,66 @@ static int vim_function_layer_process(uint16_t keycode, keyrecord_t *record) {
     }
 }
 
+/* ------------------------------------------------------------------------- */
+/* VIM_FN：临时整栈切到原厂 Fn（阶段 7，README §二.4）                         */
+/* ------------------------------------------------------------------------- */
+/* 模式层（8/12/13/14）的 Fn 位写 VIM_FN：按下把整个层栈换成
+ *   BASE(0/2) + 原厂 Fn(1/3)
+ * Fn 按住期间 QMK 按 原厂 Fn > BASE 原生解析，厂商量子码（BLE/2.4G/RGB/
+ * 侧灯）由 process_record_kb 处理，consumer/system 码走 action 管线；
+ * 模式层已经让位，因此不再需要 fn_reparse_process() 的物理位置重解析，
+ * 也不需要增强 Fn 层。
+ *
+ * 置位顺序（README §九.3）：fn_temporary_switch 先置位，再 layer_move(BASE)、
+ * layer_on(原厂 Fn)；释放时先 layer_move(saved_mode)，最后清零。本键盘没有
+ * layer_state_set_user() 钩子，模式/计数同步改用 vim_fn_active() 判定。
+ *
+ * 释放边界（README §二.4）：Fn 按住期间若 vim 被关闭（右 Alt+V），
+ * saved_mode_layer 已无意义，回 BASE，不得回到 vim 模式层。
+ *
+ * 返回 true = 本事件已被本函数消费。 */
+static void vim_fn_restore(void) {
+    const uint8_t fn = cfg_fn_layer();
+    if (fn != 0xFF) layer_off(fn);
+    const uint8_t target = (kv_vim_enabled() && s_saved_mode_layer <= 15)
+                               ? s_saved_mode_layer
+                               : cfg_base_layer();
+    layer_move(target);
+    s_fn_temporary_switch = false;
+}
+
+static bool vim_fn_switch_process(uint16_t keycode, keyrecord_t *record) {
+    if (!s_cfg) return false;
+
+    if (keycode == VIM_FN) {
+        if (record->event.pressed) {
+            if (s_fn_temporary_switch) return true; /* 已经在临时切走状态 */
+            const uint8_t fn = cfg_fn_layer();
+            if (fn == 0xFF) return false;
+            s_fn_temporary_switch = true; /* 先置位，再动层（README §九.3） */
+            s_fn_pos              = record->event.key;
+            s_saved_mode_layer    = get_highest_layer(layer_state);
+            layer_move(cfg_base_layer());
+            layer_on(fn);
+        } else {
+            if (!s_fn_temporary_switch) return true;
+            vim_fn_restore();
+        }
+        return true;
+    }
+
+    /* 跨层松开兜底：QMK 抬起时按「按下时刻缓存的解析层」重新取键码，正常
+     * 仍是 VIM_FN；若那一层在按住期间被改写，按物理位置配对，避免 Fn 层
+     * 卡在打开状态。 */
+    if (!record->event.pressed && s_fn_temporary_switch &&
+        record->event.key.row == s_fn_pos.row &&
+        record->event.key.col == s_fn_pos.col) {
+        vim_fn_restore();
+        return true;
+    }
+    return false;
+}
+
 bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
                           const vim_cfg_t *cfg) {
     if (s_redispatch) return true; /* recursion guard: QMK handles it natively */
@@ -2855,6 +2769,9 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
         if (flr == 2) return true;
     }
 
+    /* 阶段 7：VIM_FN 临时整栈切换（模式层 8/12/13/14 的 Fn 位）。 */
+    if (vim_fn_switch_process(keycode, record)) return false;
+
     if (!pressed) {
         /* E18 / TR-1.1-11: the swallowed Esc press must be resolved before
          * mouse_mode_process() and every other release path.  While MOUSE is
@@ -2901,6 +2818,10 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
         if (mr == 1) return false;
         if (mr == 2) return true;
 
+        /* 阶段 7：原厂 Fn 层放行（与按下分支同一规则）。松开交 QMK 原生：
+         * QMK 在按下时缓存了解析层，抬起用的仍是按键时刻的键码。 */
+        if (vim_fn_active() && !IS_VIM_KEYCODE(keycode)) return true;
+
         /* Every VIM_* code is consumed on release. */
         if (IS_VIM_KEYCODE(keycode)) return false;
 
@@ -2927,21 +2848,19 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
             return false;
         }
 
-        /* 层键（MO/TO/LT…）必须在 fn_reparse_process 之前处理：
-         * 按下 Fn（MO(1)/MO(3)）的那一刻目标层还没开，fn_reparse_process
-         * 的入口守卫 layer_state_cmp(layer_state, fn_layer) 为假会直接
-         * return 0，它内部那条 apply_layer_key(MO(x)) 永远走不到 ——
-         * 层打不开，Fn 层上的 F 区/音量/亮度/BLE 全部失效。
-         * 这里自己配对按下/松开（放在 release 分支之前，两向都覆盖）。 */
+        /* 阶段 7：原厂 Fn 层放行。VIM_FN 已经 layer_move(BASE)，模式层让位，
+         * 这里拿到的键码由 QMK 按 原厂 Fn(1/3) > BASE 原生解析：basic /
+         * consumer / system / 厂商量子码全部走 QMK 自己的 action 管线，不再
+         * 需要物理位置重解析。VIM_* 自定义码（原厂 Fn 层的 Fn+Caps →
+         * VIM_TOGGLE）继续走 vim 流水线。 */
+        if (vim_fn_active() && !IS_VIM_KEYCODE(keycode)) return true;
+
+        /* 层键（MO/TO/LT…）自己配对按下/松开（放在 release 分支之前，
+         * 两向都覆盖）。 */
         if (vim_is_layer_key(keycode)) {
             apply_layer_key(keycode, record->event.pressed);
             return false;
         }
-
-        /* Fn has the highest priority: resolve by physical position. */
-        const int fn = fn_reparse_process(keycode, record);
-        if (fn == 1) return false;
-        if (fn == 2) return true;
 
         /* Right Shift + digit -> F row, in every *vim-enabled* mode.  README
          * §2.9's vim-off contract is explicit: both Shifts are plain
