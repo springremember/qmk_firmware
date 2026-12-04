@@ -2855,6 +2855,22 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
          * VIM_TOGGLE）继续走 vim 流水线。 */
         if (vim_fn_active() && !IS_VIM_KEYCODE(keycode)) return true;
 
+        /* 阶段 3/4 准入（README §2.0.0 §十 第 3/4 步）：操作符 / 可视模式的
+         * TO() 入口必须先喂引擎，再交给 QMK 切层。
+         *
+         * mode_entry_process() 返回 2 = 已 kv_kbd(KV_D/C/Y 或 KV_C_V/KV_V)、
+         * QMK 仍需执行 TO()；返回 1 = 已完全处理。**必须排在下面的通用层键
+         * 分支之前**：那一支用 apply_layer_key() 自己 layer_move 并 return
+         * false，会把 TO(9/10/11/12/13) 直接吞掉，引擎拿不到操作符/可视入口，
+         * `dw` 退化成 `w`、`dd` 卡在 pending、`cw` 不进 Insert。
+         * 准入条件在 mode_entry_process() 内部：mode==NORMAL 且 NORMAL 层在位，
+         * Alt/GUI 按下时不抢；非入口键返回 0，落到通用层键分支。 */
+        {
+            const int me_entry = mode_entry_process(keycode, record);
+            if (me_entry == 1) return false;
+            if (me_entry == 2) return true;
+        }
+
         /* 层键（MO/TO/LT…）自己配对按下/松开（放在 release 分支之前，
          * 两向都覆盖）。 */
         if (vim_is_layer_key(keycode)) {
