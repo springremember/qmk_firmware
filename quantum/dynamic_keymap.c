@@ -199,6 +199,11 @@ uint16_t keycode_at_keymap_location(uint8_t layer_num, uint8_t row, uint8_t colu
     if (layer_num < DYNAMIC_KEYMAP_LAYER_COUNT && row < MATRIX_ROWS && column < MATRIX_COLS) {
         return dynamic_keymap_get_keycode(layer_num, row, column);
     }
+    /* Layers outside the dynamic keymap range fall back to the static keymap
+     * (qmk-vim-alt: VIA edits layers 0-7, static Vim layers 8-15 stay in flash). */
+    if (layer_num < keymap_layer_count_raw() && row < MATRIX_ROWS && column < MATRIX_COLS) {
+        return keycode_at_keymap_location_raw(layer_num, row, column);
+    }
     return KC_NO;
 }
 

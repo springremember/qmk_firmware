@@ -26,18 +26,22 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #    ifndef DYNAMIC_KEYMAP_LAYER_COUNT
 #        define DYNAMIC_KEYMAP_LAYER_COUNT 4
 #    endif
-#    define MAX_LAYER DYNAMIC_KEYMAP_LAYER_COUNT
-#    if DYNAMIC_KEYMAP_LAYER_COUNT <= 8
-#        ifndef LAYER_STATE_8BIT
-#            define LAYER_STATE_8BIT
-#        endif
-#    elif DYNAMIC_KEYMAP_LAYER_COUNT <= 16
-#        ifndef LAYER_STATE_16BIT
-#            define LAYER_STATE_16BIT
-#        endif
-#    else
-#        ifndef LAYER_STATE_32BIT
-#            define LAYER_STATE_32BIT
+#    ifndef MAX_LAYER
+#        define MAX_LAYER DYNAMIC_KEYMAP_LAYER_COUNT
+#    endif
+#    if !defined(LAYER_STATE_8BIT) && !defined(LAYER_STATE_16BIT) && !defined(LAYER_STATE_32BIT)
+#        if DYNAMIC_KEYMAP_LAYER_COUNT <= 8
+#            ifndef LAYER_STATE_8BIT
+#                define LAYER_STATE_8BIT
+#            endif
+#        elif DYNAMIC_KEYMAP_LAYER_COUNT <= 16
+#            ifndef LAYER_STATE_16BIT
+#                define LAYER_STATE_16BIT
+#            endif
+#        else
+#            ifndef LAYER_STATE_32BIT
+#                define LAYER_STATE_32BIT
+#            endif
 #        endif
 #    endif
 #endif

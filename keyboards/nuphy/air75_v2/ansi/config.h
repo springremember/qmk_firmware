@@ -36,11 +36,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #define TAP_CODE_DELAY                      8
 #define DYNAMIC_KEYMAP_MACRO_DELAY          8
-#define DYNAMIC_KEYMAP_LAYER_COUNT          16
+#define DYNAMIC_KEYMAP_LAYER_COUNT          12
 
 #define EECONFIG_USER_DATA_SIZE             8
 
-#define RGB_MATRIX_DEFAULT_MODE             RGB_MATRIX_SOLID_COLOR /* fix-rgb-c: 禁止 device_reset_init()/EEPROM 把底效恢复成 CYCLE 动画 */
+#define RGB_MATRIX_DEFAULT_MODE             RGB_MATRIX_CYCLE_LEFT_RIGHT
 #define RGB_MATRIX_SLEEP
 
 #define WS2812_TIMING       850
