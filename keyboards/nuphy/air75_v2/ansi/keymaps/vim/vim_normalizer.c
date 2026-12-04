@@ -14,7 +14,7 @@
  */
 #include <stdint.h>
 
-typedef uint32_t layer_state_t;
+typedef uint16_t layer_state_t; /* LAYER_STATE_16BIT（8 层方案 0-15） */
 
 layer_state_t default_layer_state_set_user(layer_state_t state) {
     return state;

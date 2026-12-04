@@ -1,7 +1,7 @@
-# 32 层静态键图（README §2.0.0）：config.h 定义 LAYER_STATE_32BIT。
-# 动态键图/VIA 与 32 层冲突（EEPROM 只有 4 KB，32 层需 6528 B），
-# 因此 vim 固件放弃 VIA；原厂 via keymap 另编一版。
-VIA_ENABLE = no
+# 8 层方案（README §2.0.0）：VIA 管 0-7（动态键图），vim 层 8-15 静态隔离。
+# 注意：VIA 与 LAYER_STATE_32BIT 冲突（dynamic_keymap 强制 16 位），
+# 必须先完成阶段 2（keymap.c 改成 8 层、LAYER_STATE_16BIT）再启用 VIA。
+VIA_ENABLE = yes
 
 # --- qmk-vim-fn ---
 SRC += qmk-vim-fn/engine/src/common.c

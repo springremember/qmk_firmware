@@ -68,6 +68,8 @@ enum {
      * custom_process() instead of falling into QMK's ACTION_NO (review V30:
      * 0x7F80/0x7F81 used to sit outside VIM_LAST). */
     VIMK_UP_HOME, VIMK_FIND,
+    /* 8 层方案：FUNCTION(15) 的 M 位；glue 接线在后续阶段 */
+    VIM_MOUSE_ENTER,
 
     VIM_LAST
 };

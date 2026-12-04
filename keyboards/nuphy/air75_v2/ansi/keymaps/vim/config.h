@@ -1,7 +1,7 @@
 #pragma once
 
-/* README §2.0.0：32 层静态键图，layer_state_t 必须是 32 位。 */
-#define LAYER_STATE_32BIT
+/* README §2.0.0：8 层静态键图（0-15），layer_state_t 用 16 位。 */
+#define LAYER_STATE_16BIT
 
 /* qmk-vim-fn 兼容层：NuPhy 的 QMK 用旧命名 KC_MS_*，共享层用新版 MS_* */
 #ifndef MS_BTN1
