@@ -335,3 +335,172 @@ README 是行为规格，TESTING.md 是要点索引，两者都不足以直接�
 - 静态解析器必须输出「层×位置×token」的实际值表，与期望表的差异逐格打印（便于定位）。
 - 静态规则只断言源码可判定的事实；运行期行为交给 H 层，不得用静态规则代替行为断言。
 
+
+---
+
+## 3. 主机层规则（H）
+
+> 除特别说明，所有规则默认「按下→抬起」，且在 Mac（BASE=0）与 Win（BASE=2）两档各跑一次；两档期望在「透传 BASE」处不同，已在规则中标注。所有期望的帧序列都遵守 §1.2 的判定算法（键帧逐项相等、无泄漏、无孤儿、最终恢复物理修饰）。
+
+### 3.1 默认状态、开关与层状态（H-1）
+
+| 编号 | 来源 | 前置 | 输入 | 期望（键帧/修饰/帧数） | 层/灯光 | 判定 |
+|---|---|---|---|---|---|---|
+| `H-1-01` [MA] | §1.5 L139、§2.1.1 L169 | 上电/复位，拨档 Mac 或 Win | `a`↓↑ | `⟨A⟩` #1 | 层=BASE（0/2）；灯=绿 | 不得先要求开关；Vim 默认开 |
+| `H-1-02` [MA] | §2.1.1 L170 | 开机 | `d` `d` | `H,H,SE,SR,CX` #6? 见 H-11-04 | 层 8→9→8 | 未按开关即可用 Vim 命令 |
+| `H-1-03` [MA] | §2.1.2 L184、§2.1.4 L224 | Vim 关（BASE） | RAlt↓, `v`↓↑, RAlt↑ | ∅ #0（V 被吞） | 层=8（`TO(8)`）；灯=蓝 | 开启从 NORMAL 起，不是 Insert |
+| `H-1-04` [MA] | §1.5 L141-142、§2.1.4 L226 | Vim 开（Normal） | RAlt↓, `v`↓↑, RAlt↑ | ∅ #0 | 层=BASE；灯=红 | 关闭后 `d` 输出字符 `d` |
+| `H-1-05` [MA] | §2.1.3 L215-219 | Vim 关，BASE 0/2 | Caps↓, `c`↓↑, Caps↑ | `⟨LCTL+C⟩` #1（Caps 只产生 LCTL 修饰帧） | 层=BASE | 不得出现 Caps Lock；`get_mods()` 可见 LCTL/报告含 LCTL |
+| `H-1-06` [MA] | §1.5 L142、§2.1.4 L227 | Vim 关 | `d` `v` `g` `,` `.` `/` 逐个 | 分别为 `⟨D⟩⟨V⟩⟨G⟩⟨,⟩⟨.⟩⟨/⟩` #各 1 | 层=BASE | 原厂字符行为完全恢复 |
+| `H-1-07` [MA] | §3.1 L647-653、§3.3.3 L719 | Vim 关 | RAlt↓,`1`↓↑,RAlt↑ | `⟨F1⟩` #1 | 层=BASE（按住时 BASE+15） | 关闭 Vim 不影响 FUNCTION 层 |
+| `H-1-08` [MA] | §3.1 L647-653 | Normal | RAlt↓ | ∅ #0；`layer_state == 1<<8 \| 1<<15`，effective=15 | 灯保持模式色（`GAP-06`） | 不产生 RAlt/RGui 修饰 |
+| `H-1-09` [MA] | §3.1 L650、§3.3.3 L720 | Normal / Visual / Mouse 各一次 | RAlt↓,`h`↓↑,RAlt↑ | RAlt 按住时 `h` 被吞（∅）；RAlt↑ 回原模式层 | 层=原模式 \|15 → 原模式 | FUNCTION 压住所有模式层 |
+| `H-1-10` [MA] | §1.2.2 L68-70 | Normal | `d`；再 `c`；再 `y`；再 `v`；再 `V` | 每步仅目标层位：9 / 10 / 11 / 12 / 13 | 灯对应蓝/蓝/蓝/紫/洋红 | 严格互斥、不嵌套 |
+| `H-1-11` [MA] | §1.2.2 L68、§1.2.4 L84 | 操作符层 9 | Esc↓↑ | `⟨ESC⟩` #1 | 层=8（仅 8，无 9 残留） | `TO()` 重写位图 |
+| `H-1-12` [MA] | §1.2.2 L71 | Normal | 依次按住 LShift/RShift/LCtrl/RCtrl/LAlt/LGui/RGui | 每个只产生对应修饰帧/位，`layer_state` 不变 | 层=8 | 修饰不占层；Caps 特殊见 H-1-05 |
+| `H-1-13` [MA] | §3.1 L647-649、§3.2 L671-672 | Mac/Win 两档分别 | 右 Alt 位↓↑ | ∅ #0；无 RALT/RGUI 修饰；无 keycode | 层 8→8\|15→8 | 右 Cmd 档也不得产生 RGUI |
+| `H-1-14` [MA] | §2.2.4 L325-327 | Normal | LAlt↓,`a`↓↑,LAlt↑ | `⟨LALT+A⟩` #1 | 层=8 | 左 Alt 保持宿主原生 |
+| `H-1-15` [MA] | §1.4.1 L93-103 | Normal，count=3 | RAlt+V 关；RAlt+V 开；`j`↓↑ | `j` 只 `⟨↓⟩` #1 | 层 8 | 关闭/切模式清 count |
+| `H-1-16` [MA] | §1.4.1 L95-96 | Normal，count=3 | `v`↓↑（进 Visual）；`j`↓↑ | `j` 只 `⟨SD⟩` #1 | 层 12 | 切模式清 count |
+| `H-1-17` [MA] | §1.2.2 L65、§5.8.8 L1047 | 上电 | 读 `layer_state/default_layer_state` | 仅 `1<<0`（Mac）或 `1<<2`（Win）的 default 位；`layer_state` 无 Vim 层 | 层=BASE | 开机不得预先叠 8 层 |
+| `H-1-18` [TG] | TESTING D.4 | 每种操作 | 读层状态 | 与 TESTING D.4「层位矩阵」逐行一致（仅 8 / 仅 9 / 仅 10 / 仅 11 / 仅 12 / 仅 13 / 仅 14 / 原模式+15 / BASE+FN / 关 Vim 仅 BASE） | 同表 | 每一行一个用例 |
+
+### 3.2 Esc 判定（H-2）
+
+| 编号 | 来源 | 前置 | 输入 | 期望（键帧/修饰/帧数） | 层/灯光 | 判定 |
+|---|---|---|---|---|---|---|
+| `H-2-01` [MA] | §2.1.2 L181 | Insert（宽限外） | Esc↓ 50ms Esc↑ | ∅（原始报告 0） | 层=BASE→8；灯=蓝 | press/release 都返回「已消费」 |
+| `H-2-02` [MA] | §2.1.2 L182 | Insert 且宽限窗内（Normal 空闲 Esc 刚回 Insert） | Esc↓ 50ms Esc↑ | `⟨ESC⟩` #1 | 留 BASE（Insert）；窗口重置 | 发真 Esc 且不切模式 |
+| `H-2-03` [MA] | §2.1.2 L183 | Insert 且宽限窗内 | Esc↓ 200ms Esc↑（恰 200ms 算 ≥） | ∅ | 层=8；窗口清 | 不得发 Esc |
+| `H-2-04` [MA] | §2.1.2 L184 | Normal 空闲 | Esc↓ 50ms Esc↑ | `⟨ESC⟩` #1 | 层=BASE；开 3000ms 窗；灯先橙后绿 | 真 Esc + 进 Insert |
+| `H-2-05` [MA] | §2.1.2 L185 | Visual / VLINE | Esc↓↑ | `⟨ESC⟩` #1 | 层 12/13→8 | 恰好 1 个 Esc，不多不少 |
+| `H-2-06` [MA] | §2.1.2 L186 | Insert / Normal + LCTL | LCTL↓, Esc↓↑, LCTL↑ | `⟨LCTL+ESC⟩` #1 | 模式不变（Insert 仍 BASE / Normal 仍 8） | 保留修饰；丢弃未完成命令 |
+| `H-2-07` [MA] | §1.4.3 L124、§2.1.2 L187 | D_OP/C_OP/Y_OP | Esc↓↑ | `⟨ESC⟩` #1 | 层=8（回 NORMAL） | 不进 Insert、不走 Normal 空闲判定 |
+| `H-2-08` [MA] | §2.1.2 L204-211 | Insert | LShift↓,Esc↓↑,LShift↑ | `⟨LSFT+GRV⟩` #1（即 `~`） | 留 BASE（`GAP-02`） | 不得输出裸 Esc；无 Shift 残留 |
+| `H-2-09` [MA] | §2.1.2 L209 | Insert | RShift↓,Esc↓↑,RShift↑ | `⟨GRV⟩` #1（右 Shift 被剥离） | 留 BASE | 报告中不得含 RSFT/LSFT |
+| `H-2-10` [MA] | §2.1.2 L210 | Insert | RShift+Esc 后 `a`↓↑ | `⟨A⟩` #1（无 Shift） | BASE | 右 Shift 不得残留到下一键 |
+| `H-2-11` [MA-] | §2.1.2 L195、§3.4 L724 | Fn 按住（层 BASE+FN） | Esc↓↑ | 按 `GAP-03`：本键盘原厂解析 = `⟨ESC⟩` #1；Vim 判定不介入 | 层 BASE+FN（不变） | 不得出现「Vim 的 Insert→Normal」；若实现选择零帧，记录为 GAP-03 变体 |
+| `H-2-12` [MA] | §2.1.2 L195、§3.3.2 L710-711 | 右 Alt 按住（层原模式\|15） | Esc↓↑ | ∅（层 15 Esc=KC_NO） | 层不变 | 不得进入 Vim Esc 状态机 |
+| `H-2-13` [MA] | §2.1.2 L194 | Insert | Esc↓；`a`↓↑（Esc 仍按住）；2000ms 后 Esc↑ | `⟨A⟩` #1；Esc 抬起后 ∅ | 层 BASE→8 | 长按期间其它键不取消判定；判定只看 Esc 自身 |
+| `H-2-14` [MA] | §2.1.2 L194 | Insert | Esc↓；RAlt↓,`v`↓↑（关闭 Vim）；Esc↑ | ∅（release 仍吞） | 层=BASE | Vim 被关闭 → 丢弃本次判定 |
+| `H-2-15` [MA] | §2.1.5 L246 | Normal，假时钟 t=0xFFFFFF00 | Esc↓↑ 开窗；前进 512ms；Esc↓ 50ms Esc↑ | `⟨ESC⟩` #1，留 Insert | 层 BASE | 32 位差；16 位实现会把窗判过期或反之 |
+| `H-2-16` [MA] | §2.1.5 L246 | Normal，t=0 | Esc 开窗；前进 70000ms；Esc↓↑ | ∅，层 8 | 不得因 16 位回绕（65.5s）把过期窗当窗内 |
+| `H-2-17` [GAP-01] | §2.1.2 L197-201 | Normal，t=0 | Esc 开窗；前进 2999ms；Esc↓ 50ms Esc↑ → 窗内规则（`⟨ESC⟩`，留 Insert）；另一用例 3000ms → 过期（∅，层 8） | 边界见 `GAP-01` | — | 恰 3000ms 由本规则裁决 |
+| `H-2-18` [MA] | §2.1.2 L199-202 | 各进 Insert 路径：开机、RAlt+V 开启、i/a/I/A/o/O、cc/S、c/s、Visual c/s | 进入后 10ms 内 Esc↓ 50ms Esc↑ | 每条：∅，层=8 | 灯=蓝（不是橙） | 其余入口无宽限、不亮橙 |
+| `H-2-19` [MA] | §2.1.2 L186 | Insert + LALT / LGUI 各一次 | Esc↓↑ | `⟨LALT+ESC⟩` / `⟨LGUI+ESC⟩` #1 | 模式不变 | 保留对应修饰 |
+| `H-2-20` [GAP-02] | §2.1.2 L186/L204 | Insert + LCTL + LShift | Esc↓↑ | `⟨LCTL+ESC⟩` #1（Shift 剥离，Ctrl 保留） | 模式不变 | 组合修饰的裁决见 `GAP-02` |
+| `H-2-21` [MA] | §1.4.1 L93-96、§2.5.3 L438 | `3` `d` 后 Esc↓↑ | Esc↓↑ | `⟨ESC⟩` #1 | 层 8（9 被清）；count 清 | 后续 `j` 只 1 帧 |
+| `H-2-22` [MA] | §2.9 L590 | Normal，`g` 后 | Esc↓↑ | `⟨ESC⟩` #1 | 层 8；g_pending 清 | 不进 Insert |
+| `H-2-23` [MA] | §2.9 L590 | Visual，`g` 后 | Esc↓↑ | `⟨ESC⟩` #1 | 层 12→8；g 清 | 不进 Insert |
+| `H-2-24` [GAP-04] | §2.1.1 L173、§4.1 L789、§4.4 L834 | Mouse（从各模式进入） | Esc↓↑ | ∅；回 `mouse_return_layer`；不恢复选区模型 | 层=返回层 | 见 `GAP-04`；不触发原模式的 Esc 逻辑 |
+| `H-2-25` [MA] | §2.1.2 L191-193 | Insert / Normal | Esc 按下后立即释放（0ms） | 按时长分支处理（<200ms 算短按） | 同对应规则 | 0ms 不得除零/负值异常 |
+| `H-2-26` [MA] | §2.1.2 L192 | Insert 宽限内 | Esc 短按后立即再按 Esc 短按（两次都 <200ms） | 两次各 `⟨ESC⟩` #1 | 留 Insert；窗口每次重置 | 第二次仍发真 Esc |
+
+### 3.3 灯光状态（H-3）
+
+> 落点以承接报告 §3.2 为准：主锚点 LED 0（Esc），辅锚点 LED 80（Space）。若第 2 步合并评审改判为单锚点，本组规则按「LED 0 必须、LED 80 可选」执行。颜色判定用 HSV 容差（色相 ±10/255、饱和度 ≥180、明度 >16），避免实现亮度缩放差异。
+
+| 编号 | 来源 | 前置 | 输入 | 期望（灯光） | 层 | 判定 |
+|---|---|---|---|---|---|---|
+| `H-3-01` [MA] | §2.1.5 L231-240、承接 §3.2 | 依次进入 8 种状态 | 渲染一次 | LED0/80：Insert 绿(≈0,128,0)、宽限橙(≈128,63,0)、Normal 蓝(≈0,0,128)、Normal+count 黄(≈127,128,0)、Visual 紫(≈63,0,128)、VLINE 洋红(≈128,0,127)、Mouse 青(≈0,127,128)、Vim 关 红(≈128,0,0) | 对应层 | 8 色必须可区分；色相/饱和/明度在容差内 |
+| `H-3-02` [MA] | §2.1.5 L244 | Normal 空闲 | Esc 回 Insert 后立即渲染 | 橙；3s 后渲染 → 绿 | BASE | 橙是强制覆盖色 |
+| `H-3-03` [MA] | §2.1.5 L245 | Insert | 通过 i/a/I/A/o/O/cc/S/c/s/开机/RAlt+V 进入 Insert 后渲染 | 绿（不得橙） | BASE | 橙只由 Normal 空闲 Esc 开启 |
+| `H-3-04` [MA] | §2.1.5 L244 | Normal，count=3 | 渲染 | 黄 | 8 | pending 黄 |
+| `H-3-05` [MA] | §2.1.5 L244 | Visual / VLINE，count=3 | 渲染 | 紫 / 洋红（不得黄） | 12/13 | 黄不覆盖可视 |
+| `H-3-06` [TG] | TESTING T-2.3-05 | 9/10/11 | 渲染 | 蓝（沿用父模式 Normal） | 9/10/11 | 操作符层不单独设色 |
+| `H-3-07` [MA] | §2.1.5 L246 | Normal，t=0 | Esc 开窗；前进 3000ms（跨过 16 位回绕点也可） | 过期后渲染 = 绿；不得仍橙 | BASE | 32 位计时 |
+| `H-3-08` [MA] | 承接报告 D-18/H43 | 任意 | 调用 `rgb_matrix_indicators_user()` | 返回 true；随后原厂钩子（stub 模拟）仍执行 84 号灯置黑与电量绘制 | — | 返回 false → FAIL |
+| `H-3-09` [MA] | 承接报告 H29 | 任意 | 渲染 | Vim 不写 LED 84；不写侧灯 | — | 写 84 → 记录偏差 D-05 |
+| `H-3-10` [MA] | §2.1.5 L242、承接 §3.2 | 状态切换 | 连续渲染 | 状态色每事件后更新；LED0 与 LED80 同色（亮度可不同） | — | 单锚点/双锚点按承接报告 |
+| `H-3-11` [GAP-06] | §2.1.5 L229-241 | Normal 按住右 Alt | 渲染 | 保持进入前模式色（不新增 FUNCTION 色） | 8\|15 | 见 `GAP-06` |
+| `H-3-12` [MA] | §2.1.5 L246、承接 §3.2 | Normal，t=0xFFFFFF00 | Esc 开窗；前进 512ms；渲染 | 橙（窗未过期） | BASE | 回绕不误判 |
+| `H-3-13` [TG] | TESTING T-2.3-04 | Normal，t=0 | Esc 开窗；前进 70000ms；渲染 | 绿（过期） | BASE | 16 位回绕专测 |
+
+### 3.4 Normal 键位（H-4）
+
+| 编号 | 来源 | 前置 | 输入 | 期望（键帧/修饰/帧数） | 层/灯光 | 判定 |
+|---|---|---|---|---|---|---|
+| `H-4-01` [MA] | §2.2.1 L257 | Normal | `h` `j` `k` `l` | `⟨←⟩ ⟨↓⟩ ⟨↑⟩ ⟨→⟩` #各 1 | 8；灯蓝 | 方向键顺序不得错 |
+| `H-4-02` [MA] | §2.2.1 L257、§2.6 L459 | Normal，count=3 | `3` `j` | `⟨↓⟩×3` #3 | 8 | count 展开 |
+| `H-4-03` [MA] | §2.2.1 L258 | Normal | `w` / `b` / `e` | `⟨LCTL+→⟩` / `⟨LCTL+←⟩` / `⟨LCTL+→⟩` #1 | 8 | 清 Shift、保留 Ctrl 自身（无物理 Ctrl 时不带 Ctrl） |
+| `H-4-04` [MA] | §2.2.1 L259 | Normal | `0` | `H,H` #2 | 8 | 两次 Home 确保列 0 |
+| `H-4-05` [MA] | §2.2.1 L260、§2.7.1 L477-482 | Normal | `i` | ∅ #0 | BASE；进入 Insert 状态 | 不发键 |
+| `H-4-06` [MA] | 同上 | Normal | `a` | `⟨→⟩` #1 | BASE | 右移一列后进入 |
+| `H-4-07` [MA] | 同上 | Normal | `o` | `⟨E⟩,⟨SEN⟩` #2 | BASE | 换行用 Shift+Enter |
+| `H-4-08` [MA] | §2.2.2 L294、§2.7.1 L479 | Normal + LShift | `i` / `a` / `o` | `⟨H⟩` / `⟨E⟩` / `⟨H,SEN,↑⟩`（I/A/O） | BASE | 大写入口 |
+| `H-4-09` [MA] | §2.2.1 L261-264、§2.8.2 L524-535 | Normal | `u` / `s` / `x` / `X` | `u`=`⟨CZ⟩`×count；`s`=`⟨SR⟩,⟨CX⟩` 后 Insert；`x`=`⟨DE⟩`×count；`X`=`⟨BS⟩`×count | `s`→BASE；其余留 8 | 见 H-13 细节 |
+| `H-4-10` [MA] | §2.2.1 L265 | Normal | `d` / `c` / `y` | ∅ #0 | 8→9/10/11 | 只切层不发键 |
+| `H-4-11` [MA] | §2.2.1 L266 | Normal | `1`..`9` | ∅ #0 | 8 | 只记 count |
+| `H-4-12` [MA] | §2.2.1 L267 | Normal | `g` | ∅ #0 | 8 | 只置 g_pending |
+| `H-4-13` [MA] | §2.2.1 L268 | Normal | `.` / `,`（无 Shift） | ∅ #0 | 8 | 无 Shift 吞掉（不是点重复） |
+| `H-4-14` [MA] | §2.2.1 L269-270 | Normal | Backspace / Space | `⟨←⟩` / `⟨→⟩` #各 1 | 8 | 映射为移动 |
+| `H-4-15` [MA] | §2.2.1 L271-272 | Normal | `-` / Shift+`=` | `⟨↑,H⟩` #2 / `⟨↓,H⟩` #2 | 8 | 顺序为方向后 Home |
+| `H-4-16` [MA] | §2.2.1 L273 | Normal | `/` | `⟨LCTL+F⟩` #1（先清物理修饰） | 8 | 是宿主查找，不是 Vim 搜索/PageDown |
+| `H-4-17` [MA] | §2.2.1 L274 | Normal | Enter / Tab | `⟨EN⟩` / `⟨TB⟩` #1（含物理 Shift 时保留 Shift） | 8 | 透传真实按键 |
+| `H-4-18` [MA] | §2.2.1 L279、承接 X09 | Normal，Mac 档 | F 行 (0,1)..(0,12) | 逐个等于 BASE 键码：BRID/BRIU/MAC_TASK/.../MPRV/MPLY/MNXT/MUTE/VOLD/VOLU（Mac） | 8 | 必须落 BASE，不得写死 F 区 |
+| `H-4-19` [MA] | 同上 | Normal，Win 档 | F 行 (0,1)..(0,12) | `⟨F1⟩..⟨F12⟩` 逐个 | 8 | 同上 |
+| `H-4-20` [MA] | §2.2.1 L278 | Normal | `q` `r` `t` `z` `n` `m` `f` `;` `'` `[` `]` `\` `` ` `` | ∅ #0（逐个） | 8 | 其它字母/符号吞掉 |
+| `H-4-21` [MA] | §2.2.1 L277 | Normal | Shift/Ctrl/Alt/GUI/Caps 逐个按下松开 | 对应修饰帧（Caps→LCTL）；无键帧 | 8 | 修饰透传、不吞 |
+| `H-4-22` [MA] | §2.2.1 L279、承接 X04 | Normal | 4 个物理方向键逐个 | `⟨←⟩/⟨↓⟩/⟨↑⟩/⟨→⟩` #各 1 | 8 | 物理方向键可正常使用（不被当「其它键」吞） |
+| `H-4-23` [MA] | §2.2.1 L257、§2.10.3 L634 | Normal，按住 `h` 500ms 不松 | 松开 | 只有按下时 1 个 `⟨←⟩`；期间无软件重复帧 | 8 | Vim 不做软件连发（宿主自动重复） |
+| `H-4-24` [MA] | §2.2.1 L261、§2.8.2 L535 | Normal | `3u` | `⟨CZ⟩×3` #3 | 8 | count 作用于撤销 |
+| `H-4-25` [MA] | §2.2.1 L263-264 | Normal | `3x` / `3X` | `⟨DE⟩×3` / `⟨BS⟩×3` | 8 | 不是一次三连 |
+| `H-4-26` [MA] | §2.2.1 L274、§1.6 L155 | Normal | `,` 无 Shift 后 `3` `4` | 全部 ∅（不回显标点） | 8 | 防漏字 |
+| `H-4-27` [MA] | §2.2.1 L279 | Normal | PgUp/PgDn/Ins/Del/Home/End 逐个 | 与 BASE 相同（KEY_TRNS） | 8 | 编辑键透传 |
+
+### 3.5 Normal 的 Shift 组合（H-5）
+
+| 编号 | 来源 | 前置 | 输入 | 期望（键帧/修饰/帧数） | 层 | 判定 |
+|---|---|---|---|---|---|---|
+| `H-5-01` [MA] | §2.2.2 L287、§2.8.2 L531 | Normal + Shift | `D`（Shift+d） | `⟨SE⟩,⟨CX⟩` #2；count N>1：`⟨SE,SD×(N−1),SE,CX⟩` #N+2 | 8 | 是 `d$` 不是整行；Shift 不得混入 CX |
+| `H-5-02` [MA] | §2.2.2 L287、§2.8.2 L528-530 | Normal + Shift | `C`（Shift+c） | `⟨SE⟩,⟨CX⟩` 后进 Insert；count N 同上再进 Insert | BASE | 不补空行 |
+| `H-5-03` [MA] | §2.2.2 L287、§2.8.2 L532 | Normal + Shift | `Y`（Shift+y） | `H,H,SD×(N−1),SE,SR,CC,ESC` #N+5 | 8 | `Y=yy`；`[TG]` 复制后 `↑×N` 回位见 H-13-19 |
+| `H-5-04` [MA] | §2.2.2 L288 | Normal + Shift | `W`/`B`/`E` | `⟨LCTL+→⟩`/`⟨LCTL+←⟩`/`⟨LCTL+→⟩` #各 1，count 展开；报告中不得有 Shift | 8 | 清 Shift 后执行词移动 |
+| `H-5-05` [MA] | §2.2.2 L289、§2.8.2 L534 | Normal + Shift | `J` | `⟨E⟩,⟨SP⟩,⟨DE⟩,⟨←⟩` #4 | 8 | 光标留在合并空格；无 Shift 残留 |
+| `H-5-06` [MA] | §2.2.2 L290、§2.8.4 L543 | Normal + Shift | `S` | 与 `cc` 同：`H,H,SD×(N−1),SE,SR,CX,SEN,←` #N+6，进 Insert | BASE | 留一个空行 |
+| `H-5-07` [MA] | §2.2.2 L291、§2.4.1 L371 | Normal + Shift | `V` | `H,H,SE` #3（`[GAP-10]` Home 次数） | 13 | 行选整行 |
+| `H-5-08` [MA] | §2.2.2 L292、§2.8.4 L570 | Normal + Shift | `G` | `⟨CE⟩` #1；count 丢弃 | 8 | 文档末；不得发 G 字符 |
+| `H-5-09` [MA] | §2.2.2 L293、§2.7.4 L515-518 | Normal + Shift | `P` | 字符级 `⟨CV⟩`；行级 `⟨H,CV⟩` #2 | 8 | 按寄存器类型 |
+| `H-5-10` [MA] | §2.2.2 L294、§2.7.1 | Normal + Shift | `I`/`A`/`O` | `⟨H⟩` / `⟨E⟩` / `⟨H,SEN,↑⟩`，后进 Insert | BASE | 大写入口 |
+| `H-5-11` [MA] | §2.2.2 L295 | Normal + Shift | `X` | `⟨BS⟩×N` | 8 | 删光标前一字符 |
+| `H-5-12` [MA] | §2.2.2 L296-297 | Normal + Shift | `4`（物理 `$` 位）/ `6`（`^` 位） | `⟨E⟩` / `⟨H⟩` #各 1 | 8 | `$` 行尾、`^` 单 Home |
+| `H-5-13` [MA] | §2.2.2 L298 | Normal + Shift | `=` | `⟨↓,H⟩` #2 | 8 | 下一行行首 |
+| `H-5-14` [MA] | §2.2.2 L299、§2.8.5 L577-579 | Normal + Shift | `.` / `,` | `⟨TB⟩` / `⟨STB⟩` #1（固定 1 次，count 忽略） | 8 | 是 Tab，不是 `>>` 字符 |
+| `H-5-15` [MA] | §2.2.2 L300 | Normal + Shift | `1` `2` `3` `5` `7` `8` `9` `0` 及 `;` `'` `[` `]` `\` 等 | 全部 ∅（逐个） | 8 | 不得漏出 `!@#%` 等 |
+| `H-5-16` [MA] | §2.2.2 L281 | Normal，左/右 Shift 各一遍 | `D` / `C` / `Y` / `J` / `S` 等 | 左右 Shift 结果完全相同 | 同各规则 | 左右对称 |
+| `H-5-17` [MA] | §2.2.2 L304 | Normal + Shift | `3` `D` | `⟨SE⟩,⟨SD⟩,⟨SE⟩,⟨CX⟩` #4；无 Shift 出现在 CX | 8 | count 展开且 Shift 清干净 |
+| `H-5-18` [MA] | §2.2.2 L300 | Normal + Shift | `K`（Shift+k） | ∅ #0 | 8 | README 未定义 Shift+K，按其它字母吞 |
+| `H-5-19` [MA] | §2.2.2 L302-306 | Normal + Shift | 连按 `Shift+D` 两次 | 每次各 2 帧；不得第二次变整行 | 8 | 每次独立命令 |
+| `H-5-20` [MA] | §2.2.2 L299、§2.8.5 L578 | Normal | `3` 后 `Shift+.` | `⟨TB⟩` #1（忽略 count） | 8 | 固定缩进 1 行 |
+
+### 3.6 Normal 的 Ctrl 组合（H-6）
+
+| 编号 | 来源 | 前置 | 输入 | 期望（键帧） | 层 | 判定 |
+|---|---|---|---|---|---|---|
+| `H-6-01` [MA] | §2.2.3 L312 | Normal + LCTL | `f` | `⟨PGDN⟩` #1（无 Ctrl） | 8 | 先清 Ctrl，否则会变 Ctrl+PageDown |
+| `H-6-02` [MA] | §2.2.3 L312 | Normal + LCTL | `b` | `⟨PGUP⟩` #1（无 Ctrl） | 8 | 同上 |
+| `H-6-03` [MA] | §2.2.3 L313 | Normal + LCTL | `1`..`9`、`0` 逐个 | `⟨LCTL+1⟩`..`⟨LCTL+0⟩` #各 1；不记 count（随后 `j` 只 1 帧） | 8 | 宿主 chord |
+| `H-6-04` [MA] | §2.2.3 L314、§2.1.2 L186 | Normal + LCTL | Esc | `⟨LCTL+ESC⟩` #1 | 8 | 保留 Ctrl；模式不变 |
+| `H-6-05` [MA] | §2.2.3 L315 | Normal + LCTL | `a`/`z`/`s` 等 | `⟨LCTL+A⟩` 等（BASE 值，保留 Ctrl） | 8 | 显式 BASE 值，不能 KC_TRNS 落到 Vim 命令 |
+| `H-6-06` [MA] | §2.2.3 L316、承接 E2.2.3 | Normal + LCTL（本键盘有方向键） | `h`/`j`/`k`/`l` | `⟨LCTL+H⟩`/`⟨LCTL+J⟩`/`⟨LCTL+K⟩`/`⟨LCTL+L⟩`（BASE 字母，不是方向键） | 8 | 有方向键分支：透传 BASE |
+| `H-6-07` [MA] | §2.2.3 L316 | Normal + LCTL | 物理 ←/↓/↑/→ | `⟨LCTL+←⟩` 等（方向键保留 Ctrl、清 Shift） | 8 | 与 h/j/k/l 区分 |
+| `H-6-08` [MA] | §2.2.3 L315 | Normal + LCTL | Enter / Tab | `⟨LCTL+EN⟩` / `⟨LCTL+TB⟩` | 8 | BASE 透传 |
+| `H-6-09` [TG] | TESTING C.6 | Normal + LCTL + LShift | `f`/`b` | 裸 `⟨PGDN⟩`/`⟨PGUP⟩`（全部物理修饰清） | 8 | Shift 也清 |
+| `H-6-10` [MA] | 承接 H19 | Normal，右 Ctrl (3,14) | `f` | 与左 Ctrl 相同 `⟨PGDN⟩` | 8 | 右 Ctrl 同源 |
+| `H-6-11` [MA] | §2.1.3 L218 | Normal，Caps | `f` | `⟨PGDN⟩`（Caps=Ctrl，走 Vim 翻页） | 8 | Caps 与 Ctrl 等价 |
+| `H-6-12` [MA] | §2.2.3 L313 | Normal + LCTL | `f` 后松开 Ctrl 再 `j` | `⟨PGDN⟩` 后 `⟨↓⟩` | 8 | 无卡 Ctrl |
+| `H-6-13` [MA] | §2.2.3 L315 | Normal + LALT/LGUI | `a` | `⟨LALT+A⟩`/`⟨LGUI+A⟩`（BASE 透传） | 8 | Alt/GUI 分支见 H-7 |
+
+### 3.7 Normal 的 Alt / GUI 组合（H-7）
+
+| 编号 | 来源 | 前置 | 输入 | 期望（键帧） | 层 | 判定 |
+|---|---|---|---|---|---|---|
+| `H-7-01` [MA] | §2.2.4 L325 | Normal + LALT | `a`/`c`/`x` 等 | `⟨LALT+BASE字母⟩` #1 | 8 | 普通键按 BASE 透传 |
+| `H-7-02` [MA] | §2.2.4 L325 | Normal + LGUI | `a` | `⟨LGUI+A⟩` #1 | 8 | 同上 |
+| `H-7-03` [MA] | §2.2.4 L327、§3.1 L647 | Normal + 右 Alt 位 | 字母 | 右 Alt 被拦进层 15；字母 KC_NO → ∅；不得出现 RALT/RGUI | 原模式\|15 | 右 Alt 例外 |
+| `H-7-04` [MA] | §2.2.4 L326、§2.10.1 L604 | Normal | 单独按住 LALT/LGUI 再松开 | 纯修饰帧；无键帧；层不变 | 8 | 修饰不吞、不占层 |
+| `H-7-05` [MA] | §2.2.4 L328、承接 X04 | Normal + LALT / LGUI（本键盘有方向键） | `h`/`j`/`k`/`l` | `⟨LALT+H⟩` 等（BASE 字母） | 8 | 有方向键分支 |
+| `H-7-06` [MA] | §2.2.4 L328 | Normal + LALT / LGUI | 物理方向键 | `⟨LALT+←⟩` / `⟨LGUI+←⟩` 等 | 8 | 方向键保留修饰 |
+| `H-7-07` [MA] | §2.2.4 L325 | Normal + LALT | `1`..`9` | `⟨LALT+数字⟩`（不是 count/F 区） | 8 | 与 Ctrl/右 Alt 区分 |
+| `H-7-08` [MA] | §2.2.4 L327 | Normal + LALT | `v` | `⟨LALT+V⟩`（不是 Visual） | 8 | Alt 优先于模式命令 |
+| `H-7-09` [MA] | §2.2.4 L326 | Normal + LGUI + LALT | `a` | `⟨LALT+LGUI+A⟩` 单报告和弦 | 8 | 多修饰单报告 |
