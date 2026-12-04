@@ -298,6 +298,15 @@ bool vim_glue_engine(uint16_t keycode, keyrecord_t *record) {
      * physical position, never by the resolved keycode (README §4.2 / T2). */
     if (!pressed && pair_take(record->event.key)) return false;
 
+    /* README §2.0.0 §五：KC_NO 显式消费。
+     * KC_NO 不产生任何宿主报告，吞掉与交给 QMK 在宿主侧等价；但一旦放它走
+     * 正常流水线，物理位置重解析（mouse_exit_redispatch / VIM_PASSTHRU 重解析）
+     * 会把它"还原"成模式层的键，FUNCTION(15) 的独占位就不再是空位。 */
+    if (keycode == KC_NO) {
+        if (pressed) pair_add(record->event.key);
+        return false;
+    }
+
     /* Pure modifiers belong to QMK (never swallowed, README §2.9). */
     if (keycode >= KC_LCTL && keycode <= KC_RGUI) return true;
 

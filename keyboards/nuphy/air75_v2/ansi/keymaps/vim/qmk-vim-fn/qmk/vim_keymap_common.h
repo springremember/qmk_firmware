@@ -126,6 +126,10 @@ typedef struct {
 
     uint8_t  mouse_layer;
 
+    /* FUNCTION 层（右 Alt 全局拦截的独占层；0 = 该键盘没有此层）。
+     * Air75 V2 = 15：必须是最高层号，压住 MOUSE 与所有模式层。 */
+    uint8_t  function_layer;
+
     /* Compatibility aliases (keep in sync). */
     uint8_t  shift_layer;
     uint8_t  ctrl_layer;

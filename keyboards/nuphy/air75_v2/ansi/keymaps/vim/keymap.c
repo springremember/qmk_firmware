@@ -28,6 +28,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * 本文件由 32 层静态键图机械迁移：旧 16/21/22/23/25/28/31 层的键位原样搬到
  * 8/9/10/11/12/13/14；旧修饰层 17/18/19、g 层 20/27/30、缩进层 24 已删除，
  * 由 get_mods()/g_pending 运行时判定（引擎改造在后续阶段）。层 15 为新增。
+ *
+ * 层 15 FUNCTION = 右 Alt 全局拦截的独占层：底排 [5,9]（Mac 右 Cmd / Win 右
+ * Alt）由 vim_pipeline_process() 最入口拦成 layer_on(15)，不产生修饰键；
+ * V→VIM_TOGGLE、1-0/-/=→F1-F12、M→VIM_MOUSE_ENTER、其余 KC_NO 显式吞掉。
  */
 #include QMK_KEYBOARD_H
 #include "usb_device_state.h" /* fix-rgb-c */
@@ -46,7 +50,7 @@ const uint16_t PROGMEM keymaps[16][MATRIX_ROWS][MATRIX_COLS] = {
 	KC_TAB, KC_Q, KC_W, KC_E, KC_R, KC_T, KC_Y, KC_U, KC_I, KC_O, KC_P, KC_LBRC, KC_RBRC, KC_BSLS, KC_PGDN,
 	KC_LCTL, KC_A, KC_S, KC_D, KC_F, KC_G, KC_H, KC_J, KC_K, KC_L, KC_SCLN, KC_QUOT, KC_ENT, KC_HOME,
 	KC_LSFT, KC_Z, KC_X, KC_C, KC_V, KC_B, KC_N, KC_M, KC_COMM, KC_DOT, KC_SLSH, KC_RSFT, KC_UP, KC_END,
-	KC_LCTL, KC_LALT, KC_LGUI, KC_SPC, VIM_MOUSE, MO(1), KC_RCTL, KC_LEFT, KC_DOWN, KC_RGHT
+	KC_LCTL, KC_LALT, KC_LGUI, KC_SPC, KC_RGUI, MO(1), KC_RCTL, KC_LEFT, KC_DOWN, KC_RGHT
 ),
 [1] = LAYOUT_ansi_84(
 	_______, KC_F1, KC_F2, KC_F3, KC_F4, KC_F5, KC_F6, KC_F7, KC_F8, KC_F9, KC_F10, KC_F11, KC_F12, MAC_PRT, _______, _______,
@@ -62,7 +66,7 @@ const uint16_t PROGMEM keymaps[16][MATRIX_ROWS][MATRIX_COLS] = {
 	KC_TAB, KC_Q, KC_W, KC_E, KC_R, KC_T, KC_Y, KC_U, KC_I, KC_O, KC_P, KC_LBRC, KC_RBRC, KC_BSLS, KC_PGDN,
 	KC_LCTL, KC_A, KC_S, KC_D, KC_F, KC_G, KC_H, KC_J, KC_K, KC_L, KC_SCLN, KC_QUOT, KC_ENT, KC_HOME,
 	KC_LSFT, KC_Z, KC_X, KC_C, KC_V, KC_B, KC_N, KC_M, KC_COMM, KC_DOT, KC_SLSH, KC_RSFT, KC_UP, KC_END,
-	KC_LCTL, KC_LGUI, KC_LALT, KC_SPC, VIM_MOUSE, MO(3), KC_RCTL, KC_LEFT, KC_DOWN, KC_RGHT
+	KC_LCTL, KC_LGUI, KC_LALT, KC_SPC, KC_RALT, MO(3), KC_RCTL, KC_LEFT, KC_DOWN, KC_RGHT
 ),
 [3] = LAYOUT_ansi_84(
 	_______, KC_BRID, KC_BRIU, _______, _______, _______, _______, KC_MPRV, KC_MPLY, KC_MNXT, KC_MUTE, KC_VOLD, KC_VOLU, _______, _______, _______,
@@ -232,9 +236,10 @@ static const vim_cfg_t g_vim_cfg = {
     .visual_line_shift_layer   = 0,
     .g_vline                   = 0xFF,
     .mouse_layer               = 14,
+    .function_layer            = 15,   /* 右 Alt 全局拦截的独占层（最高） */
     .shift_layer               = 0,    /* compatibility alias */
     .ctrl_layer                = 0,    /* compatibility alias */
-    .trigger_kc                = VIM_MOUSE,
+    .trigger_kc                = 0,    /* 8 层方案：鼠标入口改为 右 Alt+M（VIM_MOUSE_ENTER），旧 200ms 入口退役 */
     .mod_win                   = KC_RALT,
     .mod_mac                   = KC_RGUI,
     .is_mac                    = vim_is_mac,

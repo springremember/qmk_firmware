@@ -294,6 +294,13 @@ static uint8_t cfg_fn_layer(void) {
     return s_cfg->fn_layer;
 }
 
+/* FUNCTION 层（右 Alt 独占层）：0 = 未配置（其他键盘没有该层），返回 0xFF
+ * 让所有 "layer == 0xFF 即禁用" 的判断天然成立。 */
+static uint8_t cfg_function_layer(void) {
+    if (!s_cfg || s_cfg->function_layer == 0) return 0xFF;
+    return s_cfg->function_layer;
+}
+
 /* ------------------------------------------------------------------------- */
 /* Raw-matrix modifiers (final7 / P2-R)                                       */
 /* ------------------------------------------------------------------------- */
@@ -581,6 +588,7 @@ static bool vim_cfg_layer(uint8_t layer) {
         s_cfg->yank_op_layer, s_cfg->indent_layer, s_cfg->visual_layer,
         s_cfg->visual_shift_layer, s_cfg->g_visual, s_cfg->visual_line_layer,
         s_cfg->visual_line_shift_layer, s_cfg->g_vline, s_cfg->mouse_layer,
+        cfg_function_layer(),
     };
     for (unsigned i = 0; i < sizeof(ls) / sizeof(ls[0]); i++) {
         if (ls[i] == layer) return true;
@@ -2672,11 +2680,101 @@ __attribute__((weak)) bool vim_factory_mac_key(uint16_t keycode,
     return false;
 }
 
+/* ------------------------------------------------------------------------- */
+/* FUNCTION(15): 右 Alt 全局拦截 + 独占层                                      */
+/* ------------------------------------------------------------------------- */
+/* 「右 Alt 位」是逻辑位置：Mac 档是右 Cmd（KC_RGUI），Win 档是右 Alt
+ * （KC_RALT）。两档都由本项目全局拦截进 FUNCTION(15)，**不向宿主发出**
+ * MOD_RALT/MOD_RGUI（README §二.0 / §二.3 / §二.4 step 1）。
+ *
+ * 必须排在 vim 所有逻辑（含 vim_glue_mod_update）之前：被吞掉的修饰键不能
+ * 进入物理修饰影子，否则 alt_gui_passthrough() / raw_host_chord_process()
+ * 会把右 Alt 按住期间的正常按键误判成宿主 Alt/GUI chord。
+ *
+ * 返回 true = 已吞掉。QMK 的按键→层缓存（get_event_keycode，按下时记录层）
+ * 保证按下/抬起用同一个层解析，所以松手时拿到的仍是 KC_RALT/KC_RGUI。 */
+static bool vim_function_alt_process(uint16_t keycode, keyrecord_t *record) {
+    if (keycode != KC_RALT && keycode != KC_RGUI) return false;
+    const uint8_t fl = cfg_function_layer();
+    if (fl == 0xFF) return false; /* 无 FUNCTION 层的键盘：右 Alt 保持原生 */
+    if (record->event.pressed) layer_on(fl);
+    else                       layer_off(fl);
+    return true;
+}
+
+/* VIM_TOGGLE（层 15 的 V 位）：开 = 从 NORMAL 起（layer_move(NORMAL)），
+ * 关 = 禁用 vim 并回 BASE（README §1.2 / §二.3）。
+ * 不用 toggle_vim()：它开启时落在 INSERT，那是开机默认态，不是本开关的语义。 */
+static void vim_function_toggle(void) {
+    if (kv_vim_enabled()) {
+        vim_set_enabled_now(false); /* 关：禁用 + layer_move(BASE) */
+        return;
+    }
+    vim_set_enabled_now(true); /* 先按正常开启做全部清理，再改落点 */
+    kv_set_mode(KV_MODE_NORMAL);
+    if (vim_fn_active()) {
+        /* Fn 按住时不能 layer_move（会把 Fn 层清掉），推迟到 Fn 松开。 */
+        s_defer_layer       = vim_layer_for_mode(KV_MODE_NORMAL);
+        s_defer_layer_valid = true;
+        return;
+    }
+    layer_move(vim_layer_for_mode(KV_MODE_NORMAL));
+}
+
+/* FUNCTION(15) 的按键分发。返回 0 = 不在该层（继续正常流水线）；
+ * 1 = 已吞掉；2 = 交给 QMK 原生处理（F 区）。
+ *
+ * 层 15 是最高层且逐格显式写码（KC_NO 也算显式），QMK 解析到的就是层 15
+ * 的键码；本函数必须早于一切按物理位置重解析的分支
+ * （shift_overlay_resolve / raw_host_chord_process / alt_gui_passthrough /
+ * mode_entry_process / reidentify_process / mouse_mode_process）——否则层 15
+ * 的 KC_NO 会被"还原"成下面模式层的键，独占语义失效（README §2.0.0 §五）。
+ * 按下被吞掉的键登记到消费栈（物理位置），它们的松开会由流水线最前面的
+ * 配对表出栈消费；**只处理按下** —— 松开一律交回正常路径。原因：右 Alt
+ * 按下之前就按住的键（Shift/Ctrl/字母……）在层 15 生效期间松开时，按 QMK 的
+ * 按键→层缓存拿到的仍是原层键码（不是层 15 的 KC_NO），这里若吞掉它的松开，
+ * 宿主会永远保留按住状态（卡键/卡修饰）。 */
+static int vim_function_layer_process(uint16_t keycode, keyrecord_t *record) {
+    const uint8_t fl = cfg_function_layer();
+    if (fl == 0xFF || !layer_state_cmp(layer_state, fl)) return 0;
+
+    if (!record->event.pressed) return 0;
+
+    switch (keycode) {
+        case VIM_TOGGLE:
+            vim_function_toggle();
+            vim_glue_swallow(record->event.key);
+            return 1;
+        case VIM_MOUSE_ENTER:
+            /* README §三.1：layer_off(15) + TO(14)，并记 mouse_return_layer。
+             * mouse_enter() 会先记 s_mouse_ret_mode/s_mouse_ret_layer 再
+             * kv_set_mode(MOUSE) + layer_move(mouse_layer)；已在鼠标模式时
+             * 这一击是「出」（回进入前的模式层）。 */
+            layer_off(fl);
+            if (kv_get_mode() == KV_MODE_MOUSE) mouse_exit();
+            else                                mouse_enter();
+            vim_glue_swallow(record->event.key);
+            return 1;
+        case KC_F1 ... KC_F12:
+            return 2; /* 右 Alt+1..0/-/= → F1..F12：QMK 原生发键（按下/松开都放行） */
+        case KC_NO:
+        default:
+            /* 独占：除 V/1-0/-/=/M 外全部吞掉（含修饰键），右 Alt 按住时
+             * 不能打字、移动、用 vim 命令（README §2.0.0 §五）。 */
+            vim_glue_swallow(record->event.key);
+            return 1;
+    }
+}
+
 bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
                           const vim_cfg_t *cfg) {
     if (s_redispatch) return true; /* recursion guard: QMK handles it natively */
     if (!cfg) return true;
     s_cfg = cfg;
+
+    /* README §二.4 step 1：右 Alt 全局拦截（vim 开/关都成立），必须排在最前，
+     * 在修饰键影子与任何 vim 逻辑之前。 */
+    if (vim_function_alt_process(keycode, record)) return false;
 
     /* One key event: raw_matrix[] is fixed for the whole dispatch (see the
      * cache comment at s_raw_mod_mask).  Invalidate so a host harness that
@@ -2709,6 +2807,14 @@ bool vim_pipeline_process(uint16_t keycode, keyrecord_t *record,
      * the keycode entry alive (the next Insert arrow then stuck).  Doing the
      * lookup here covers every swallow path uniformly. */
     if (!pressed && vim_glue_pair_take(record->event.key)) return false;
+
+    /* README §2.0.0 §五：FUNCTION(15) 独占层，必须早于所有按物理位置重解析
+     * 的分支（见 vim_function_layer_process() 的注释）。 */
+    {
+        const int flr = vim_function_layer_process(keycode, record);
+        if (flr == 1) return false;
+        if (flr == 2) return true;
+    }
 
     if (!pressed) {
         /* E18 / TR-1.1-11: the swallowed Esc press must be resolved before
