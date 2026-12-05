@@ -1,8 +1,0 @@
-Fri Dec  4 16:33:55 UTC 2026
-8344 bash -lc cd /home/springremember/fnos/home/project/myqmk/qmk_firmware && rm -rf .build/obj_nuphy_air75_v2_ansi_via .build/nuphy_air75_v2_ansi_via.*; make nuphy/air75_v2/ansi:via QMK_USERSPACE=none SKIP_VERSION=yes SKIP_GIT=yes -j4 > keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/nas-build2.log 2>&1; echo "NAS-BUILD2-RC=$?" >> keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/nas-build2.log; tail -5 keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/nas-build2.log
-8348 make nuphy/air75_v2/ansi:via QMK_USERSPACE=none SKIP_VERSION=yes SKIP_GIT=yes -j4
-8385 /bin/sh -c error_occurred=0; printf "Making \033[1mnuphy/air75_v2/ansi\033[0m with keymap \033[1mvia\033[0m\n\n"; make -r -R -C ./ -f builddefs/build_keyboard.mk  KEYBOARD=nuphy/air75_v2/ansi KEYMAP=via QMK_BIN=qmk VERBOSE= COLOR=true SILENT=false; if [ $? -gt 0 ]; then error_occurred=1; fi; if [ $error_occurred -gt 0 ]; then echo $error_occurred > .build/error_occurred; fi;
-8386 make -r -R -C ./ -f builddefs/build_keyboard.mk KEYBOARD=nuphy/air75_v2/ansi KEYMAP=via QMK_BIN=qmk VERBOSE= COLOR=true SILENT=false
-8390 /usr/bin/python3 /usr/local/bin/qmk generate-rules-mk --quiet --escape --keyboard nuphy/air75_v2/ansi --output .build/obj_nuphy_air75_v2_ansi_via/src/info_rules.mk
-8392 bash -lc L=/home/springremember/fnos/home/project/myqmk/qmk_firmware/keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/nas-build3-status.txt; cd /home/springremember/fnos/home/project/myqmk/qmk_firmware; { date; pgrep -af 'make nuphy|qmk ' | head -6; find .build -name '*.o' 2>/dev/null | wc -l; } > "$L" 2>&1; echo ok
-207

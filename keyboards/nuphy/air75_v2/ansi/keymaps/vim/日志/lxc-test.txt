@@ -1,4 +1,0 @@
-TEST-1796401329
-/usr/bin/arm-none-eabi-gcc
-/tmp/qmk-install.log
-DONE

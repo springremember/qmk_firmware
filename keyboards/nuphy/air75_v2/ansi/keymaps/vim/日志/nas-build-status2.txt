@@ -1,6 +1,0 @@
-Fri Dec  4 16:33:04 UTC 2026
-    PID     ELAPSED CMD
-   8319       00:00 /bin/sh -c qmk config -ro user.overlay_dir | cut -d= -f2 | sed -e 's@^None$@@g'
----
-root        8319  0.0  0.0   2672  1776 ?        S    16:33   0:00 /bin/sh -c qmk config -ro user.overlay_dir | cut -d= -f2 | sed -e 's@^None$@@g'
-root        8320 45.0  0.3  29284 18708 ?        D    16:33   0:00 /usr/bin/python3 /usr/local/bin/qmk config -ro user.overlay_dir

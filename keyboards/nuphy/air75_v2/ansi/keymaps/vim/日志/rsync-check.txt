@@ -1,3 +1,0 @@
-NO-RSYNC
-/usr/bin/tar
-ls: cannot access '/tmp/qmk-src': No such file or directory
