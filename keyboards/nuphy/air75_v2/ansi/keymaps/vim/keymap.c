@@ -228,7 +228,22 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  *   user 返回 false 会跳过电量数字与 84 号灯置黑（D-18）。
  * ===================================================================== */
 
+/* 主机测试 stub 可能未声明；显式声明对固件/测试均兼容 */
+extern void rgb_matrix_enable_noeeprom(void);
+
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+    /* 承接报告 §11.2：开机背光默认关闭；原厂 Fn 层 RGB 键按下时若背光关闭，
+     * 先重新启用，保证 Fn+方向键的背光调节仍可用（原厂键位/行为不变）。 */
+    if (record->event.pressed && !rgb_matrix_is_enabled()) {
+        switch (keycode) {
+            case RGB_TOG: case RGB_MOD: case RGB_RMOD:
+            case RGB_HUI: case RGB_HUD: case RGB_SAI: case RGB_SAD:
+            case RGB_VAI: case RGB_VAD: case RGB_SPI: case RGB_SPD:
+                rgb_matrix_enable_noeeprom();
+                break;
+            default: break;
+        }
+    }
     return vim_process_record(keycode, record);
 }
 

@@ -1242,3 +1242,6 @@ bool h_side_last(int *r, int *g, int *b) {
     *r = s_side_r; *g = s_side_g; *b = s_side_b;
     return true;
 }
+
+/* 原厂 RGB 启用 API 桩（keymap 的 §11.2 逻辑使用） */
+void rgb_matrix_enable_noeeprom(void) {}
