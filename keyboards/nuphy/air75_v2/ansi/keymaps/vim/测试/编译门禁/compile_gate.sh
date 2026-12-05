@@ -85,7 +85,9 @@ for km in "${KEYMAPS[@]}"; do
 
     LOG="$LOG_DIR/compile-$km.log"
     echo "  日志：$LOG"
-    ( cd "$QMK_ROOT" && make "nuphy/air75_v2/ansi:$km" SKIP_VERSION=yes -j"$JOBS" BUILD_DIR="$BUILD_DIR_NAME" ) \
+    # QMK_USERSPACE=none 跳过 NFS 上的 user space 扫描；timeout 防止 qmk list-keyboards 卡死。
+    ( cd "$QMK_ROOT" && timeout 300 env QMK_USERSPACE=none SKIP_VERSION=yes SKIP_GIT=yes \
+        make "nuphy/air75_v2/ansi:$km" -j"$JOBS" BUILD_DIR="$BUILD_DIR_NAME" QMK_BIN="$HERE/qmk-fast" ) \
         >"$LOG" 2>&1
     rc=$?
     if [ $rc -ne 0 ]; then

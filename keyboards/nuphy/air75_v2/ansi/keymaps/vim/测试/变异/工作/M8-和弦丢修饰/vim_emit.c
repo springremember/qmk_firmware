@@ -124,6 +124,12 @@ static uint8_t raw_scan(uint8_t *known_mask) {
         uint8_t col = vim_mod_positions[i][1];
         uint8_t bit = modbit_of_keycode(vim_key_at(vim_base_layer(), row, col));
         if (!bit) continue; /* 该位当前不是修饰键：raw 不参与（影子权威） */
+        /* Caps 位按层参数化：Fn/FUNCTION 层解析为 KC_CAPS，不得再借 BASE 映射
+         * 把 raw 当成 Ctrl 注入（P1-3 / fn_caps 语义）。 */
+        if (i == 6) {
+            uint8_t l = vim_current_layer();
+            if (l == VIM_LAYER_FN_MAC || l == VIM_LAYER_FN_WIN || l == VIM_LAYER_FUNCTION) continue;
+        }
         known |= bit;
         if (raw_matrix[row] & ((matrix_row_t)1 << col)) mods |= bit;
     }
@@ -163,7 +169,7 @@ void vim_shadow_pos_update(uint8_t row, uint8_t col, uint16_t keycode, bool pres
         return;
     }
     uint8_t bit = modbit_of_keycode(keycode);
-    if (!bit && row == 3 && col == 0) bit = MOD_BIT_LCTRL; /* Caps 物理位 = 左 Ctrl */
+    /* Fn/FUNCTION 的 Caps 位解析为 KC_CAPS，不按 Ctrl 记录来源（P1-3） */
     shadow_pos_bit[idx] = bit;
 }
 

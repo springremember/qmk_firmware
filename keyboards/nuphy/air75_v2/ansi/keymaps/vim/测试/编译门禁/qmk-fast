@@ -1,0 +1,11 @@
+#!/bin/sh
+# 本项目编译门禁专用 qmk 包装：
+# QMK Makefile 每次解析都会调用 `qmk list-keyboards --no-resolve-defaults`，
+# 在 NAS/NFS 上会扫描整棵 keyboards 树并卡住数分钟。这里只缓存本项目的
+# 目标 keyboard（同一 keyboard 下的 vim/vim-a/vim-b 共用），其余子命令
+# 原样交给真实 qmk。
+if [ "$1" = "list-keyboards" ]; then
+    printf 'nuphy/air75_v2/ansi\n'
+    exit 0
+fi
+exec qmk "$@"

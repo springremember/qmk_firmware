@@ -64,6 +64,12 @@ static bool    visual_right;
 static bool    visual_linear;
 static uint8_t visual_host_w; /* 宿主当前近似选区宽度（字符数），动作前用来判定是否需要重建 */
 
+/* Visual 非水平动作（k/b/0/^/gg）的重建配方：宿主 Shift+Up/词/Home 的选区
+ * 不含 anchor 字符（纵向还会多偏一列），动作前按同一动作从 anchor+1 反向选中。 */
+enum { VIM_NL_NONE = 0, VIM_NL_K, VIM_NL_B, VIM_NL_HOME, VIM_NL_DOCSTART };
+static uint8_t visual_nl_kind;
+static uint8_t visual_nl_n;
+
 /* Fn 转发栈（规格 §5.8.3：8 深，与主消费栈分离） */
 typedef struct {
     uint8_t row;
@@ -133,7 +139,42 @@ static void visual_set_cursor(int16_t c) {
  *   活动端在右：Shift+Right × (c+1)；
  *   活动端在左：无 Shift 左移 |c| 次到最左端，再 Shift+Right × (|c|+1)。 */
 static void visual_prepare(void) {
-    if (!visual_linear) return;
+    if (!visual_linear) {
+        /* 非水平动作的重建：先塌陷到 anchor 右端 A，再把 caret 移到 A+1 重新锚定，
+         * 然后用同样的 Shift 动作从 A+1 反向选中，得到 [target, A+1)，
+         * 正好覆盖 Vim charwise 选区（含 anchor 字符）。 */
+        if (!visual_nl_kind) return;
+        if (!vim_action_left()) return;
+        vim_emit_key(KC_RGHT); /* 塌陷到 anchor 右端 A */
+        if (!vim_action_left()) return;
+        vim_emit_key(KC_RGHT); /* caret = A+1（重新锚定） */
+        uint8_t n = visual_nl_n ? visual_nl_n : 1;
+        switch (visual_nl_kind) {
+            case VIM_NL_K:
+                for (uint8_t i = 0; i < n; i++) {
+                    if (!vim_action_left()) return;
+                    vim_emit_chord(MOD_BIT_LSHIFT, KC_UP);
+                }
+                if (vim_action_left()) vim_emit_chord(MOD_BIT_LSHIFT, KC_LEFT); /* 列对齐 */
+                break;
+            case VIM_NL_B:
+                for (uint8_t i = 0; i < n; i++) {
+                    if (!vim_action_left()) break;
+                    vim_emit_chord(MOD_BIT_LCTRL | MOD_BIT_LSHIFT, KC_LEFT);
+                }
+                break;
+            case VIM_NL_HOME:
+                if (vim_action_left()) vim_emit_chord(MOD_BIT_LSHIFT, KC_HOME);
+                break;
+            case VIM_NL_DOCSTART:
+                if (vim_action_left()) vim_emit_chord(MOD_BIT_LCTRL | MOD_BIT_LSHIFT, KC_HOME);
+                break;
+            default:
+                break;
+        }
+        visual_nl_kind = VIM_NL_NONE;
+        return;
+    }
     int16_t c = visual_cursor;
     /* 宿主（Chromium/文本框）模型：v 的 Shift+→ 把 anchor 定在光标边界（相对 0），
      * 之后每次 Shift+←/→ 只移动 focus；选区 = min(0,focus)..max(0,focus)。
@@ -765,8 +806,11 @@ static void normal_paste(bool upper) {
             vim_emit_key(KC_HOME);
             vim_emit_chord(MOD_BIT_LCTRL, KC_V);
         } else {
+            /* 行级 p：END → Delete 掉原换行 → Shift+Enter 重新断行 → 粘贴。
+             * 这样文本等价于「在下一行行首插入寄存器行」，不会多空行；
+             * 末行时 Delete 无操作，Enter 补出换行，末尾多一个换行可接受。 */
             vim_emit_key(KC_END);
-            vim_emit_key(KC_RGHT);
+            vim_emit_key(KC_DEL);
             vim_emit_chord(MOD_BIT_LSHIFT, KC_ENTER);
             vim_emit_chord(MOD_BIT_LCTRL, KC_V);
         }
@@ -864,6 +908,7 @@ static bool visual_arrow(uint16_t kc, keyrecord_t *record, bool vline) {
             if (emit) sel_shift_dir(KC_LEFT, emit);
             visual_set_cursor((int16_t)(visual_cursor - emit));
             visual_host_w = (visual_host_w > emit) ? (uint8_t)(visual_host_w - emit) : 0;
+            visual_nl_kind = VIM_NL_NONE;
             /* 不重新置 linear：纵向/词/绝对列动作后的偏移模型不可信（第四轮裁决） */
             break;
         }
@@ -874,16 +919,20 @@ static bool visual_arrow(uint16_t kc, keyrecord_t *record, bool vline) {
             if (emit) sel_shift_dir(KC_RGHT, emit);
             visual_set_cursor((int16_t)(visual_cursor + emit));
             visual_host_w = (uint8_t)(visual_host_w + emit); /* 上限由 100 跨度约束兜底 */
+            visual_nl_kind = VIM_NL_NONE;
             /* 同左：不再把 linear 置 true */
             break;
         }
         case KC_DOWN:
             sel_shift_dir(KC_DOWN, n);
             visual_linear = false;
+            visual_nl_kind = VIM_NL_NONE;
             break;
         case KC_UP:
             sel_shift_dir(KC_UP, n);
             visual_linear = false;
+            visual_nl_kind = VIM_NL_K;
+            visual_nl_n    = n;
             break;
         default:
             break;
@@ -905,6 +954,7 @@ static bool visual_common(uint16_t kc, keyrecord_t *record, bool vline) {
             sel_home();
             clear_count();
             visual_linear = false;
+            visual_nl_kind = VIM_NL_HOME;
             consume_self(record);
             return true;
         case KC_4:
@@ -915,6 +965,7 @@ static bool visual_common(uint16_t kc, keyrecord_t *record, bool vline) {
                     sel_end();
                     clear_count();
                     visual_linear = false;
+                    visual_nl_kind = VIM_NL_NONE; /* $ 向右，无需重建 */
                 }
                 consume_self(record);
                 return true;
@@ -935,6 +986,7 @@ static bool visual_common(uint16_t kc, keyrecord_t *record, bool vline) {
                     sel_home();
                     clear_count();
                     visual_linear = false;
+                    visual_nl_kind = VIM_NL_HOME;
                 }
                 consume_self(record);
                 return true;
@@ -1024,6 +1076,7 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
             } else {
                 sel_word(KC_RGHT, n_of_count());
                 visual_linear = false;
+                visual_nl_kind = VIM_NL_NONE; /* w/e 向右，宿主已含 anchor */
             }
             clear_count();
             consume_self(record);
@@ -1034,8 +1087,11 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
                 vline_off -= n_of_count();
                 sel_shift_dir(KC_UP, n_of_count());
             } else {
-                sel_word(KC_LEFT, n_of_count());
+                uint8_t bn = n_of_count();
+                sel_word(KC_LEFT, bn);
                 visual_linear = false;
+                visual_nl_kind = VIM_NL_B; /* b 向左：需含 anchor 字符重建 */
+                visual_nl_n    = bn;
             }
             clear_count();
             consume_self(record);
@@ -1045,7 +1101,7 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
                 /* G：扩选到文档末（清 g 前缀，I-1） */
                 g_pending = false;
                 sel_ctrl_shift_end();
-                if (!vline) visual_linear = false;
+                if (!vline) { visual_linear = false; visual_nl_kind = VIM_NL_NONE; }
                 clear_count();
                 consume_self(record);
                 return true;
@@ -1053,7 +1109,7 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
             if (g_pending) {
                 g_pending = false;
                 sel_ctrl_shift_home();
-                if (!vline) visual_linear = false;
+                if (!vline) { visual_linear = false; visual_nl_kind = VIM_NL_DOCSTART; }
                 clear_count();
                 consume_self(record);
                 return true;
@@ -1514,6 +1570,7 @@ static bool normal_handle(uint16_t kc, keyrecord_t *record) {
             sel_shift_dir(KC_RGHT, 1); /* 预选 1 字符后再切层 */
             visual_set_cursor(0); /* anchor=进入位置，cursor=0（选区宽 1，§2.3.1） */
             visual_host_w = 1;    /* v 已发 1 次 Shift+Right */
+            visual_nl_kind = VIM_NL_NONE;
             visual_linear = true;
             layer_move(VIM_LAYER_VISUAL);
             consume_self(record);
@@ -1796,7 +1853,11 @@ bool vim_process_record(uint16_t keycode, keyrecord_t *record) {
     vim_shadow_update(keycode, pressed);
     vim_shadow_pos_update(row, col, keycode, pressed); /* 记录物理来源（同 scan 松开） */
     if (row == 3 && col == 0) {
-        vim_shadow_caps(pressed);
+        /* Caps→Ctrl 只在当前解析结果确实是 Ctrl 时映射（BASE/模式层的 TRNS
+         * 落到 BASE KC_LCTL）；Fn 层显式 KC_CAPS 不映射（P1-3：fn_caps 语义）。 */
+        if (keycode == KC_LCTL || keycode == KC_RCTL) {
+            vim_shadow_caps(pressed);
+        }
     }
     if (row == 5 && col == 10) {
         /* 物理 Fn 键（模式层是 VIM_FN；Insert 下是原厂 MO）。I-6 需要它判断 Fn+Esc */
@@ -1977,6 +2038,8 @@ void vim_init(void) {
     visual_linear   = true;
     vline_dir       = 0;
     vline_off       = 0;
+    visual_nl_kind  = VIM_NL_NONE;
+    visual_nl_n     = 0;
     last_linewise   = false;
     alt_prev_light  = VIM_LIGHT_INSERT;
     fn_prev_light   = VIM_LIGHT_INSERT;
@@ -2077,6 +2140,7 @@ void vim_visual_set(uint8_t span, bool right, bool linear, uint8_t vdir, uint8_t
         visual_set_cursor(0);
     }
     visual_host_w = host_w; /* 精确恢复宿主宽度，不用派生值覆盖（F-3） */
+    visual_nl_kind = VIM_NL_NONE;
     vline_dir     = vdir;
     vline_off     = vline_off_in; /* 精确恢复行选偏移（F-3） */
 }
