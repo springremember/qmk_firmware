@@ -1,0 +1,6 @@
+Fri Dec  4 16:32:53 UTC 2026
+root        8262  0.0  0.0   7480  3400 ?        S    16:32   0:00 bash -lc cd /home/springremember/fnos/home/project/myqmk/qmk_firmware && rm -rf .build/obj_nuphy_air75_v2_ansi_via; make nuphy/air75_v2/ansi:via SKIP_VERSION=yes SKIP_GIT=yes -j4 > keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/nas-build.log 2>&1; echo "NAS-BUILD-RC=$?" >> keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/nas-build.log; tail -5 keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/nas-build.log
+root        8266  0.0  0.0   6376  2536 ?        S    16:32   0:00 make nuphy/air75_v2/ansi:via SKIP_VERSION=yes SKIP_GIT=yes -j4
+207
+8.1M	.build
+-rwxrwxrwx 1 1000 1000 0 Dec  4 16:32 keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/nas-build.log

@@ -1,0 +1,4 @@
+== pip log ==
+== qmk ==
+NO-QMK
+bash: line 1: qmk: command not found

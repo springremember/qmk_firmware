@@ -1,0 +1,2626 @@
+[PASS] S_LAYER_COUNT  至少 16 层
+[PASS] S_ORIG_LAYER0  层0 与原厂一致（Caps→Ctrl）
+[PASS] S_ORIG_LAYER1  层1 与原厂一致（Caps 显式）
+[PASS] S_ORIG_LAYER2  层2 与原厂一致（Caps→Ctrl）
+[PASS] S_ORIG_LAYER3  层3 与原厂一致（Caps 显式）
+[PASS] S_ORIG_LAYER4  层4 与原厂一致
+[PASS] S_LAYER567  层5-7 空洞
+[PASS] S_ESC_CELLS  层8-13 Esc=VIM_ESC
+[PASS] S_ESC_MOUSE_FN  层14 不写 VIM_ESC；层15 Esc=NO
+[PASS] S_FN_CELLS  模式层 Fn=VIM_FN
+[PASS] S_MOD_TRNS  模式层修饰位 TRNS
+[PASS] S_FUNC_ROW  层15 F 区映射
+[PASS] S_FUNC_KEYS  层15 功能键
+[PASS] S_FUNC_NO_TRNS  层15 无 TRNS
+[PASS] S_OP_MARKER  操作符层标记码
+[PASS] S_OP_TARGETS  操作符目标键
+[PASS] S_NORMAL_EDIT  层8 编辑键非空
+[PASS] S_NORMAL_COUNT  层8 数字=count 专用码
+[PASS] S_VISUAL_V  层12 V 非空
+[PASS] S_VLINE_V  层13 v 非空
+[PASS] S_MOUSE_KEYS  层14 鼠标键位
+[PASS] H_BOOT_INSERT  开机 Insert 直接打字
+[PASS] H_ESC_INSERT  Insert Esc 进 Normal 零帧
+[PASS] H_ESC_INSERT_LONG  Insert 长按 Esc 仍零帧
+[PASS] H_ESC_NORMAL_IDLE  Normal 空闲 Esc 发真 Esc
+[PASS] H_ESC_GRACE_100MS  窗内短按真 Esc
+[PASS] H_ESC_GRACE_199MS  199ms 边界真 Esc
+[PASS] H_ESC_GRACE_200MS  200ms 边界进 Normal
+[PASS] H_ESC_GRACE_2999  2999ms 仍窗内
+[PASS] H_ESC_GRACE_3000  3000ms 已过期
+[PASS] H_ESC_GRACE_PATH  i 后 Esc 无宽限（占位）
+[PASS] H_ESC_CTRL  Ctrl+Esc 保留修饰
+[PASS] H_ESC_SHIFT_L  左 Shift+Esc → ~
+[PASS] H_ESC_SHIFT_R  右 Shift+Esc → `
+[PASS] H_ESC_NORMAL_SHIFT  Normal Shift+Esc 裸 Esc
+[PASS] H_NORMAL_HJKL  h/j/k/l 方向键
+[PASS] H_NORMAL_HOLD  按住不连发
+[PASS] H_NORMAL_COUNT_MOVE  3j 下移 3 次
+[PASS] H_NORMAL_WBE  w/b/e
+[PASS] H_NORMAL_ZERO  0 → Home×2
+[PASS] H_NORMAL_X  x/3x 删除
+[PASS] H_NORMAL_U  3u 撤销
+[PASS] H_NORMAL_INSERT_ENTRY  插入入口序列
+[PASS] H_NORMAL_P  p 字符级粘贴
+[PASS] H_NORMAL_PASSTHRU  Enter/Tab 透传、其它吞
+[PASS] H_NORMAL_SLASH  / → Ctrl+F
+[PASS] H_NORMAL_MINS_EQL  -/Shift+= 行首
+[PASS] H_NORMAL_BSPC_SPC  Backspace/Space 左右移
+[PASS] H_NORMAL_MOD_TRNS  修饰键不吞
+[PASS] H_OP_ENTRY  d/c/y 进层 + Esc 退出
+[PASS] H_SHIFT_D  Shift+d = d$
+[PASS] H_SHIFT_C  Shift+c = c$ 进 Insert
+[FAIL] H_SHIFT_Y  Shift+y 行级复制
+[PASS] S_LAYER_COUNT  至少 16 层
+[PASS] S_ORIG_LAYER0  层0 与原厂一致（Caps→Ctrl）
+[PASS] S_ORIG_LAYER1  层1 与原厂一致（Caps 显式）
+[PASS] S_ORIG_LAYER2  层2 与原厂一致（Caps→Ctrl）
+[PASS] S_ORIG_LAYER3  层3 与原厂一致（Caps 显式）
+[PASS] S_ORIG_LAYER4  层4 与原厂一致
+[PASS] S_LAYER567  层5-7 空洞
+[PASS] S_ESC_CELLS  层8-13 Esc=VIM_ESC
+[PASS] S_ESC_MOUSE_FN  层14 不写 VIM_ESC；层15 Esc=NO
+[PASS] S_FN_CELLS  模式层 Fn=VIM_FN
+[PASS] S_MOD_TRNS  模式层修饰位 TRNS
+[PASS] S_FUNC_ROW  层15 F 区映射
+[PASS] S_FUNC_KEYS  层15 功能键
+[PASS] S_FUNC_NO_TRNS  层15 无 TRNS
+[PASS] S_OP_MARKER  操作符层标记码
+[PASS] S_OP_TARGETS  操作符目标键
+[PASS] S_NORMAL_EDIT  层8 编辑键非空
+[PASS] S_NORMAL_COUNT  层8 数字=count 专用码
+[PASS] S_VISUAL_V  层12 V 非空
+[PASS] S_VLINE_V  层13 v 非空
+[PASS] S_MOUSE_KEYS  层14 鼠标键位
+[PASS] H_BOOT_INSERT  开机 Insert 直接打字
+[PASS] H_ESC_INSERT  Insert Esc 进 Normal 零帧
+[PASS] H_ESC_INSERT_LONG  Insert 长按 Esc 仍零帧
+[PASS] H_ESC_NORMAL_IDLE  Normal 空闲 Esc 发真 Esc
+[PASS] H_ESC_GRACE_100MS  窗内短按真 Esc
+[PASS] H_ESC_GRACE_199MS  199ms 边界真 Esc
+[PASS] H_ESC_GRACE_200MS  200ms 边界进 Normal
+[PASS] H_ESC_GRACE_2999  2999ms 仍窗内
+[PASS] H_ESC_GRACE_3000  3000ms 已过期
+[PASS] H_ESC_GRACE_PATH  i 后 Esc 无宽限（占位）
+[PASS] H_ESC_CTRL  Ctrl+Esc 保留修饰
+[PASS] H_ESC_SHIFT_L  左 Shift+Esc → ~
+[PASS] H_ESC_SHIFT_R  右 Shift+Esc → `
+[PASS] H_ESC_NORMAL_SHIFT  Normal Shift+Esc 裸 Esc
+[PASS] H_NORMAL_HJKL  h/j/k/l 方向键
+[PASS] H_NORMAL_HOLD  按住不连发
+[PASS] H_NORMAL_COUNT_MOVE  3j 下移 3 次
+[PASS] H_NORMAL_WBE  w/b/e
+[PASS] H_NORMAL_ZERO  0 → Home×2
+[PASS] H_NORMAL_X  x/3x 删除
+[PASS] H_NORMAL_U  3u 撤销
+[PASS] H_NORMAL_INSERT_ENTRY  插入入口序列
+[PASS] H_NORMAL_P  p 字符级粘贴
+[PASS] H_NORMAL_PASSTHRU  Enter/Tab 透传、其它吞
+[PASS] H_NORMAL_SLASH  / → Ctrl+F
+[PASS] H_NORMAL_MINS_EQL  -/Shift+= 行首
+[PASS] H_NORMAL_BSPC_SPC  Backspace/Space 左右移
+[PASS] H_NORMAL_MOD_TRNS  修饰键不吞
+[PASS] H_OP_ENTRY  d/c/y 进层 + Esc 退出
+[PASS] H_SHIFT_D  Shift+d = d$
+[PASS] H_SHIFT_C  Shift+c = c$ 进 Insert
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    → 失败用例：H_SHIFT_Y（主机-Shift）
+[PASS] H_SHIFT_J  Shift+j 合并行
+[FAIL] H_SHIFT_4_6  Shift+4/6
+[PASS] S_LAYER_COUNT  至少 16 层
+[PASS] S_ORIG_LAYER0  层0 与原厂一致（Caps→Ctrl）
+[PASS] S_ORIG_LAYER1  层1 与原厂一致（Caps 显式）
+[PASS] S_ORIG_LAYER2  层2 与原厂一致（Caps→Ctrl）
+[PASS] S_ORIG_LAYER3  层3 与原厂一致（Caps 显式）
+[PASS] S_ORIG_LAYER4  层4 与原厂一致
+[PASS] S_LAYER567  层5-7 空洞
+[PASS] S_ESC_CELLS  层8-13 Esc=VIM_ESC
+[PASS] S_ESC_MOUSE_FN  层14 不写 VIM_ESC；层15 Esc=NO
+[PASS] S_FN_CELLS  模式层 Fn=VIM_FN
+[PASS] S_MOD_TRNS  模式层修饰位 TRNS
+[PASS] S_FUNC_ROW  层15 F 区映射
+[PASS] S_FUNC_KEYS  层15 功能键
+[PASS] S_FUNC_NO_TRNS  层15 无 TRNS
+[PASS] S_OP_MARKER  操作符层标记码
+[PASS] S_OP_TARGETS  操作符目标键
+[PASS] S_NORMAL_EDIT  层8 编辑键非空
+[PASS] S_NORMAL_COUNT  层8 数字=count 专用码
+[PASS] S_VISUAL_V  层12 V 非空
+[PASS] S_VLINE_V  层13 v 非空
+[PASS] S_MOUSE_KEYS  层14 鼠标键位
+[PASS] H_BOOT_INSERT  开机 Insert 直接打字
+[PASS] H_ESC_INSERT  Insert Esc 进 Normal 零帧
+[PASS] H_ESC_INSERT_LONG  Insert 长按 Esc 仍零帧
+[PASS] H_ESC_NORMAL_IDLE  Normal 空闲 Esc 发真 Esc
+[PASS] H_ESC_GRACE_100MS  窗内短按真 Esc
+[PASS] H_ESC_GRACE_199MS  199ms 边界真 Esc
+[PASS] H_ESC_GRACE_200MS  200ms 边界进 Normal
+[PASS] H_ESC_GRACE_2999  2999ms 仍窗内
+[PASS] H_ESC_GRACE_3000  3000ms 已过期
+[PASS] H_ESC_GRACE_PATH  i 后 Esc 无宽限（占位）
+[PASS] H_ESC_CTRL  Ctrl+Esc 保留修饰
+[PASS] H_ESC_SHIFT_L  左 Shift+Esc → ~
+[PASS] H_ESC_SHIFT_R  右 Shift+Esc → `
+[PASS] H_ESC_NORMAL_SHIFT  Normal Shift+Esc 裸 Esc
+[PASS] H_NORMAL_HJKL  h/j/k/l 方向键
+[PASS] H_NORMAL_HOLD  按住不连发
+[PASS] H_NORMAL_COUNT_MOVE  3j 下移 3 次
+[PASS] H_NORMAL_WBE  w/b/e
+[PASS] H_NORMAL_ZERO  0 → Home×2
+[PASS] H_NORMAL_X  x/3x 删除
+[PASS] H_NORMAL_U  3u 撤销
+[PASS] H_NORMAL_INSERT_ENTRY  插入入口序列
+[PASS] H_NORMAL_P  p 字符级粘贴
+[PASS] H_NORMAL_PASSTHRU  Enter/Tab 透传、其它吞
+[PASS] H_NORMAL_SLASH  / → Ctrl+F
+[PASS] H_NORMAL_MINS_EQL  -/Shift+= 行首
+[PASS] H_NORMAL_BSPC_SPC  Backspace/Space 左右移
+[PASS] H_NORMAL_MOD_TRNS  修饰键不吞
+[PASS] H_OP_ENTRY  d/c/y 进层 + Esc 退出
+[PASS] H_SHIFT_D  Shift+d = d$
+[PASS] H_SHIFT_C  Shift+c = c$ 进 Insert
+[FAIL] H_SHIFT_Y  Shift+y 行级复制
+[PASS] S_LAYER_COUNT  至少 16 层
+[PASS] S_ORIG_LAYER0  层0 与原厂一致（Caps→Ctrl）
+[PASS] S_ORIG_LAYER1  层1 与原厂一致（Caps 显式）
+[PASS] S_ORIG_LAYER2  层2 与原厂一致（Caps→Ctrl）
+[PASS] S_ORIG_LAYER3  层3 与原厂一致（Caps 显式）
+[PASS] S_ORIG_LAYER4  层4 与原厂一致
+[PASS] S_LAYER567  层5-7 空洞
+[PASS] S_ESC_CELLS  层8-13 Esc=VIM_ESC
+[PASS] S_ESC_MOUSE_FN  层14 不写 VIM_ESC；层15 Esc=NO
+[PASS] S_FN_CELLS  模式层 Fn=VIM_FN
+[PASS] S_MOD_TRNS  模式层修饰位 TRNS
+[PASS] S_FUNC_ROW  层15 F 区映射
+[PASS] S_FUNC_KEYS  层15 功能键
+[PASS] S_FUNC_NO_TRNS  层15 无 TRNS
+[PASS] S_OP_MARKER  操作符层标记码
+[PASS] S_OP_TARGETS  操作符目标键
+[PASS] S_NORMAL_EDIT  层8 编辑键非空
+[PASS] S_NORMAL_COUNT  层8 数字=count 专用码
+[PASS] S_VISUAL_V  层12 V 非空
+[PASS] S_VLINE_V  层13 v 非空
+[PASS] S_MOUSE_KEYS  层14 鼠标键位
+[PASS] H_BOOT_INSERT  开机 Insert 直接打字
+[PASS] H_ESC_INSERT  Insert Esc 进 Normal 零帧
+[PASS] H_ESC_INSERT_LONG  Insert 长按 Esc 仍零帧
+[PASS] H_ESC_NORMAL_IDLE  Normal 空闲 Esc 发真 Esc
+[PASS] H_ESC_GRACE_100MS  窗内短按真 Esc
+[PASS] H_ESC_GRACE_199MS  199ms 边界真 Esc
+[PASS] H_ESC_GRACE_200MS  200ms 边界进 Normal
+[PASS] H_ESC_GRACE_2999  2999ms 仍窗内
+[PASS] H_ESC_GRACE_3000  3000ms 已过期
+[PASS] H_ESC_GRACE_PATH  i 后 Esc 无宽限（占位）
+[PASS] H_ESC_CTRL  Ctrl+Esc 保留修饰
+[PASS] H_ESC_SHIFT_L  左 Shift+Esc → ~
+[PASS] H_ESC_SHIFT_R  右 Shift+Esc → `
+[PASS] H_ESC_NORMAL_SHIFT  Normal Shift+Esc 裸 Esc
+[PASS] H_NORMAL_HJKL  h/j/k/l 方向键
+[PASS] H_NORMAL_HOLD  按住不连发
+[PASS] H_NORMAL_COUNT_MOVE  3j 下移 3 次
+[PASS] H_NORMAL_WBE  w/b/e
+[PASS] H_NORMAL_ZERO  0 → Home×2
+[PASS] H_NORMAL_X  x/3x 删除
+[PASS] H_NORMAL_U  3u 撤销
+[PASS] H_NORMAL_INSERT_ENTRY  插入入口序列
+[PASS] H_NORMAL_P  p 字符级粘贴
+[PASS] H_NORMAL_PASSTHRU  Enter/Tab 透传、其它吞
+[PASS] H_NORMAL_SLASH  / → Ctrl+F
+[PASS] H_NORMAL_MINS_EQL  -/Shift+= 行首
+[PASS] H_NORMAL_BSPC_SPC  Backspace/Space 左右移
+[PASS] H_NORMAL_MOD_TRNS  修饰键不吞
+[PASS] H_OP_ENTRY  d/c/y 进层 + Esc 退出
+[PASS] H_SHIFT_D  Shift+d = d$
+[PASS] H_SHIFT_C  Shift+c = c$ 进 Insert
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    → 失败用例：H_SHIFT_Y（主机-Shift）
+[PASS] H_SHIFT_J  Shift+j 合并行
+    ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+[FAIL] H_SHIFT_UNLISTED  Shift+未列入字母零帧
+H_ESC_INSERT_LONG  Insert 长按 Esc 仍零帧
+[PASS] H_ESC_NORMAL_IDLE  Normal 空闲 Esc 发真 Esc
+[PASS] H_ESC_GRACE_100MS  窗内短按真 Esc
+[PASS] H_ESC_GRACE_199MS  199ms 边界真 Esc
+[PASS] H_ESC_GRACE_200MS  200ms 边界进 Normal
+[PASS] H_ESC_GRACE_2999  2999ms 仍窗内
+[PASS] H_ESC_GRACE_3000  3000ms 已过期
+[PASS] H_ESC_GRACE_PATH  i 后 Esc 无宽限（占位）
+[PASS] H_ESC_CTRL  Ctrl+Esc 保留修饰
+[PASS] H_ESC_SHIFT_L  左 Shift+Esc → ~
+[PASS] H_ESC_SHIFT_R  右 Shift+Esc → `
+[PASS] H_ESC_NORMAL_SHIFT  Normal Shift+Esc 裸 Esc
+[PASS] H_NORMAL_HJKL  h/j/k/l 方向键
+[PASS] H_NORMAL_HOLD  按住不连发
+[PASS] H_NORMAL_COUNT_MOVE  3j 下移 3 次
+[PASS] H_NORMAL_WBE  w/b/e
+[PASS] H_NORMAL_ZERO  0 → Home×2
+[PASS] H_NORMAL_X  x/3x 删除
+[PASS] H_NORMAL_U  3u 撤销
+[PASS] H_NORMAL_INSERT_ENTRY  插入入口序列
+[PASS] H_NORMAL_P  p 字符级粘贴
+[PASS] H_NORMAL_PASSTHRU  Enter/Tab 透传、其它吞
+[PASS] H_NORMAL_SLASH  / → Ctrl+F
+[PASS] H_NORMAL_MINS_EQL  -/Shift+= 行首
+[PASS] H_NORMAL_BSPC_SPC  Backspace/Space 左右移
+[PASS] H_NORMAL_MOD_TRNS  修饰键不吞
+[PASS] H_OP_ENTRY  d/c/y 进层 + Esc 退出
+[PASS] H_SHIFT_D  Shift+d = d$
+[PASS] H_SHIFT_C  Shift+c = c$ 进 Insert
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    → 失败用例：H_SHIFT_Y（主机-Shift）
+[PASS] H_SHIFT_J  Shift+j 合并行
+    ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+    ✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+    · 帧0: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧1: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧2: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧3: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧4: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧5: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧6: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧7: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    → 失败用例：H_SHIFT_UNLISTED（主机-Shift）
+[PASS] H_CTRL_FB  Ctrl+f/b 翻页
+[PASS] H_CTRL_DIGIT  Ctrl+数字不记 count
+[PASS] H_CTRL_LETTER  Ctrl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+[FAIL] H_GUI_LETTER  GUI 透传
+H_ESC_INSERT_LONG  Insert 长按 Esc 仍零帧
+[PASS] H_ESC_NORMAL_IDLE  Normal 空闲 Esc 发真 Esc
+[PASS] H_ESC_GRACE_100MS  窗内短按真 Esc
+[PASS] H_ESC_GRACE_199MS  199ms 边界真 Esc
+[PASS] H_ESC_GRACE_200MS  200ms 边界进 Normal
+[PASS] H_ESC_GRACE_2999  2999ms 仍窗内
+[PASS] H_ESC_GRACE_3000  3000ms 已过期
+[PASS] H_ESC_GRACE_PATH  i 后 Esc 无宽限（占位）
+[PASS] H_ESC_CTRL  Ctrl+Esc 保留修饰
+[PASS] H_ESC_SHIFT_L  左 Shift+Esc → ~
+[PASS] H_ESC_SHIFT_R  右 Shift+Esc → `
+[PASS] H_ESC_NORMAL_SHIFT  Normal Shift+Esc 裸 Esc
+[PASS] H_NORMAL_HJKL  h/j/k/l 方向键
+[PASS] H_NORMAL_HOLD  按住不连发
+[PASS] H_NORMAL_COUNT_MOVE  3j 下移 3 次
+[PASS] H_NORMAL_WBE  w/b/e
+[PASS] H_NORMAL_ZERO  0 → Home×2
+[PASS] H_NORMAL_X  x/3x 删除
+[PASS] H_NORMAL_U  3u 撤销
+[PASS] H_NORMAL_INSERT_ENTRY  插入入口序列
+[PASS] H_NORMAL_P  p 字符级粘贴
+[PASS] H_NORMAL_PASSTHRU  Enter/Tab 透传、其它吞
+[PASS] H_NORMAL_SLASH  / → Ctrl+F
+[PASS] H_NORMAL_MINS_EQL  -/Shift+= 行首
+[PASS] H_NORMAL_BSPC_SPC  Backspace/Space 左右移
+[PASS] H_NORMAL_MOD_TRNS  修饰键不吞
+[PASS] H_OP_ENTRY  d/c/y 进层 + Esc 退出
+[PASS] H_SHIFT_D  Shift+d = d$
+[PASS] H_SHIFT_C  Shift+c = c$ 进 Insert
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    → 失败用例：H_SHIFT_Y（主机-Shift）
+[PASS] H_SHIFT_J  Shift+j 合并行
+    ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+[FAIL] H_SHIFT_UNLISTED  Shift+未列入字母零帧
+H_ESC_INSERT_LONG  Insert 长按 Esc 仍零帧
+[PASS] H_ESC_NORMAL_IDLE  Normal 空闲 Esc 发真 Esc
+[PASS] H_ESC_GRACE_100MS  窗内短按真 Esc
+[PASS] H_ESC_GRACE_199MS  199ms 边界真 Esc
+[PASS] H_ESC_GRACE_200MS  200ms 边界进 Normal
+[PASS] H_ESC_GRACE_2999  2999ms 仍窗内
+[PASS] H_ESC_GRACE_3000  3000ms 已过期
+[PASS] H_ESC_GRACE_PATH  i 后 Esc 无宽限（占位）
+[PASS] H_ESC_CTRL  Ctrl+Esc 保留修饰
+[PASS] H_ESC_SHIFT_L  左 Shift+Esc → ~
+[PASS] H_ESC_SHIFT_R  右 Shift+Esc → `
+[PASS] H_ESC_NORMAL_SHIFT  Normal Shift+Esc 裸 Esc
+[PASS] H_NORMAL_HJKL  h/j/k/l 方向键
+[PASS] H_NORMAL_HOLD  按住不连发
+[PASS] H_NORMAL_COUNT_MOVE  3j 下移 3 次
+[PASS] H_NORMAL_WBE  w/b/e
+[PASS] H_NORMAL_ZERO  0 → Home×2
+[PASS] H_NORMAL_X  x/3x 删除
+[PASS] H_NORMAL_U  3u 撤销
+[PASS] H_NORMAL_INSERT_ENTRY  插入入口序列
+[PASS] H_NORMAL_P  p 字符级粘贴
+[PASS] H_NORMAL_PASSTHRU  Enter/Tab 透传、其它吞
+[PASS] H_NORMAL_SLASH  / → Ctrl+F
+[PASS] H_NORMAL_MINS_EQL  -/Shift+= 行首
+[PASS] H_NORMAL_BSPC_SPC  Backspace/Space 左右移
+[PASS] H_NORMAL_MOD_TRNS  修饰键不吞
+[PASS] H_OP_ENTRY  d/c/y 进层 + Esc 退出
+[PASS] H_SHIFT_D  Shift+d = d$
+[PASS] H_SHIFT_C  Shift+c = c$ 进 Insert
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    → 失败用例：H_SHIFT_Y（主机-Shift）
+[PASS] H_SHIFT_J  Shift+j 合并行
+    ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+    ✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+    · 帧0: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧1: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧2: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧3: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧4: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧5: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧6: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧7: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    → 失败用例：H_SHIFT_UNLISTED（主机-Shift）
+[PASS] H_CTRL_FB  Ctrl+f/b 翻页
+[PASS] H_CTRL_DIGIT  Ctrl+数字不记 count
+[PASS] H_CTRL_LETTER  Ctrl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+    ✗ 动作[0] 期望 GUI+X，实际 ALT+X
+     期望序列：GUI+X
+     实际序列：ALT+X
+    → 失败用例：H_GUI_LETTER（主机-GUI）
+[PASS] H_CAPS_CTRL  两档 Caps=Ctrl
+[PASS] H_CAPS_NORMAL  Normal 下 Caps=Ctrl
+[PASS] H_RALT_ENTRY  右 Alt 进层 15
+[PASS] H_FUNC_SWALLOW  层 15 非功能键吞
+[FAIL] H_FN_LAYER  Fn 临时切层
+  ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+    ✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+    · 帧0: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧1: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧2: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧3: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧4: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧5: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧6: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧7: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    → 失败用例：H_SHIFT_UNLISTED（主机-Shift）
+[PASS] H_CTRL_FB  Ctrl+f/b 翻页
+[PASS] H_CTRL_DIGIT  Ctrl+数字不记 count
+[PASS] H_CTRL_LETTER  Ctrl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+    ✗ 动作[0] 期望 GUI+X，实际 ALT+X
+     期望序列：GUI+X
+     实际序列：ALT+X
+    → 失败用例：H_GUI_LETTER（主机-GUI）
+[PASS] H_CAPS_CTRL  两档 Caps=Ctrl
+[PASS] H_CAPS_NORMAL  Normal 下 Caps=Ctrl
+[PASS] H_RALT_ENTRY  右 Alt 进层 15
+[PASS] H_FUNC_SWALLOW  层 15 非功能键吞
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_LAYER（主机-原厂Fn）
+[FAIL] H_FN_ESC  Fn+Esc 零帧
+  ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+    ✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+    · 帧0: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧1: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧2: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧3: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧4: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧5: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧6: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧7: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    → 失败用例：H_SHIFT_UNLISTED（主机-Shift）
+[PASS] H_CTRL_FB  Ctrl+f/b 翻页
+[PASS] H_CTRL_DIGIT  Ctrl+数字不记 count
+[PASS] H_CTRL_LETTER  Ctrl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+    ✗ 动作[0] 期望 GUI+X，实际 ALT+X
+     期望序列：GUI+X
+     实际序列：ALT+X
+    → 失败用例：H_GUI_LETTER（主机-GUI）
+[PASS] H_CAPS_CTRL  两档 Caps=Ctrl
+[PASS] H_CAPS_NORMAL  Normal 下 Caps=Ctrl
+[PASS] H_RALT_ENTRY  右 Alt 进层 15
+[PASS] H_FUNC_SWALLOW  层 15 非功能键吞
+[FAIL] H_FN_LAYER  Fn 临时切层
+  ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+    ✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+    · 帧0: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧1: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧2: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧3: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧4: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧5: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧6: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧7: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    → 失败用例：H_SHIFT_UNLISTED（主机-Shift）
+[PASS] H_CTRL_FB  Ctrl+f/b 翻页
+[PASS] H_CTRL_DIGIT  Ctrl+数字不记 count
+[PASS] H_CTRL_LETTER  Ctrl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+    ✗ 动作[0] 期望 GUI+X，实际 ALT+X
+     期望序列：GUI+X
+     实际序列：ALT+X
+    → 失败用例：H_GUI_LETTER（主机-GUI）
+[PASS] H_CAPS_CTRL  两档 Caps=Ctrl
+[PASS] H_CAPS_NORMAL  Normal 下 Caps=Ctrl
+[PASS] H_RALT_ENTRY  右 Alt 进层 15
+[PASS] H_FUNC_SWALLOW  层 15 非功能键吞
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_LAYER（主机-原厂Fn）
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_ESC（主机-Esc）
+[FAIL] H_FN_KEEP_COUNT  Fn 不清 count
+  ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+    ✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+    · 帧0: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧1: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧2: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧3: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧4: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧5: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧6: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧7: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    → 失败用例：H_SHIFT_UNLISTED（主机-Shift）
+[PASS] H_CTRL_FB  Ctrl+f/b 翻页
+[PASS] H_CTRL_DIGIT  Ctrl+数字不记 count
+[PASS] H_CTRL_LETTER  Ctrl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+    ✗ 动作[0] 期望 GUI+X，实际 ALT+X
+     期望序列：GUI+X
+     实际序列：ALT+X
+    → 失败用例：H_GUI_LETTER（主机-GUI）
+[PASS] H_CAPS_CTRL  两档 Caps=Ctrl
+[PASS] H_CAPS_NORMAL  Normal 下 Caps=Ctrl
+[PASS] H_RALT_ENTRY  右 Alt 进层 15
+[PASS] H_FUNC_SWALLOW  层 15 非功能键吞
+[FAIL] H_FN_LAYER  Fn 临时切层
+  ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+    ✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+    · 帧0: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧1: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧2: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧3: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧4: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧5: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧6: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧7: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    → 失败用例：H_SHIFT_UNLISTED（主机-Shift）
+[PASS] H_CTRL_FB  Ctrl+f/b 翻页
+[PASS] H_CTRL_DIGIT  Ctrl+数字不记 count
+[PASS] H_CTRL_LETTER  Ctrl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+    ✗ 动作[0] 期望 GUI+X，实际 ALT+X
+     期望序列：GUI+X
+     实际序列：ALT+X
+    → 失败用例：H_GUI_LETTER（主机-GUI）
+[PASS] H_CAPS_CTRL  两档 Caps=Ctrl
+[PASS] H_CAPS_NORMAL  Normal 下 Caps=Ctrl
+[PASS] H_RALT_ENTRY  右 Alt 进层 15
+[PASS] H_FUNC_SWALLOW  层 15 非功能键吞
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_LAYER（主机-原厂Fn）
+[FAIL] H_FN_ESC  Fn+Esc 零帧
+  ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+    ✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+    · 帧0: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧1: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧2: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧3: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧4: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧5: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧6: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧7: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    → 失败用例：H_SHIFT_UNLISTED（主机-Shift）
+[PASS] H_CTRL_FB  Ctrl+f/b 翻页
+[PASS] H_CTRL_DIGIT  Ctrl+数字不记 count
+[PASS] H_CTRL_LETTER  Ctrl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+    ✗ 动作[0] 期望 GUI+X，实际 ALT+X
+     期望序列：GUI+X
+     实际序列：ALT+X
+    → 失败用例：H_GUI_LETTER（主机-GUI）
+[PASS] H_CAPS_CTRL  两档 Caps=Ctrl
+[PASS] H_CAPS_NORMAL  Normal 下 Caps=Ctrl
+[PASS] H_RALT_ENTRY  右 Alt 进层 15
+[PASS] H_FUNC_SWALLOW  层 15 非功能键吞
+[FAIL] H_FN_LAYER  Fn 临时切层
+  ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+    ✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+    · 帧0: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧1: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧2: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧3: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧4: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧5: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧6: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧7: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    → 失败用例：H_SHIFT_UNLISTED（主机-Shift）
+[PASS] H_CTRL_FB  Ctrl+f/b 翻页
+[PASS] H_CTRL_DIGIT  Ctrl+数字不记 count
+[PASS] H_CTRL_LETTER  Ctrl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+    ✗ 动作[0] 期望 GUI+X，实际 ALT+X
+     期望序列：GUI+X
+     实际序列：ALT+X
+    → 失败用例：H_GUI_LETTER（主机-GUI）
+[PASS] H_CAPS_CTRL  两档 Caps=Ctrl
+[PASS] H_CAPS_NORMAL  Normal 下 Caps=Ctrl
+[PASS] H_RALT_ENTRY  右 Alt 进层 15
+[PASS] H_FUNC_SWALLOW  层 15 非功能键吞
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_LAYER（主机-原厂Fn）
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_ESC（主机-Esc）
+    ✗ 动作[0] 期望 DOWN，实际 J
+    ✗ 动作[1] 期望 DOWN，实际 <无>
+    ✗ 动作[2] 期望 DOWN，实际 <无>
+     期望序列：DOWN,DOWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+[FAIL] H_OP_DK  dk 七动作（Up 后向下选）
+rl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+    ✗ 动作[0] 期望 GUI+X，实际 ALT+X
+     期望序列：GUI+X
+     实际序列：ALT+X
+    → 失败用例：H_GUI_LETTER（主机-GUI）
+[PASS] H_CAPS_CTRL  两档 Caps=Ctrl
+[PASS] H_CAPS_NORMAL  Normal 下 Caps=Ctrl
+[PASS] H_RALT_ENTRY  右 Alt 进层 15
+[PASS] H_FUNC_SWALLOW  层 15 非功能键吞
+[FAIL] H_FN_LAYER  Fn 临时切层
+  ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+    ✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+    · 帧0: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧1: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧2: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧3: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧4: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧5: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧6: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧7: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    → 失败用例：H_SHIFT_UNLISTED（主机-Shift）
+[PASS] H_CTRL_FB  Ctrl+f/b 翻页
+[PASS] H_CTRL_DIGIT  Ctrl+数字不记 count
+[PASS] H_CTRL_LETTER  Ctrl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+    ✗ 动作[0] 期望 GUI+X，实际 ALT+X
+     期望序列：GUI+X
+     实际序列：ALT+X
+    → 失败用例：H_GUI_LETTER（主机-GUI）
+[PASS] H_CAPS_CTRL  两档 Caps=Ctrl
+[PASS] H_CAPS_NORMAL  Normal 下 Caps=Ctrl
+[PASS] H_RALT_ENTRY  右 Alt 进层 15
+[PASS] H_FUNC_SWALLOW  层 15 非功能键吞
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_LAYER（主机-原厂Fn）
+[FAIL] H_FN_ESC  Fn+Esc 零帧
+  ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+    ✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+    · 帧0: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧1: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧2: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧3: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧4: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧5: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧6: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧7: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    → 失败用例：H_SHIFT_UNLISTED（主机-Shift）
+[PASS] H_CTRL_FB  Ctrl+f/b 翻页
+[PASS] H_CTRL_DIGIT  Ctrl+数字不记 count
+[PASS] H_CTRL_LETTER  Ctrl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+    ✗ 动作[0] 期望 GUI+X，实际 ALT+X
+     期望序列：GUI+X
+     实际序列：ALT+X
+    → 失败用例：H_GUI_LETTER（主机-GUI）
+[PASS] H_CAPS_CTRL  两档 Caps=Ctrl
+[PASS] H_CAPS_NORMAL  Normal 下 Caps=Ctrl
+[PASS] H_RALT_ENTRY  右 Alt 进层 15
+[PASS] H_FUNC_SWALLOW  层 15 非功能键吞
+[FAIL] H_FN_LAYER  Fn 临时切层
+  ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+    ✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+    · 帧0: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧1: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧2: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧3: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧4: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧5: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧6: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧7: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    → 失败用例：H_SHIFT_UNLISTED（主机-Shift）
+[PASS] H_CTRL_FB  Ctrl+f/b 翻页
+[PASS] H_CTRL_DIGIT  Ctrl+数字不记 count
+[PASS] H_CTRL_LETTER  Ctrl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+    ✗ 动作[0] 期望 GUI+X，实际 ALT+X
+     期望序列：GUI+X
+     实际序列：ALT+X
+    → 失败用例：H_GUI_LETTER（主机-GUI）
+[PASS] H_CAPS_CTRL  两档 Caps=Ctrl
+[PASS] H_CAPS_NORMAL  Normal 下 Caps=Ctrl
+[PASS] H_RALT_ENTRY  右 Alt 进层 15
+[PASS] H_FUNC_SWALLOW  层 15 非功能键吞
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_LAYER（主机-原厂Fn）
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_ESC（主机-Esc）
+    ✗ 动作[0] 期望 DOWN，实际 J
+    ✗ 动作[1] 期望 DOWN，实际 <无>
+    ✗ 动作[2] 期望 DOWN，实际 <无>
+     期望序列：DOWN,DOWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+[FAIL] H_OP_D_DOLLAR  d$
+�� 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_LAYER（主机-原厂Fn）
+[FAIL] H_FN_ESC  Fn+Esc 零帧
+  ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+    ✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+    · 帧0: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧1: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧2: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧3: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧4: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧5: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧6: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧7: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    → 失败用例：H_SHIFT_UNLISTED（主机-Shift）
+[PASS] H_CTRL_FB  Ctrl+f/b 翻页
+[PASS] H_CTRL_DIGIT  Ctrl+数字不记 count
+[PASS] H_CTRL_LETTER  Ctrl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+    ✗ 动作[0] 期望 GUI+X，实际 ALT+X
+     期望序列：GUI+X
+     实际序列：ALT+X
+    → 失败用例：H_GUI_LETTER（主机-GUI）
+[PASS] H_CAPS_CTRL  两档 Caps=Ctrl
+[PASS] H_CAPS_NORMAL  Normal 下 Caps=Ctrl
+[PASS] H_RALT_ENTRY  右 Alt 进层 15
+[PASS] H_FUNC_SWALLOW  层 15 非功能键吞
+[FAIL] H_FN_LAYER  Fn 临时切层
+  ✗ 动作[0] 期望 END，实际 SFT+END
+     期望序列：END
+     实际序列：SFT+END
+    ✗ 动作[0] 期望 END，实际 SFT+END
+    ✗ 动作[1] 期望 HOME，实际 SFT+HOME
+     期望序列：END,HOME
+     实际序列：SFT+END, SFT+HOME
+    → 失败用例：H_SHIFT_4_6（主机-Shift）
+[PASS] H_INDENT  >> / << 固定 1 次
+[PASS] H_SHIFT_V  Shift+v 进 VLINE
+[PASS] H_SHIFT_G  Shift+g 文档末
+    ✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+    · 帧0: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧1: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧2: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧3: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧4: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧5: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧6: kind=0 mods=0x02 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    · 帧7: kind=0 mods=0x00 nkeys=0 k0=0x0000 mouse(b=0 x=0 y=0 v=0)
+    → 失败用例：H_SHIFT_UNLISTED（主机-Shift）
+[PASS] H_CTRL_FB  Ctrl+f/b 翻页
+[PASS] H_CTRL_DIGIT  Ctrl+数字不记 count
+[PASS] H_CTRL_LETTER  Ctrl+h 透传
+[PASS] H_CTRL_D  Ctrl+d 不触发删除
+[PASS] H_ALT_LETTER  Alt 透传
+    ✗ 动作[0] 期望 GUI+X，实际 ALT+X
+     期望序列：GUI+X
+     实际序列：ALT+X
+    → 失败用例：H_GUI_LETTER（主机-GUI）
+[PASS] H_CAPS_CTRL  两档 Caps=Ctrl
+[PASS] H_CAPS_NORMAL  Normal 下 Caps=Ctrl
+[PASS] H_RALT_ENTRY  右 Alt 进层 15
+[PASS] H_FUNC_SWALLOW  层 15 非功能键吞
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_LAYER（主机-原厂Fn）
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_ESC（主机-Esc）
+    ✗ 动作[0] 期望 DOWN，实际 J
+    ✗ 动作[1] 期望 DOWN，实际 <无>
+    ✗ 动作[2] 期望 DOWN，实际 <无>
+     期望序列：DOWN,DOWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+[FAIL] H_OP_DG  dG
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+[FAIL] H_OP_DGG  dgg
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+[FAIL] H_OP_DG  dG
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+[FAIL] H_OP_YY  yy 七动作
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+[FAIL] H_OP_DG  dG
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+[FAIL] H_OP_DGG  dgg
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+[FAIL] H_OP_DG  dG
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 7 个动作，实际 6 个
+    → 失败用例：H_OP_YY（主机-操作符）
+[FAIL] H_OP_2YY  2yy 九动作
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+[FAIL] H_OP_DG  dG
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+[FAIL] H_OP_DGG  dgg
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+[FAIL] H_OP_DG  dG
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+[FAIL] H_OP_YY  yy 七动作
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+[FAIL] H_OP_DG  dG
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+[FAIL] H_OP_DGG  dgg
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+[FAIL] H_OP_DG  dG
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 7 个动作，实际 6 个
+    → 失败用例：H_OP_YY（主机-操作符）
+    ✗ 动作[7] 期望 UP，实际 <无>
+    ✗ 动作[8] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SD,SE,SR,CC,ESC,UP,UP
+     实际序列：HOME, HOME, SFT+DOWN, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 9 个动作，实际 7 个
+    → 失败用例：H_OP_2YY（主机-操作符）
+[PASS] H_OP_CW  cw 不补空行
+[PASS] H_VIS_ENTER  v 预选 1 字符
+[PASS] H_VIS_HL  Visual h/j 扩选
+[FAIL] H_VIS_WE  Visual w/e/b
+FT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+[FAIL] H_OP_DGG  dgg
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+[FAIL] H_OP_DG  dG
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+[FAIL] H_OP_YY  yy 七动作
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+[FAIL] H_OP_DG  dG
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+[FAIL] H_OP_DGG  dgg
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+[FAIL] H_OP_DG  dG
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 7 个动作，实际 6 个
+    → 失败用例：H_OP_YY（主机-操作符）
+    ✗ 动作[7] 期望 UP，实际 <无>
+    ✗ 动作[8] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SD,SE,SR,CC,ESC,UP,UP
+     实际序列：HOME, HOME, SFT+DOWN, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 9 个动作，实际 7 个
+    → 失败用例：H_OP_2YY（主机-操作符）
+[PASS] H_OP_CW  cw 不补空行
+[PASS] H_VIS_ENTER  v 预选 1 字符
+[PASS] H_VIS_HL  Visual h/j 扩选
+    ✗ 期望串解析失败："SR,CTL+SR"（测试代码自身错误）
+    ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+    → 失败用例：H_VIS_WE（主机-Visual）
+[PASS] H_VIS_DELETE  Visual d
+[FAIL] H_VIS_YANK  Visual y
+ H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+[FAIL] H_OP_YY  yy 七动作
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+[FAIL] H_OP_DG  dG
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+[FAIL] H_OP_DGG  dgg
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+[FAIL] H_OP_DG  dG
+OWN,DOWN
+     实际序列：J
+    → 失败用例：H_FN_KEEP_COUNT（主机-原厂Fn）
+[PASS] H_BASE_WIN  Win 档开机
+[PASS] H_OP_DD  dd 五动作
+[PASS] H_OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 7 个动作，实际 6 个
+    → 失败用例：H_OP_YY（主机-操作符）
+    ✗ 动作[7] 期望 UP，实际 <无>
+    ✗ 动作[8] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SD,SE,SR,CC,ESC,UP,UP
+     实际序列：HOME, HOME, SFT+DOWN, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 9 个动作，实际 7 个
+    → 失败用例：H_OP_2YY（主机-操作符）
+[PASS] H_OP_CW  cw 不补空行
+[PASS] H_VIS_ENTER  v 预选 1 字符
+[PASS] H_VIS_HL  Visual h/j 扩选
+    ✗ 期望串解析失败："SR,CTL+SR"（测试代码自身错误）
+    ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+    → 失败用例：H_VIS_WE（主机-Visual）
+[PASS] H_VIS_DELETE  Visual d
+    ✗ 动作[1] 期望 CTL+C，实际 <无>
+    ✗ 动作[2] 期望 ESC，实际 <无>
+     期望序列：SR,CC,ESC
+     实际序列：SFT+RGHT
+    ✗ 期望当前层 8，实际最高层 12（位图 0x00001001）
+    → 失败用例：H_VIS_YANK（主机-Visual）
+[PASS] H_VIS_CHANGE  Visual c
+[PASS] H_VIS_PASTE  Visual p
+[PASS] H_VIS_SHIFT_D  Visual Shift+D 只选区
+[PASS] H_VIS_ESC  Visual Esc
+[PASS] H_VIS_ZERO  Visual 非法键
+[PASS] H_VIS_TO_VLINE  Visual→VLINE
+[PASS] H_VLINE_HL  VLINE h/l 不发键
+[PASS] H_VLINE_WE  VLINE w/e/b
+[PASS] H_VLINE_DELETE  VLINE d
+[FAIL] H_VLINE_YANK  VLINE y
+OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 7 个动作，实际 6 个
+    → 失败用例：H_OP_YY（主机-操作符）
+    ✗ 动作[7] 期望 UP，实际 <无>
+    ✗ 动作[8] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SD,SE,SR,CC,ESC,UP,UP
+     实际序列：HOME, HOME, SFT+DOWN, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 9 个动作，实际 7 个
+    → 失败用例：H_OP_2YY（主机-操作符）
+[PASS] H_OP_CW  cw 不补空行
+[PASS] H_VIS_ENTER  v 预选 1 字符
+[PASS] H_VIS_HL  Visual h/j 扩选
+    ✗ 期望串解析失败："SR,CTL+SR"（测试代码自身错误）
+    ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+    → 失败用例：H_VIS_WE（主机-Visual）
+[PASS] H_VIS_DELETE  Visual d
+    ✗ 动作[1] 期望 CTL+C，实际 <无>
+    ✗ 动作[2] 期望 ESC，实际 <无>
+     期望序列：SR,CC,ESC
+     实际序列：SFT+RGHT
+    ✗ 期望当前层 8，实际最高层 12（位图 0x00001001）
+    → 失败用例：H_VIS_YANK（主机-Visual）
+[PASS] H_VIS_CHANGE  Visual c
+[PASS] H_VIS_PASTE  Visual p
+[PASS] H_VIS_SHIFT_D  Visual Shift+D 只选区
+[PASS] H_VIS_ESC  Visual Esc
+[PASS] H_VIS_ZERO  Visual 非法键
+[PASS] H_VIS_TO_VLINE  Visual→VLINE
+[PASS] H_VLINE_HL  VLINE h/l 不发键
+[PASS] H_VLINE_WE  VLINE w/e/b
+[PASS] H_VLINE_DELETE  VLINE d
+    ✗ 动作[3] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[4] 期望 CTL+C，实际 <无>
+    ✗ 动作[5] 期望 ESC，实际 <无>
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END
+    ✗ 期望当前层 8，实际最高层 13（位图 0x00002001）
+    → 失败用例：H_VLINE_YANK（主机-VLINE）
+[FAIL] H_VLINE_CHANGE  VLINE c
+OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 7 个动作，实际 6 个
+    → 失败用例：H_OP_YY（主机-操作符）
+    ✗ 动作[7] 期望 UP，实际 <无>
+    ✗ 动作[8] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SD,SE,SR,CC,ESC,UP,UP
+     实际序列：HOME, HOME, SFT+DOWN, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 9 个动作，实际 7 个
+    → 失败用例：H_OP_2YY（主机-操作符）
+[PASS] H_OP_CW  cw 不补空行
+[PASS] H_VIS_ENTER  v 预选 1 字符
+[PASS] H_VIS_HL  Visual h/j 扩选
+    ✗ 期望串解析失败："SR,CTL+SR"（测试代码自身错误）
+    ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+    → 失败用例：H_VIS_WE（主机-Visual）
+[PASS] H_VIS_DELETE  Visual d
+    ✗ 动作[1] 期望 CTL+C，实际 <无>
+    ✗ 动作[2] 期望 ESC，实际 <无>
+     期望序列：SR,CC,ESC
+     实际序列：SFT+RGHT
+    ✗ 期望当前层 8，实际最高层 12（位图 0x00001001）
+    → 失败用例：H_VIS_YANK（主机-Visual）
+[PASS] H_VIS_CHANGE  Visual c
+[PASS] H_VIS_PASTE  Visual p
+[PASS] H_VIS_SHIFT_D  Visual Shift+D 只选区
+[PASS] H_VIS_ESC  Visual Esc
+[PASS] H_VIS_ZERO  Visual 非法键
+[PASS] H_VIS_TO_VLINE  Visual→VLINE
+[PASS] H_VLINE_HL  VLINE h/l 不发键
+[PASS] H_VLINE_WE  VLINE w/e/b
+[PASS] H_VLINE_DELETE  VLINE d
+[FAIL] H_VLINE_YANK  VLINE y
+OP_3DD  3dd 七动作
+[PASS] H_OP_DJ  dj 六动作
+    ✗ 动作[2] 期望 UP，实际 SFT+UP
+     期望序列：HOME,HOME,UP,HOME,SD,SD,CX
+     实际序列：HOME, HOME, SFT+UP, HOME, SFT+DOWN, SFT+DOWN, CTL+X
+    → 失败用例：H_OP_DK（主机-操作符）
+[PASS] H_OP_DW  dw 以 Ctrl+X 结尾
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 7 个动作，实际 6 个
+    → 失败用例：H_OP_YY（主机-操作符）
+    ✗ 动作[7] 期望 UP，实际 <无>
+    ✗ 动作[8] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SD,SE,SR,CC,ESC,UP,UP
+     实际序列：HOME, HOME, SFT+DOWN, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 9 个动作，实际 7 个
+    → 失败用例：H_OP_2YY（主机-操作符）
+[PASS] H_OP_CW  cw 不补空行
+[PASS] H_VIS_ENTER  v 预选 1 字符
+[PASS] H_VIS_HL  Visual h/j 扩选
+    ✗ 期望串解析失败："SR,CTL+SR"（测试代码自身错误）
+    ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+    → 失败用例：H_VIS_WE（主机-Visual）
+[PASS] H_VIS_DELETE  Visual d
+    ✗ 动作[1] 期望 CTL+C，实际 <无>
+    ✗ 动作[2] 期望 ESC，实际 <无>
+     期望序列：SR,CC,ESC
+     实际序列：SFT+RGHT
+    ✗ 期望当前层 8，实际最高层 12（位图 0x00001001）
+    → 失败用例：H_VIS_YANK（主机-Visual）
+[PASS] H_VIS_CHANGE  Visual c
+[PASS] H_VIS_PASTE  Visual p
+[PASS] H_VIS_SHIFT_D  Visual Shift+D 只选区
+[PASS] H_VIS_ESC  Visual Esc
+[PASS] H_VIS_ZERO  Visual 非法键
+[PASS] H_VIS_TO_VLINE  Visual→VLINE
+[PASS] H_VLINE_HL  VLINE h/l 不发键
+[PASS] H_VLINE_WE  VLINE w/e/b
+[PASS] H_VLINE_DELETE  VLINE d
+    ✗ 动作[3] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[4] 期望 CTL+C，实际 <无>
+    ✗ 动作[5] 期望 ESC，实际 <无>
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END
+    ✗ 期望当前层 8，实际最高层 13（位图 0x00002001）
+    → 失败用例：H_VLINE_YANK（主机-VLINE）
+    ✗ 动作[5] 期望 SFT+ENT，实际 <无>
+    ✗ 动作[6] 期望 LEFT，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CX,SEN,LEFT
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+X
+    → 失败用例：H_VLINE_CHANGE（主机-VLINE）
+[PASS] H_VLINE_TO_VIS  VLINE→Visual
+[PASS] H_G_G  gg
+[PASS] H_G_OTHER  g 后非 g
+[PASS] H_G_ESC  g 前缀 Esc
+[PASS] H_G_VIS  Visual gg
+[PASS] H_COUNT_OVERRIDE  count 覆盖
+[PASS] H_COUNT_DROP_V  count 丢弃（v）
+[FAIL] H_COUNT_RANGE_S  3s 范围
+��
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 7 个动作，实际 6 个
+    → 失败用例：H_OP_YY（主机-操作符）
+    ✗ 动作[7] 期望 UP，实际 <无>
+    ✗ 动作[8] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SD,SE,SR,CC,ESC,UP,UP
+     实际序列：HOME, HOME, SFT+DOWN, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 9 个动作，实际 7 个
+    → 失败用例：H_OP_2YY（主机-操作符）
+[PASS] H_OP_CW  cw 不补空行
+[PASS] H_VIS_ENTER  v 预选 1 字符
+[PASS] H_VIS_HL  Visual h/j 扩选
+    ✗ 期望串解析失败："SR,CTL+SR"（测试代码自身错误）
+    ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+    → 失败用例：H_VIS_WE（主机-Visual）
+[PASS] H_VIS_DELETE  Visual d
+    ✗ 动作[1] 期望 CTL+C，实际 <无>
+    ✗ 动作[2] 期望 ESC，实际 <无>
+     期望序列：SR,CC,ESC
+     实际序列：SFT+RGHT
+    ✗ 期望当前层 8，实际最高层 12（位图 0x00001001）
+    → 失败用例：H_VIS_YANK（主机-Visual）
+[PASS] H_VIS_CHANGE  Visual c
+[PASS] H_VIS_PASTE  Visual p
+[PASS] H_VIS_SHIFT_D  Visual Shift+D 只选区
+[PASS] H_VIS_ESC  Visual Esc
+[PASS] H_VIS_ZERO  Visual 非法键
+[PASS] H_VIS_TO_VLINE  Visual→VLINE
+[PASS] H_VLINE_HL  VLINE h/l 不发键
+[PASS] H_VLINE_WE  VLINE w/e/b
+[PASS] H_VLINE_DELETE  VLINE d
+    ✗ 动作[3] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[4] 期望 CTL+C，实际 <无>
+    ✗ 动作[5] 期望 ESC，实际 <无>
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END
+    ✗ 期望当前层 8，实际最高层 13（位图 0x00002001）
+    → 失败用例：H_VLINE_YANK（主机-VLINE）
+    ✗ 动作[5] 期望 SFT+ENT，实际 <无>
+    ✗ 动作[6] 期望 LEFT，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CX,SEN,LEFT
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+X
+    → 失败用例：H_VLINE_CHANGE（主机-VLINE）
+[PASS] H_VLINE_TO_VIS  VLINE→Visual
+[PASS] H_G_G  gg
+[PASS] H_G_OTHER  g 后非 g
+[PASS] H_G_ESC  g 前缀 Esc
+[PASS] H_G_VIS  Visual gg
+[PASS] H_COUNT_OVERRIDE  count 覆盖
+[PASS] H_COUNT_DROP_V  count 丢弃（v）
+    ✗ 动作[1] 期望 SFT+RGHT，实际 CTL+X
+    ✗ 动作[2] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[3] 期望 CTL+X，实际 <无>
+     期望序列：SR,SR,SR,CX
+     实际序列：SFT+RGHT, CTL+X
+    → 失败用例：H_COUNT_RANGE_S（主机-count）
+[PASS] H_COUNT_2DD_RESTORE  2dd 一次删除
+[PASS] H_MOUSE_ENTER  右Alt+M 进鼠标
+[PASS] H_MOUSE_HJKL  h/j/k/l 指针
+[PASS] H_MOUSE_ARROWS  物理方向键不退出
+[FAIL] H_MOUSE_SCROLL  Shift+J/K 滚轮
+��
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 7 个动作，实际 6 个
+    → 失败用例：H_OP_YY（主机-操作符）
+    ✗ 动作[7] 期望 UP，实际 <无>
+    ✗ 动作[8] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SD,SE,SR,CC,ESC,UP,UP
+     实际序列：HOME, HOME, SFT+DOWN, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 9 个动作，实际 7 个
+    → 失败用例：H_OP_2YY（主机-操作符）
+[PASS] H_OP_CW  cw 不补空行
+[PASS] H_VIS_ENTER  v 预选 1 字符
+[PASS] H_VIS_HL  Visual h/j 扩选
+    ✗ 期望串解析失败："SR,CTL+SR"（测试代码自身错误）
+    ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+    → 失败用例：H_VIS_WE（主机-Visual）
+[PASS] H_VIS_DELETE  Visual d
+    ✗ 动作[1] 期望 CTL+C，实际 <无>
+    ✗ 动作[2] 期望 ESC，实际 <无>
+     期望序列：SR,CC,ESC
+     实际序列：SFT+RGHT
+    ✗ 期望当前层 8，实际最高层 12（位图 0x00001001）
+    → 失败用例：H_VIS_YANK（主机-Visual）
+[PASS] H_VIS_CHANGE  Visual c
+[PASS] H_VIS_PASTE  Visual p
+[PASS] H_VIS_SHIFT_D  Visual Shift+D 只选区
+[PASS] H_VIS_ESC  Visual Esc
+[PASS] H_VIS_ZERO  Visual 非法键
+[PASS] H_VIS_TO_VLINE  Visual→VLINE
+[PASS] H_VLINE_HL  VLINE h/l 不发键
+[PASS] H_VLINE_WE  VLINE w/e/b
+[PASS] H_VLINE_DELETE  VLINE d
+    ✗ 动作[3] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[4] 期望 CTL+C，实际 <无>
+    ✗ 动作[5] 期望 ESC，实际 <无>
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END
+    ✗ 期望当前层 8，实际最高层 13（位图 0x00002001）
+    → 失败用例：H_VLINE_YANK（主机-VLINE）
+    ✗ 动作[5] 期望 SFT+ENT，实际 <无>
+    ✗ 动作[6] 期望 LEFT，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CX,SEN,LEFT
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+X
+    → 失败用例：H_VLINE_CHANGE（主机-VLINE）
+[PASS] H_VLINE_TO_VIS  VLINE→Visual
+[PASS] H_G_G  gg
+[PASS] H_G_OTHER  g 后非 g
+[PASS] H_G_ESC  g 前缀 Esc
+[PASS] H_G_VIS  Visual gg
+[PASS] H_COUNT_OVERRIDE  count 覆盖
+[PASS] H_COUNT_DROP_V  count 丢弃（v）
+[FAIL] H_COUNT_RANGE_S  3s 范围
+��
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 7 个动作，实际 6 个
+    → 失败用例：H_OP_YY（主机-操作符）
+    ✗ 动作[7] 期望 UP，实际 <无>
+    ✗ 动作[8] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SD,SE,SR,CC,ESC,UP,UP
+     实际序列：HOME, HOME, SFT+DOWN, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 9 个动作，实际 7 个
+    → 失败用例：H_OP_2YY（主机-操作符）
+[PASS] H_OP_CW  cw 不补空行
+[PASS] H_VIS_ENTER  v 预选 1 字符
+[PASS] H_VIS_HL  Visual h/j 扩选
+    ✗ 期望串解析失败："SR,CTL+SR"（测试代码自身错误）
+    ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+    → 失败用例：H_VIS_WE（主机-Visual）
+[PASS] H_VIS_DELETE  Visual d
+    ✗ 动作[1] 期望 CTL+C，实际 <无>
+    ✗ 动作[2] 期望 ESC，实际 <无>
+     期望序列：SR,CC,ESC
+     实际序列：SFT+RGHT
+    ✗ 期望当前层 8，实际最高层 12（位图 0x00001001）
+    → 失败用例：H_VIS_YANK（主机-Visual）
+[PASS] H_VIS_CHANGE  Visual c
+[PASS] H_VIS_PASTE  Visual p
+[PASS] H_VIS_SHIFT_D  Visual Shift+D 只选区
+[PASS] H_VIS_ESC  Visual Esc
+[PASS] H_VIS_ZERO  Visual 非法键
+[PASS] H_VIS_TO_VLINE  Visual→VLINE
+[PASS] H_VLINE_HL  VLINE h/l 不发键
+[PASS] H_VLINE_WE  VLINE w/e/b
+[PASS] H_VLINE_DELETE  VLINE d
+    ✗ 动作[3] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[4] 期望 CTL+C，实际 <无>
+    ✗ 动作[5] 期望 ESC，实际 <无>
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END
+    ✗ 期望当前层 8，实际最高层 13（位图 0x00002001）
+    → 失败用例：H_VLINE_YANK（主机-VLINE）
+    ✗ 动作[5] 期望 SFT+ENT，实际 <无>
+    ✗ 动作[6] 期望 LEFT，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CX,SEN,LEFT
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+X
+    → 失败用例：H_VLINE_CHANGE（主机-VLINE）
+[PASS] H_VLINE_TO_VIS  VLINE→Visual
+[PASS] H_G_G  gg
+[PASS] H_G_OTHER  g 后非 g
+[PASS] H_G_ESC  g 前缀 Esc
+[PASS] H_G_VIS  Visual gg
+[PASS] H_COUNT_OVERRIDE  count 覆盖
+[PASS] H_COUNT_DROP_V  count 丢弃（v）
+    ✗ 动作[1] 期望 SFT+RGHT，实际 CTL+X
+    ✗ 动作[2] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[3] 期望 CTL+X，实际 <无>
+     期望序列：SR,SR,SR,CX
+     实际序列：SFT+RGHT, CTL+X
+    → 失败用例：H_COUNT_RANGE_S（主机-count）
+[PASS] H_COUNT_2DD_RESTORE  2dd 一次删除
+[PASS] H_MOUSE_ENTER  右Alt+M 进鼠标
+[PASS] H_MOUSE_HJKL  h/j/k/l 指针
+[PASS] H_MOUSE_ARROWS  物理方向键不退出
+    ✗ 期望无键盘帧，但第 0 帧是键盘帧（mods=0x02 nkeys=0）
+    → 失败用例：H_MOUSE_SCROLL（主机-鼠标）
+[PASS] H_MOUSE_SPACE  Space 左键按住
+[PASS] H_MOUSE_ENTER_BTN  Enter 右键
+[PASS] H_MOUSE_SHIFT_NOT_EXIT  Shift 不退出
+[PASS] H_MOUSE_CTRL_EXIT2  Ctrl 退出并重识别
+[PASS] H_MOUSE_OTHER_EXIT  其它键退出重识别
+[PASS] H_MOUSE_ESC_EXIT  Esc 退出零帧
+[PASS] H_MOUSE_FKEY  鼠标内右Alt+1=F1
+[PASS] H_MOUSE_RALT_NOEXIT  右Alt 不退出鼠标
+[FAIL] H_TOGGLE_OFF  右Alt+V 开关
+�� CTL+C，实际 <无>
+    ✗ 动作[2] 期望 ESC，实际 <无>
+     期望序列：SR,CC,ESC
+     实际序列：SFT+RGHT
+    ✗ 期望当前层 8，实际最高层 12（位图 0x00001001）
+    → 失败用例：H_VIS_YANK（主机-Visual）
+[PASS] H_VIS_CHANGE  Visual c
+[PASS] H_VIS_PASTE  Visual p
+[PASS] H_VIS_SHIFT_D  Visual Shift+D 只选区
+[PASS] H_VIS_ESC  Visual Esc
+[PASS] H_VIS_ZERO  Visual 非法键
+[PASS] H_VIS_TO_VLINE  Visual→VLINE
+[PASS] H_VLINE_HL  VLINE h/l 不发键
+[PASS] H_VLINE_WE  VLINE w/e/b
+[PASS] H_VLINE_DELETE  VLINE d
+    ✗ 动作[3] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[4] 期望 CTL+C，实际 <无>
+    ✗ 动作[5] 期望 ESC，实际 <无>
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END
+    ✗ 期望当前层 8，实际最高层 13（位图 0x00002001）
+    → 失败用例：H_VLINE_YANK（主机-VLINE）
+    ✗ 动作[5] 期望 SFT+ENT，实际 <无>
+    ✗ 动作[6] 期望 LEFT，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CX,SEN,LEFT
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+X
+    → 失败用例：H_VLINE_CHANGE（主机-VLINE）
+[PASS] H_VLINE_TO_VIS  VLINE→Visual
+[PASS] H_G_G  gg
+[PASS] H_G_OTHER  g 后非 g
+[PASS] H_G_ESC  g 前缀 Esc
+[PASS] H_G_VIS  Visual gg
+[PASS] H_COUNT_OVERRIDE  count 覆盖
+[PASS] H_COUNT_DROP_V  count 丢弃（v）
+[FAIL] H_COUNT_RANGE_S  3s 范围
+��
+[PASS] H_OP_DL  dl 删当前字符
+[PASS] H_OP_D0  d0 删到行首
+    ✗ 动作[1] 期望 CTL+X，实际 <无>
+     期望序列：SE,CX
+     实际序列：SFT+END
+    → 失败用例：H_OP_D_DOLLAR（主机-操作符）
+    ✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DG（主机-操作符）
+    ✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+    → 失败用例：H_OP_DGG（主机-操作符）
+[PASS] H_OP_ESC  操作符 Esc 只 1 个
+[PASS] H_OP_DIGIT_CANCEL  d3w 取消并成新 count
+[PASS] H_OP_NONTARGET  非目标键重识别
+[PASS] H_OP_CC  cc 留空行进 Insert
+[PASS] H_OP_SHIFT_S  S 等同 cc
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 7 个动作，实际 6 个
+    → 失败用例：H_OP_YY（主机-操作符）
+    ✗ 动作[7] 期望 UP，实际 <无>
+    ✗ 动作[8] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SD,SE,SR,CC,ESC,UP,UP
+     实际序列：HOME, HOME, SFT+DOWN, SFT+END, SFT+RGHT, CTL+C, ESC
+    ✗ 期望 9 个动作，实际 7 个
+    → 失败用例：H_OP_2YY（主机-操作符）
+[PASS] H_OP_CW  cw 不补空行
+[PASS] H_VIS_ENTER  v 预选 1 字符
+[PASS] H_VIS_HL  Visual h/j 扩选
+    ✗ 期望串解析失败："SR,CTL+SR"（测试代码自身错误）
+    ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+    → 失败用例：H_VIS_WE（主机-Visual）
+[PASS] H_VIS_DELETE  Visual d
+    ✗ 动作[1] 期望 CTL+C，实际 <无>
+    ✗ 动作[2] 期望 ESC，实际 <无>
+     期望序列：SR,CC,ESC
+     实际序列：SFT+RGHT
+    ✗ 期望当前层 8，实际最高层 12（位图 0x00001001）
+    → 失败用例：H_VIS_YANK（主机-Visual）
+[PASS] H_VIS_CHANGE  Visual c
+[PASS] H_VIS_PASTE  Visual p
+[PASS] H_VIS_SHIFT_D  Visual Shift+D 只选区
+[PASS] H_VIS_ESC  Visual Esc
+[PASS] H_VIS_ZERO  Visual 非法键
+[PASS] H_VIS_TO_VLINE  Visual→VLINE
+[PASS] H_VLINE_HL  VLINE h/l 不发键
+[PASS] H_VLINE_WE  VLINE w/e/b
+[PASS] H_VLINE_DELETE  VLINE d
+    ✗ 动作[3] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[4] 期望 CTL+C，实际 <无>
+    ✗ 动作[5] 期望 ESC，实际 <无>
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END
+    ✗ 期望当前层 8，实际最高层 13（位图 0x00002001）
+    → 失败用例：H_VLINE_YANK（主机-VLINE）
+    ✗ 动作[5] 期望 SFT+ENT，实际 <无>
+    ✗ 动作[6] 期望 LEFT，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CX,SEN,LEFT
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+X
+    → 失败用例：H_VLINE_CHANGE（主机-VLINE）
+[PASS] H_VLINE_TO_VIS  VLINE→Visual
+[PASS] H_G_G  gg
+[PASS] H_G_OTHER  g 后非 g
+[PASS] H_G_ESC  g 前缀 Esc
+[PASS] H_G_VIS  Visual gg
+[PASS] H_COUNT_OVERRIDE  count 覆盖
+[PASS] H_COUNT_DROP_V  count 丢弃（v）
+    ✗ 动作[1] 期望 SFT+RGHT，实际 CTL+X
+    ✗ 动作[2] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[3] 期望 CTL+X，实际 <无>
+     期望序列：SR,SR,SR,CX
+     实际序列：SFT+RGHT, CTL+X
+    → 失败用例：H_COUNT_RANGE_S（主机-count）
+[PASS] H_COUNT_2DD_RESTORE  2dd 一次删除
+[PASS] H_MOUSE_ENTER  右Alt+M 进鼠标
+[PASS] H_MOUSE_HJKL  h/j/k/l 指针
+[PASS] H_MOUSE_ARROWS  物理方向键不退出
+    ✗ 期望无键盘帧，但第 0 帧是键盘帧（mods=0x02 nkeys=0）
+    → 失败用例：H_MOUSE_SCROLL（主机-鼠标）
+[PASS] H_MOUSE_SPACE  Space 左键按住
+[PASS] H_MOUSE_ENTER_BTN  Enter 右键
+[PASS] H_MOUSE_SHIFT_NOT_EXIT  Shift 不退出
+[PASS] H_MOUSE_CTRL_EXIT2  Ctrl 退出并重识别
+[PASS] H_MOUSE_OTHER_EXIT  其它键退出重识别
+[PASS] H_MOUSE_ESC_EXIT  Esc 退出零帧
+[PASS] H_MOUSE_FKEY  鼠标内右Alt+1=F1
+[PASS] H_MOUSE_RALT_NOEXIT  右Alt 不退出鼠标
+    ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+    ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 动作[0] 期望 A，实际 RGHT
+     期望序列：A
+     实际序列：RGHT
+    → 失败用例：H_TOGGLE_OFF（主机-FUNCTION）
+[PASS] H_FUNC_FKEYS  F 区入口
+[PASS] H_FUNC_NOKEY  层15 KC_NO 零帧
+[PASS] H_FUNC_VOLUME  音量/亮度
+[PASS] H_FUNC_BAT  电量 BAT_SHOW
+[PASS] H_FUNC_LINK  蓝牙/2.4G 码
+[PASS] H_FUNC_RALT_FN  右Alt+Fn 零帧
+[FAIL] H_FN_CUSTOM  原厂自定义码放行
+cw 不补空行
+[PASS] H_VIS_ENTER  v 预选 1 字符
+[PASS] H_VIS_HL  Visual h/j 扩选
+    ✗ 期望串解析失败："SR,CTL+SR"（测试代码自身错误）
+    ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+    → 失败用例：H_VIS_WE（主机-Visual）
+[PASS] H_VIS_DELETE  Visual d
+    ✗ 动作[1] 期望 CTL+C，实际 <无>
+    ✗ 动作[2] 期望 ESC，实际 <无>
+     期望序列：SR,CC,ESC
+     实际序列：SFT+RGHT
+    ✗ 期望当前层 8，实际最高层 12（位图 0x00001001）
+    → 失败用例：H_VIS_YANK（主机-Visual）
+[PASS] H_VIS_CHANGE  Visual c
+[PASS] H_VIS_PASTE  Visual p
+[PASS] H_VIS_SHIFT_D  Visual Shift+D 只选区
+[PASS] H_VIS_ESC  Visual Esc
+[PASS] H_VIS_ZERO  Visual 非法键
+[PASS] H_VIS_TO_VLINE  Visual→VLINE
+[PASS] H_VLINE_HL  VLINE h/l 不发键
+[PASS] H_VLINE_WE  VLINE w/e/b
+[PASS] H_VLINE_DELETE  VLINE d
+    ✗ 动作[3] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[4] 期望 CTL+C，实际 <无>
+    ✗ 动作[5] 期望 ESC，实际 <无>
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END
+    ✗ 期望当前层 8，实际最高层 13（位图 0x00002001）
+    → 失败用例：H_VLINE_YANK（主机-VLINE）
+    ✗ 动作[5] 期望 SFT+ENT，实际 <无>
+    ✗ 动作[6] 期望 LEFT，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CX,SEN,LEFT
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+X
+    → 失败用例：H_VLINE_CHANGE（主机-VLINE）
+[PASS] H_VLINE_TO_VIS  VLINE→Visual
+[PASS] H_G_G  gg
+[PASS] H_G_OTHER  g 后非 g
+[PASS] H_G_ESC  g 前缀 Esc
+[PASS] H_G_VIS  Visual gg
+[PASS] H_COUNT_OVERRIDE  count 覆盖
+[PASS] H_COUNT_DROP_V  count 丢弃（v）
+    ✗ 动作[1] 期望 SFT+RGHT，实际 CTL+X
+    ✗ 动作[2] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[3] 期望 CTL+X，实际 <无>
+     期望序列：SR,SR,SR,CX
+     实际序列：SFT+RGHT, CTL+X
+    → 失败用例：H_COUNT_RANGE_S（主机-count）
+[PASS] H_COUNT_2DD_RESTORE  2dd 一次删除
+[PASS] H_MOUSE_ENTER  右Alt+M 进鼠标
+[PASS] H_MOUSE_HJKL  h/j/k/l 指针
+[PASS] H_MOUSE_ARROWS  物理方向键不退出
+    ✗ 期望无键盘帧，但第 0 帧是键盘帧（mods=0x02 nkeys=0）
+    → 失败用例：H_MOUSE_SCROLL（主机-鼠标）
+[PASS] H_MOUSE_SPACE  Space 左键按住
+[PASS] H_MOUSE_ENTER_BTN  Enter 右键
+[PASS] H_MOUSE_SHIFT_NOT_EXIT  Shift 不退出
+[PASS] H_MOUSE_CTRL_EXIT2  Ctrl 退出并重识别
+[PASS] H_MOUSE_OTHER_EXIT  其它键退出重识别
+[PASS] H_MOUSE_ESC_EXIT  Esc 退出零帧
+[PASS] H_MOUSE_FKEY  鼠标内右Alt+1=F1
+[PASS] H_MOUSE_RALT_NOEXIT  右Alt 不退出鼠标
+    ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+    ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 动作[0] 期望 A，实际 RGHT
+     期望序列：A
+     实际序列：RGHT
+    → 失败用例：H_TOGGLE_OFF（主机-FUNCTION）
+[PASS] H_FUNC_FKEYS  F 区入口
+[PASS] H_FUNC_NOKEY  层15 KC_NO 零帧
+[PASS] H_FUNC_VOLUME  音量/亮度
+[PASS] H_FUNC_BAT  电量 BAT_SHOW
+[PASS] H_FUNC_LINK  蓝牙/2.4G 码
+[PASS] H_FUNC_RALT_FN  右Alt+Fn 零帧
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_CUSTOM（主机-原厂Fn）
+[FAIL] H_FN_SIDE_LAYER  Fn+M 侧灯层
+cw 不补空行
+[PASS] H_VIS_ENTER  v 预选 1 字符
+[PASS] H_VIS_HL  Visual h/j 扩选
+    ✗ 期望串解析失败："SR,CTL+SR"（测试代码自身错误）
+    ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+    → 失败用例：H_VIS_WE（主机-Visual）
+[PASS] H_VIS_DELETE  Visual d
+    ✗ 动作[1] 期望 CTL+C，实际 <无>
+    ✗ 动作[2] 期望 ESC，实际 <无>
+     期望序列：SR,CC,ESC
+     实际序列：SFT+RGHT
+    ✗ 期望当前层 8，实际最高层 12（位图 0x00001001）
+    → 失败用例：H_VIS_YANK（主机-Visual）
+[PASS] H_VIS_CHANGE  Visual c
+[PASS] H_VIS_PASTE  Visual p
+[PASS] H_VIS_SHIFT_D  Visual Shift+D 只选区
+[PASS] H_VIS_ESC  Visual Esc
+[PASS] H_VIS_ZERO  Visual 非法键
+[PASS] H_VIS_TO_VLINE  Visual→VLINE
+[PASS] H_VLINE_HL  VLINE h/l 不发键
+[PASS] H_VLINE_WE  VLINE w/e/b
+[PASS] H_VLINE_DELETE  VLINE d
+    ✗ 动作[3] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[4] 期望 CTL+C，实际 <无>
+    ✗ 动作[5] 期望 ESC，实际 <无>
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END
+    ✗ 期望当前层 8，实际最高层 13（位图 0x00002001）
+    → 失败用例：H_VLINE_YANK（主机-VLINE）
+    ✗ 动作[5] 期望 SFT+ENT，实际 <无>
+    ✗ 动作[6] 期望 LEFT，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CX,SEN,LEFT
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+X
+    → 失败用例：H_VLINE_CHANGE（主机-VLINE）
+[PASS] H_VLINE_TO_VIS  VLINE→Visual
+[PASS] H_G_G  gg
+[PASS] H_G_OTHER  g 后非 g
+[PASS] H_G_ESC  g 前缀 Esc
+[PASS] H_G_VIS  Visual gg
+[PASS] H_COUNT_OVERRIDE  count 覆盖
+[PASS] H_COUNT_DROP_V  count 丢弃（v）
+    ✗ 动作[1] 期望 SFT+RGHT，实际 CTL+X
+    ✗ 动作[2] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[3] 期望 CTL+X，实际 <无>
+     期望序列：SR,SR,SR,CX
+     实际序列：SFT+RGHT, CTL+X
+    → 失败用例：H_COUNT_RANGE_S（主机-count）
+[PASS] H_COUNT_2DD_RESTORE  2dd 一次删除
+[PASS] H_MOUSE_ENTER  右Alt+M 进鼠标
+[PASS] H_MOUSE_HJKL  h/j/k/l 指针
+[PASS] H_MOUSE_ARROWS  物理方向键不退出
+    ✗ 期望无键盘帧，但第 0 帧是键盘帧（mods=0x02 nkeys=0）
+    → 失败用例：H_MOUSE_SCROLL（主机-鼠标）
+[PASS] H_MOUSE_SPACE  Space 左键按住
+[PASS] H_MOUSE_ENTER_BTN  Enter 右键
+[PASS] H_MOUSE_SHIFT_NOT_EXIT  Shift 不退出
+[PASS] H_MOUSE_CTRL_EXIT2  Ctrl 退出并重识别
+[PASS] H_MOUSE_OTHER_EXIT  其它键退出重识别
+[PASS] H_MOUSE_ESC_EXIT  Esc 退出零帧
+[PASS] H_MOUSE_FKEY  鼠标内右Alt+1=F1
+[PASS] H_MOUSE_RALT_NOEXIT  右Alt 不退出鼠标
+    ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+    ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 动作[0] 期望 A，实际 RGHT
+     期望序列：A
+     实际序列：RGHT
+    → 失败用例：H_TOGGLE_OFF（主机-FUNCTION）
+[PASS] H_FUNC_FKEYS  F 区入口
+[PASS] H_FUNC_NOKEY  层15 KC_NO 零帧
+[PASS] H_FUNC_VOLUME  音量/亮度
+[PASS] H_FUNC_BAT  电量 BAT_SHOW
+[PASS] H_FUNC_LINK  蓝牙/2.4G 码
+[PASS] H_FUNC_RALT_FN  右Alt+Fn 零帧
+[FAIL] H_FN_CUSTOM  原厂自定义码放行
+cw 不补空行
+[PASS] H_VIS_ENTER  v 预选 1 字符
+[PASS] H_VIS_HL  Visual h/j 扩选
+    ✗ 期望串解析失败："SR,CTL+SR"（测试代码自身错误）
+    ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+    → 失败用例：H_VIS_WE（主机-Visual）
+[PASS] H_VIS_DELETE  Visual d
+    ✗ 动作[1] 期望 CTL+C，实际 <无>
+    ✗ 动作[2] 期望 ESC，实际 <无>
+     期望序列：SR,CC,ESC
+     实际序列：SFT+RGHT
+    ✗ 期望当前层 8，实际最高层 12（位图 0x00001001）
+    → 失败用例：H_VIS_YANK（主机-Visual）
+[PASS] H_VIS_CHANGE  Visual c
+[PASS] H_VIS_PASTE  Visual p
+[PASS] H_VIS_SHIFT_D  Visual Shift+D 只选区
+[PASS] H_VIS_ESC  Visual Esc
+[PASS] H_VIS_ZERO  Visual 非法键
+[PASS] H_VIS_TO_VLINE  Visual→VLINE
+[PASS] H_VLINE_HL  VLINE h/l 不发键
+[PASS] H_VLINE_WE  VLINE w/e/b
+[PASS] H_VLINE_DELETE  VLINE d
+    ✗ 动作[3] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[4] 期望 CTL+C，实际 <无>
+    ✗ 动作[5] 期望 ESC，实际 <无>
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END
+    ✗ 期望当前层 8，实际最高层 13（位图 0x00002001）
+    → 失败用例：H_VLINE_YANK（主机-VLINE）
+    ✗ 动作[5] 期望 SFT+ENT，实际 <无>
+    ✗ 动作[6] 期望 LEFT，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CX,SEN,LEFT
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+X
+    → 失败用例：H_VLINE_CHANGE（主机-VLINE）
+[PASS] H_VLINE_TO_VIS  VLINE→Visual
+[PASS] H_G_G  gg
+[PASS] H_G_OTHER  g 后非 g
+[PASS] H_G_ESC  g 前缀 Esc
+[PASS] H_G_VIS  Visual gg
+[PASS] H_COUNT_OVERRIDE  count 覆盖
+[PASS] H_COUNT_DROP_V  count 丢弃（v）
+    ✗ 动作[1] 期望 SFT+RGHT，实际 CTL+X
+    ✗ 动作[2] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[3] 期望 CTL+X，实际 <无>
+     期望序列：SR,SR,SR,CX
+     实际序列：SFT+RGHT, CTL+X
+    → 失败用例：H_COUNT_RANGE_S（主机-count）
+[PASS] H_COUNT_2DD_RESTORE  2dd 一次删除
+[PASS] H_MOUSE_ENTER  右Alt+M 进鼠标
+[PASS] H_MOUSE_HJKL  h/j/k/l 指针
+[PASS] H_MOUSE_ARROWS  物理方向键不退出
+    ✗ 期望无键盘帧，但第 0 帧是键盘帧（mods=0x02 nkeys=0）
+    → 失败用例：H_MOUSE_SCROLL（主机-鼠标）
+[PASS] H_MOUSE_SPACE  Space 左键按住
+[PASS] H_MOUSE_ENTER_BTN  Enter 右键
+[PASS] H_MOUSE_SHIFT_NOT_EXIT  Shift 不退出
+[PASS] H_MOUSE_CTRL_EXIT2  Ctrl 退出并重识别
+[PASS] H_MOUSE_OTHER_EXIT  其它键退出重识别
+[PASS] H_MOUSE_ESC_EXIT  Esc 退出零帧
+[PASS] H_MOUSE_FKEY  鼠标内右Alt+1=F1
+[PASS] H_MOUSE_RALT_NOEXIT  右Alt 不退出鼠标
+    ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+    ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 动作[0] 期望 A，实际 RGHT
+     期望序列：A
+     实际序列：RGHT
+    → 失败用例：H_TOGGLE_OFF（主机-FUNCTION）
+[PASS] H_FUNC_FKEYS  F 区入口
+[PASS] H_FUNC_NOKEY  层15 KC_NO 零帧
+[PASS] H_FUNC_VOLUME  音量/亮度
+[PASS] H_FUNC_BAT  电量 BAT_SHOW
+[PASS] H_FUNC_LINK  蓝牙/2.4G 码
+[PASS] H_FUNC_RALT_FN  右Alt+Fn 零帧
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_CUSTOM（主机-原厂Fn）
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_SIDE_LAYER（主机-原厂Fn）
+[PASS] H_LED_INSERT  Insert 绿
+[PASS] H_LED_NORMAL  Normal 蓝
+[PASS] H_LED_COUNT  count 黄
+[PASS] H_LED_VISUAL  Visual 紫（count 不覆盖）
+[PASS] H_LED_VLINE  VLINE 洋红
+[PASS] H_LED_MOUSE  鼠标青
+[FAIL] H_LED_OFF  关闭红
+K（主机-VLINE）
+    ✗ 动作[5] 期望 SFT+ENT，实际 <无>
+    ✗ 动作[6] 期望 LEFT，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CX,SEN,LEFT
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+X
+    → 失败用例：H_VLINE_CHANGE（主机-VLINE）
+[PASS] H_VLINE_TO_VIS  VLINE→Visual
+[PASS] H_G_G  gg
+[PASS] H_G_OTHER  g 后非 g
+[PASS] H_G_ESC  g 前缀 Esc
+[PASS] H_G_VIS  Visual gg
+[PASS] H_COUNT_OVERRIDE  count 覆盖
+[PASS] H_COUNT_DROP_V  count 丢弃（v）
+    ✗ 动作[1] 期望 SFT+RGHT，实际 CTL+X
+    ✗ 动作[2] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[3] 期望 CTL+X，实际 <无>
+     期望序列：SR,SR,SR,CX
+     实际序列：SFT+RGHT, CTL+X
+    → 失败用例：H_COUNT_RANGE_S（主机-count）
+[PASS] H_COUNT_2DD_RESTORE  2dd 一次删除
+[PASS] H_MOUSE_ENTER  右Alt+M 进鼠标
+[PASS] H_MOUSE_HJKL  h/j/k/l 指针
+[PASS] H_MOUSE_ARROWS  物理方向键不退出
+    ✗ 期望无键盘帧，但第 0 帧是键盘帧（mods=0x02 nkeys=0）
+    → 失败用例：H_MOUSE_SCROLL（主机-鼠标）
+[PASS] H_MOUSE_SPACE  Space 左键按住
+[PASS] H_MOUSE_ENTER_BTN  Enter 右键
+[PASS] H_MOUSE_SHIFT_NOT_EXIT  Shift 不退出
+[PASS] H_MOUSE_CTRL_EXIT2  Ctrl 退出并重识别
+[PASS] H_MOUSE_OTHER_EXIT  其它键退出重识别
+[PASS] H_MOUSE_ESC_EXIT  Esc 退出零帧
+[PASS] H_MOUSE_FKEY  鼠标内右Alt+1=F1
+[PASS] H_MOUSE_RALT_NOEXIT  右Alt 不退出鼠标
+    ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+    ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 动作[0] 期望 A，实际 RGHT
+     期望序列：A
+     实际序列：RGHT
+    → 失败用例：H_TOGGLE_OFF（主机-FUNCTION）
+[PASS] H_FUNC_FKEYS  F 区入口
+[PASS] H_FUNC_NOKEY  层15 KC_NO 零帧
+[PASS] H_FUNC_VOLUME  音量/亮度
+[PASS] H_FUNC_BAT  电量 BAT_SHOW
+[PASS] H_FUNC_LINK  蓝牙/2.4G 码
+[PASS] H_FUNC_RALT_FN  右Alt+Fn 零帧
+[FAIL] H_FN_CUSTOM  原厂自定义码放行
+cw 不补空行
+[PASS] H_VIS_ENTER  v 预选 1 字符
+[PASS] H_VIS_HL  Visual h/j 扩选
+    ✗ 期望串解析失败："SR,CTL+SR"（测试代码自身错误）
+    ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+    → 失败用例：H_VIS_WE（主机-Visual）
+[PASS] H_VIS_DELETE  Visual d
+    ✗ 动作[1] 期望 CTL+C，实际 <无>
+    ✗ 动作[2] 期望 ESC，实际 <无>
+     期望序列：SR,CC,ESC
+     实际序列：SFT+RGHT
+    ✗ 期望当前层 8，实际最高层 12（位图 0x00001001）
+    → 失败用例：H_VIS_YANK（主机-Visual）
+[PASS] H_VIS_CHANGE  Visual c
+[PASS] H_VIS_PASTE  Visual p
+[PASS] H_VIS_SHIFT_D  Visual Shift+D 只选区
+[PASS] H_VIS_ESC  Visual Esc
+[PASS] H_VIS_ZERO  Visual 非法键
+[PASS] H_VIS_TO_VLINE  Visual→VLINE
+[PASS] H_VLINE_HL  VLINE h/l 不发键
+[PASS] H_VLINE_WE  VLINE w/e/b
+[PASS] H_VLINE_DELETE  VLINE d
+    ✗ 动作[3] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[4] 期望 CTL+C，实际 <无>
+    ✗ 动作[5] 期望 ESC，实际 <无>
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END
+    ✗ 期望当前层 8，实际最高层 13（位图 0x00002001）
+    → 失败用例：H_VLINE_YANK（主机-VLINE）
+    ✗ 动作[5] 期望 SFT+ENT，实际 <无>
+    ✗ 动作[6] 期望 LEFT，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CX,SEN,LEFT
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+X
+    → 失败用例：H_VLINE_CHANGE（主机-VLINE）
+[PASS] H_VLINE_TO_VIS  VLINE→Visual
+[PASS] H_G_G  gg
+[PASS] H_G_OTHER  g 后非 g
+[PASS] H_G_ESC  g 前缀 Esc
+[PASS] H_G_VIS  Visual gg
+[PASS] H_COUNT_OVERRIDE  count 覆盖
+[PASS] H_COUNT_DROP_V  count 丢弃（v）
+    ✗ 动作[1] 期望 SFT+RGHT，实际 CTL+X
+    ✗ 动作[2] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[3] 期望 CTL+X，实际 <无>
+     期望序列：SR,SR,SR,CX
+     实际序列：SFT+RGHT, CTL+X
+    → 失败用例：H_COUNT_RANGE_S（主机-count）
+[PASS] H_COUNT_2DD_RESTORE  2dd 一次删除
+[PASS] H_MOUSE_ENTER  右Alt+M 进鼠标
+[PASS] H_MOUSE_HJKL  h/j/k/l 指针
+[PASS] H_MOUSE_ARROWS  物理方向键不退出
+    ✗ 期望无键盘帧，但第 0 帧是键盘帧（mods=0x02 nkeys=0）
+    → 失败用例：H_MOUSE_SCROLL（主机-鼠标）
+[PASS] H_MOUSE_SPACE  Space 左键按住
+[PASS] H_MOUSE_ENTER_BTN  Enter 右键
+[PASS] H_MOUSE_SHIFT_NOT_EXIT  Shift 不退出
+[PASS] H_MOUSE_CTRL_EXIT2  Ctrl 退出并重识别
+[PASS] H_MOUSE_OTHER_EXIT  其它键退出重识别
+[PASS] H_MOUSE_ESC_EXIT  Esc 退出零帧
+[PASS] H_MOUSE_FKEY  鼠标内右Alt+1=F1
+[PASS] H_MOUSE_RALT_NOEXIT  右Alt 不退出鼠标
+    ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+    ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 动作[0] 期望 A，实际 RGHT
+     期望序列：A
+     实际序列：RGHT
+    → 失败用例：H_TOGGLE_OFF（主机-FUNCTION）
+[PASS] H_FUNC_FKEYS  F 区入口
+[PASS] H_FUNC_NOKEY  层15 KC_NO 零帧
+[PASS] H_FUNC_VOLUME  音量/亮度
+[PASS] H_FUNC_BAT  电量 BAT_SHOW
+[PASS] H_FUNC_LINK  蓝牙/2.4G 码
+[PASS] H_FUNC_RALT_FN  右Alt+Fn 零帧
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_CUSTOM（主机-原厂Fn）
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_SIDE_LAYER（主机-原厂Fn）
+[PASS] H_LED_INSERT  Insert 绿
+[PASS] H_LED_NORMAL  Normal 蓝
+[PASS] H_LED_COUNT  count 黄
+[PASS] H_LED_VISUAL  Visual 紫（count 不覆盖）
+[PASS] H_LED_VLINE  VLINE 洋红
+[PASS] H_LED_MOUSE  鼠标青
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ LED 0 颜色类期望 'r'，实际 (0,0,64)
+    → 失败用例：H_LED_OFF（主机-灯光）
+[PASS] H_LED_GRACE  宽限橙
+[PASS] H_LED_PATH_NO_ORANGE  i 后不亮橙
+[FAIL] H_LED_WRITE_SET  LED 落点 ⊆{0,80}
+失败："SR,CTL+SR"（测试代码自身错误）
+    ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+    → 失败用例：H_VIS_WE（主机-Visual）
+[PASS] H_VIS_DELETE  Visual d
+    ✗ 动作[1] 期望 CTL+C，实际 <无>
+    ✗ 动作[2] 期望 ESC，实际 <无>
+     期望序列：SR,CC,ESC
+     实际序列：SFT+RGHT
+    ✗ 期望当前层 8，实际最高层 12（位图 0x00001001）
+    → 失败用例：H_VIS_YANK（主机-Visual）
+[PASS] H_VIS_CHANGE  Visual c
+[PASS] H_VIS_PASTE  Visual p
+[PASS] H_VIS_SHIFT_D  Visual Shift+D 只选区
+[PASS] H_VIS_ESC  Visual Esc
+[PASS] H_VIS_ZERO  Visual 非法键
+[PASS] H_VIS_TO_VLINE  Visual→VLINE
+[PASS] H_VLINE_HL  VLINE h/l 不发键
+[PASS] H_VLINE_WE  VLINE w/e/b
+[PASS] H_VLINE_DELETE  VLINE d
+    ✗ 动作[3] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[4] 期望 CTL+C，实际 <无>
+    ✗ 动作[5] 期望 ESC，实际 <无>
+    ✗ 动作[6] 期望 UP，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CC,ESC,UP
+     实际序列：HOME, HOME, SFT+END
+    ✗ 期望当前层 8，实际最高层 13（位图 0x00002001）
+    → 失败用例：H_VLINE_YANK（主机-VLINE）
+    ✗ 动作[5] 期望 SFT+ENT，实际 <无>
+    ✗ 动作[6] 期望 LEFT，实际 <无>
+     期望序列：HOME,HOME,SE,SR,CX,SEN,LEFT
+     实际序列：HOME, HOME, SFT+END, SFT+RGHT, CTL+X
+    → 失败用例：H_VLINE_CHANGE（主机-VLINE）
+[PASS] H_VLINE_TO_VIS  VLINE→Visual
+[PASS] H_G_G  gg
+[PASS] H_G_OTHER  g 后非 g
+[PASS] H_G_ESC  g 前缀 Esc
+[PASS] H_G_VIS  Visual gg
+[PASS] H_COUNT_OVERRIDE  count 覆盖
+[PASS] H_COUNT_DROP_V  count 丢弃（v）
+    ✗ 动作[1] 期望 SFT+RGHT，实际 CTL+X
+    ✗ 动作[2] 期望 SFT+RGHT，实际 <无>
+    ✗ 动作[3] 期望 CTL+X，实际 <无>
+     期望序列：SR,SR,SR,CX
+     实际序列：SFT+RGHT, CTL+X
+    → 失败用例：H_COUNT_RANGE_S（主机-count）
+[PASS] H_COUNT_2DD_RESTORE  2dd 一次删除
+[PASS] H_MOUSE_ENTER  右Alt+M 进鼠标
+[PASS] H_MOUSE_HJKL  h/j/k/l 指针
+[PASS] H_MOUSE_ARROWS  物理方向键不退出
+    ✗ 期望无键盘帧，但第 0 帧是键盘帧（mods=0x02 nkeys=0）
+    → 失败用例：H_MOUSE_SCROLL（主机-鼠标）
+[PASS] H_MOUSE_SPACE  Space 左键按住
+[PASS] H_MOUSE_ENTER_BTN  Enter 右键
+[PASS] H_MOUSE_SHIFT_NOT_EXIT  Shift 不退出
+[PASS] H_MOUSE_CTRL_EXIT2  Ctrl 退出并重识别
+[PASS] H_MOUSE_OTHER_EXIT  其它键退出重识别
+[PASS] H_MOUSE_ESC_EXIT  Esc 退出零帧
+[PASS] H_MOUSE_FKEY  鼠标内右Alt+1=F1
+[PASS] H_MOUSE_RALT_NOEXIT  右Alt 不退出鼠标
+    ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+    ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 动作[0] 期望 A，实际 RGHT
+     期望序列：A
+     实际序列：RGHT
+    → 失败用例：H_TOGGLE_OFF（主机-FUNCTION）
+[PASS] H_FUNC_FKEYS  F 区入口
+[PASS] H_FUNC_NOKEY  层15 KC_NO 零帧
+[PASS] H_FUNC_VOLUME  音量/亮度
+[PASS] H_FUNC_BAT  电量 BAT_SHOW
+[PASS] H_FUNC_LINK  蓝牙/2.4G 码
+[PASS] H_FUNC_RALT_FN  右Alt+Fn 零帧
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_CUSTOM（主机-原厂Fn）
+    ✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+    → 失败用例：H_FN_SIDE_LAYER（主机-原厂Fn）
+[PASS] H_LED_INSERT  Insert 绿
+[PASS] H_LED_NORMAL  Normal 蓝
+[PASS] H_LED_COUNT  count 黄
+[PASS] H_LED_VISUAL  Visual 紫（count 不覆盖）
+[PASS] H_LED_VLINE  VLINE 洋红
+[PASS] H_LED_MOUSE  鼠标青
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ LED 0 颜色类期望 'r'，实际 (0,0,64)
+    → 失败用例：H_LED_OFF（主机-灯光）
+[PASS] H_LED_GRACE  宽限橙
+[PASS] H_LED_PATH_NO_ORANGE  i 后不亮橙
+    ✗ 用户渲染写了 LED 84（只允许 0 与 80，且 84 绝对禁止，侧灯不参与）
+    ✗ 主锚点 LED 0 必须写
+    → 失败用例：H_LED_WRITE_SET（主机-灯光）
+[PASS] H_LED_RETURN_TRUE  user 渲染返回 true
+[PASS] H_NO_PERIODIC  零周期钩子
+[PASS] H_ESC_ZERO_MS  0ms Esc
+[FAIL] H_TOGGLE_RAPID  连续开关 10 次
+ H_NO_PERIODIC  零周期钩子
+[PASS] H_ESC_ZERO_MS  0ms Esc
+    ✗ 期望当前层 0，实际最高层 8（位图 0x00000101）
+    ✗ 动作[0] 期望 A，实际 RGHT
+     期望序列：A
+     实际序列：RGHT
+    → 失败用例：H_TOGGLE_RAPID（主机-边界）
+[PASS] H_MOUSE_INOUT  连续进出鼠标 10 次
+
+===== 合计：PASS 127 / FAIL 25（共 152）=====

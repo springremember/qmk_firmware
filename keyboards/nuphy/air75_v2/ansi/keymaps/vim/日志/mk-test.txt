@@ -1,0 +1,5 @@
+drwxrwxrwx 1 1000 1001   686 Dec  4 14:46 .
+drwxrwxrwx 1 1000 1001 16094 Dec  1 18:30 keyboards
+mkdir-rc=0
+drwxrwxrwx 1 1000 1000 0 Dec  4 16:32 .parked
+write-rc=0

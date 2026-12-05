@@ -1,0 +1,24 @@
+H_SHIFT_Y	Shift+y 行级复制	✗ 动作[6] 期望 UP，实际 <无>
+H_SHIFT_4_6	Shift+4/6	✗ 动作[0] 期望 END，实际 SFT+END | ✗ 动作[0] 期望 END，实际 SFT+END
+H_SHIFT_UNLISTED	Shift+未列入字母零帧	✗ 期望零帧，实际 8 帧；首帧 kind=0 mods=0x02 keys=0
+H_FN_LAYER	Fn 临时切层	✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+H_FN_ESC	Fn+Esc 零帧	✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+H_FN_KEEP_COUNT	Fn 不清 count	✗ 动作[0] 期望 DOWN，实际 J | ✗ 动作[1] 期望 DOWN，实际 <无>
+H_OP_DK	dk 七动作（Up 后向下选）	✗ 动作[2] 期望 UP，实际 SFT+UP
+H_OP_D_DOLLAR	d$	✗ 动作[1] 期望 CTL+X，实际 <无>
+H_OP_DG	dG	✗ 期望串解析失败："CTL+SE,CX"（测试代码自身错误）
+H_OP_DGG	dgg	✗ 期望串解析失败："CTL+SH,CX"（测试代码自身错误）
+H_OP_YY	yy 七动作	✗ 动作[6] 期望 UP，实际 <无> | ✗ 期望 7 个动作，实际 6 个
+H_OP_2YY	2yy 九动作	✗ 动作[7] 期望 UP，实际 <无> | ✗ 动作[8] 期望 UP，实际 <无>
+H_VIS_WE	Visual w/e/b	✗ 期望串解析失败："SR,CTL+SR"（测试代码自身错误） | ✗ 期望串解析失败："SR,CTL+SR,CTL+SL"（测试代码自身错误）
+H_VIS_YANK	Visual y	✗ 动作[1] 期望 CTL+C，实际 <无> | ✗ 动作[2] 期望 ESC，实际 <无>
+H_VLINE_YANK	VLINE y	✗ 动作[3] 期望 SFT+RGHT，实际 <无> | ✗ 动作[4] 期望 CTL+C，实际 <无>
+H_VLINE_CHANGE	VLINE c	✗ 动作[5] 期望 SFT+ENT，实际 <无> | ✗ 动作[6] 期望 LEFT，实际 <无>
+H_COUNT_RANGE_S	3s 范围	✗ 动作[1] 期望 SFT+RGHT，实际 CTL+X | ✗ 动作[2] 期望 SFT+RGHT，实际 <无>
+H_MOUSE_SCROLL	Shift+J/K 滚轮	✗ 期望无键盘帧，但第 0 帧是键盘帧（mods=0x02 nkeys=0）
+H_TOGGLE_OFF	右Alt+V 开关	✗ 期望当前层 8，实际最高层 0（位图 0x00000001） | ✗ 期望当前层 8，实际最高层 0（位图 0x00000001）
+H_FN_CUSTOM	原厂自定义码放行	✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+H_FN_SIDE_LAYER	Fn+M 侧灯层	✗ 期望当前层 8，实际最高层 1（位图 0x00000003）
+H_LED_OFF	关闭红	✗ 期望当前层 0，实际最高层 8（位图 0x00000101） | ✗ LED 0 颜色类期望 'r'，实际 (0,0,64)
+H_LED_WRITE_SET	LED 落点 ⊆{0,80}	✗ 用户渲染写了 LED 84（只允许 0 与 80，且 84 绝对禁止，侧灯不参与） | ✗ 主锚点 LED 0 必须写
+H_TOGGLE_RAPID	连续开关 10 次	✗ 期望当前层 0，实际最高层 8（位图 0x00000101） | ✗ 动作[0] 期望 A，实际 RGHT

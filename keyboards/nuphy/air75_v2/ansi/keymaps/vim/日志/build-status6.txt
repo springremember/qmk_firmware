@@ -1,0 +1,7 @@
+Fri Dec  4 16:26:45 UTC 2026
+root        7999 20.3  0.5  51764 32852 ?        R    16:24   0:32 /usr/bin/python3 /usr/local/bin/qmk list-keyboards --no-resolve-defaults
+root        8039  0.0  0.0   7480  3268 ?        S    16:25   0:00 bash -lc cd /home/springremember/fnos/home/project/myqmk/qmk_firmware && rm -rf /tmp/qmk-build; make nuphy/air75_v2/ansi:via SKIP_VERSION=yes SKIP_GIT=yes BUILD_DIR=/tmp/qmk-build -j4 > keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/container-build3.log 2>&1; echo "rc=$?" >> keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/container-build3.log; tail -6 keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/container-build3.log
+root        8043  0.0  0.0   6376  2500 ?        S    16:25   0:00 make nuphy/air75_v2/ansi:via SKIP_VERSION=yes SKIP_GIT=yes BUILD_DIR=/tmp/qmk-build -j4
+root        8054 16.7  0.5  52320 32688 ?        R    16:25   0:08 /usr/bin/python3 /usr/local/bin/qmk list-keyboards --no-resolve-defaults
+0
+-rwxrwxrwx 1 1000 1000 0 Dec  4 16:25 /home/springremember/fnos/home/project/myqmk/qmk_firmware/keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/container-build3.log

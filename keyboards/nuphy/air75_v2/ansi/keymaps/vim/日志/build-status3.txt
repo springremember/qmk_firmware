@@ -1,0 +1,6 @@
+Fri Dec  4 16:25:31 UTC 2026
+root        7984  0.0  0.0   7480  3360 ?        S    16:24   0:00 bash -lc cd /home/springremember/fnos/home/project/myqmk/qmk_firmware && rm -rf .build/obj_nuphy_air75_v2_ansi_via .build/nuphy_air75_v2_ansi_via.* 2>/dev/null; make nuphy/air75_v2/ansi:via SKIP_VERSION=yes -j4 > keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/container-build2.log 2>&1; echo "rc=$?" >> keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/container-build2.log; tail -4 keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/container-build2.log
+root        7988  0.0  0.0   6376  2520 ?        S    16:24   0:00 make nuphy/air75_v2/ansi:via SKIP_VERSION=yes -j4
+8.1M	.build
+-rwxrwxrwx 1 1000 1000 0 Dec  4 16:24 keyboards/nuphy/air75_v2/ansi/keymaps/vim/日志/container-build2.log
+207
