@@ -1452,8 +1452,9 @@ void vim_reparse(uint8_t layer, uint8_t row, uint8_t col, keyrecord_t *record) {
 /* 开关                                                                */
 /* ------------------------------------------------------------------ */
 static void vim_toggle(void) {
-    /* 规格 §1.5 / §2.1.4：默认开启；右 Alt+V 关闭→BASE，再按开启→NORMAL。
-     * 与 README 冲突的 B 版 H_TOGGLE_OFF/H_LED_OFF（把开机当关闭态）不迁就。 */
+    /* 最终裁决（README §1.5 / §2.1.4）：
+     * 开机默认开启（Insert）；第 1 次右 Alt+V = 关闭→BASE（红灯）；
+     * 第 2 次 = 开启→NORMAL（蓝灯）；此后奇数次关、偶数次开。 */
     if (vim_enabled) {
         vim_enabled = false;
         clear_pending();
