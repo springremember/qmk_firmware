@@ -77,7 +77,8 @@ uint8_t vim_light_state(void);
 
 /* ---------------- 灯光渲染（vim_lights.c） ---------------- */
 bool vim_lights_render(void);
-void vim_lights_render_led(uint8_t idx); /* keymap.c 的 rgb_matrix_indicators_user 转调 */
+void vim_lights_render_led(uint8_t idx);
+void vim_lights_render_side(void); /* keymap.c 的 rgb_matrix_indicators_user 转调 */
 
 /* ---------------- 修饰影子 / 同 scan（vim_emit.c） ---------------- */
 void    vim_shadow_update(uint16_t keycode, bool pressed);

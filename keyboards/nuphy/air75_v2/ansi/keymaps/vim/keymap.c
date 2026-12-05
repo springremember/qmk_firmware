@@ -246,6 +246,12 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
     return true;
 }
 
+/* 侧灯/灯条：在原厂 side_led_show 之后（user housekeeping）写入状态色；
+ * 未连接时函数内部直接返回，保持原厂链路指示。 */
+void housekeeping_task_user(void) {
+    vim_lights_render_side();
+}
+
 /* 层切换钩子：外部 TO()/VIA 切层时兜底清未完成命令；
  * Fn 临时切换与右 Alt 的 FUNCTION(15) 叠加由 vim_core 自行排除（规格 §1.4.1 / §3.5）。 */
 layer_state_t layer_state_set_user(layer_state_t state) {

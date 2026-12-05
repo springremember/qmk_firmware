@@ -20,8 +20,21 @@ qmk-vim-alt / NuPhy Air75 V2 —— RGB 状态灯（规格 §2.1.5 + 承接报�
 #include "vim.h"
 
 #include "rgb_matrix.h"
+#include "ansi.h"
 
 /* 单通道亮度缩放：跟随用户亮度，下限 24（避免调暗后不可见） */
+/* 原厂链路状态与侧灯写入接口（ansi.c / side.c） */
+extern DEV_INFO_STRUCT dev_info;
+
+void set_left_rgb(uint8_t r, uint8_t g, uint8_t b);
+void set_right_rgb(uint8_t r, uint8_t g, uint8_t b);
+
+/* 链路已连接：USB 或无线已连；未连接时状态灯全部让位给原厂显示 */
+static bool vim_link_connected(void) {
+    if (dev_info.link_mode == LINK_USB) return true;
+    return dev_info.rf_state == RF_CONNECT;
+}
+
 static uint8_t scale_channel(uint8_t base) {
     if (base == 0) return 0;
     uint16_t v = (uint16_t)base * rgb_matrix_get_val() / 255;
@@ -83,6 +96,7 @@ static void vim_light_color(uint8_t *pr, uint8_t *pg, uint8_t *pb) {
 
 /* 单颗灯渲染：供 rgb_matrix_indicators_advanced_user 每帧调用（effect 渲染过程中） */
 void vim_lights_render_led(uint8_t idx) {
+    if (!vim_link_connected()) return; /* 未连接：保持原厂模式 */
     uint8_t r = 0, g = 0, b = 0;
     vim_light_color(&r, &g, &b);
     if (idx == 0) {
@@ -93,6 +107,7 @@ void vim_lights_render_led(uint8_t idx) {
 }
 
 bool vim_lights_render(void) {
+    if (!vim_link_connected()) return true; /* 未连接：保持原厂模式 */
     uint8_t r = 0, g = 0, b = 0;
     vim_light_color(&r, &g, &b);
 
@@ -100,4 +115,13 @@ bool vim_lights_render(void) {
     /* Space：辅锚点，基色减半后再跟随用户亮度 */
     rgb_matrix_set_color(80, scale_channel((uint8_t)(r / 2)), scale_channel((uint8_t)(g / 2)), scale_channel((uint8_t)(b / 2)));
     return true;
+}
+/* 侧灯渲染：已连接时用状态色覆盖侧灯（housekeeping_task_user 调用，在原厂 side_led_show 之后）；
+ * 未连接时不写，让原厂链路/配对指示照常显示。 */
+void vim_lights_render_side(void) {
+    if (!vim_link_connected()) return;
+    uint8_t r = 0, g = 0, b = 0;
+    vim_light_color(&r, &g, &b);
+    set_left_rgb(r, g, b);
+    set_right_rgb(r, g, b);
 }
