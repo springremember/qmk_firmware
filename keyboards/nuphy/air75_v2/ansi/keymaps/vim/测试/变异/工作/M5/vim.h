@@ -81,6 +81,7 @@ bool vim_lights_render(void); /* keymap.c 的 rgb_matrix_indicators_user 转调 
 /* ---------------- 修饰影子 / 同 scan（vim_emit.c） ---------------- */
 void    vim_shadow_update(uint16_t keycode, bool pressed);
 void    vim_shadow_pos_update(uint8_t row, uint8_t col, uint16_t keycode, bool pressed);
+void    vim_sync_native_mods(void); /* 原生放行前把真实修饰同步为有效修饰（D-2） */
 void    vim_shadow_caps(bool pressed);
 void    vim_shadow_reset(void);
 uint8_t vim_shadow_mods(void);

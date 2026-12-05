@@ -22,7 +22,7 @@ lxc_exec name=qmk-air75 command='cd <本目录> && ./run-all.sh --keymap vim'
 也可用 `make all`（等价入口，见根 `Makefile`）：
 
 ```bash
-make all                 # 夹具自检 + 静态 + 主机 + 编译门禁
+make all                 # §5.2 六件套：selftest / static / host / compile / device / coverage
 make static / host / selftest / compile
 ```
 
@@ -30,8 +30,12 @@ make static / host / selftest / compile
 
 | 路径 | 作用 |
 |---|---|
-| `run-all.sh` | 一键入口：自检 → 静态 → 主机 → 编译门禁，输出 PASS/FAIL 统计与退出码 |
-| `Makefile` | 等价入口（`make all` 等子目标） |
+| `run-all.sh` | 一键入口：自检 → 静态 → 主机 → raw → 矩阵 → 编译门禁（可选变异），输出 PASS/FAIL 与退出码 |
+| `Makefile` | README §5.2 入口：`make all` = `selftest / static / host / compile / device / coverage`；另有 `all-matrix`、`all-mutation`、`all-full` |
+| `门禁/真机清单.sh` | `make device`：从承接报告 §7 生成 V01-V20 的 UNVERIFIED 清单与状态文件 |
+| `门禁/覆盖率.sh` | `make coverage`：gcc `--coverage` 构建 + 跑全部主机用例 + gcov 报告 |
+| `验收/真机清单.md`、`验收/真机清单.status` | 真机清单与逐项状态（全部 UNVERIFIED） |
+| `覆盖率/覆盖报告.md` | 主机测试行覆盖率报告（实现 .c 逐文件 + 加权总计） |
 | `静态检查/static_check.py` | 解析 keymap 层表/配置/源码，逐项断言规格（`S-*` 规则） |
 | `主机测试/stub/` | 自建 QMK stub 头（纯 C；键码由 QMK 源自动生成，`gen/` 可重生成） |
 | `主机测试/harness/` | QMK 运行时 stub + 帧记录 + 帧级断言 + 矩阵注入（含同 scan 构造） |
@@ -47,7 +51,21 @@ make static / host / selftest / compile
 | `日志/` | 运行日志（持久） |
 | `主机测试/产物/` | 主机测试二进制（持久） |
 
-## 3. 判定口径
+## 3. Make 目标（README §5.2）
+
+```bash
+make all            # selftest / static / host / compile / device / coverage（§5.2 规定）
+make all-matrix     # all + 组合矩阵基线（X-16）
+make all-mutation   # all + 变异门禁（9 处破坏，要求全部变红）
+make all-full       # all + matrix + mutation
+make device         # 生成 验收/真机清单.md + .status（全部 UNVERIFIED，不得当 PASS）
+make coverage       # 生成 覆盖率/覆盖报告.md（gcc --coverage + gcov）
+```
+
+说明：`device` 成功只代表「清单已生成」，不代表真机通过；`coverage` 成功要求覆盖率变体
+用例全绿并产出报告。
+
+## 4. 判定口径
 
 - 静态检查：每条规则 PASS / FAIL / WARN；WARN 不计入 FAIL。
 - 主机测试：每个用例在独立子进程中执行，逐帧断言「键码 + 修饰 + 顺序 + 帧数」；
@@ -58,7 +76,7 @@ make static / host / selftest / compile
 - 「零帧」= 该窗口内没有任何键/消费/鼠标动作帧（纯修饰帧允许）；
   `EXPECT_TOTAL_ZERO()` 才是字面零帧。
 
-## 4. 主机夹具（stub）要点
+## 5. 主机夹具（stub）要点
 
 - 6KRO：`mods + keys[6]`，仅在状态变化时产生报告（`memcmp` 去重）；
   消费键/系统键按 usage 变化发送；鼠标**不去重**。
@@ -85,7 +103,7 @@ make static / host / selftest / compile
   `H-GAP-03` 走真实 `VIM_PASS → op_pass → vim_reparse`，`H-GAP-03b/04` 验证原厂码交回。
 - 每个用例 fork 独立执行：实现内部静态状态天然隔离，单用例崩溃不拖垮套件。
 
-## 5. 最近一次运行（2026-12-05，A 版门禁全绿）
+## 6. 最近一次运行（2026-12-05，A 版门禁全绿）
 
 | 套件 | 结果 | 说明 |
 |---|---|---|
@@ -95,13 +113,15 @@ make static / host / selftest / compile
 | raw 回退 | PASS 2/2 | 无矩阵几何时顺序路径用影子、同 scan 退回顺序语义 |
 | 组合矩阵 | PASS（256 条，NEW-FAIL=0） | 模式×修饰×键×count 交叉基线（X-16）；基线随复审-1 实现修复更新，6 条差异均为预期变化、非回归，详见 `基线/基线更新记录.md` |
 | 变异门禁 | PASS 9/9（109 条用例变红） | 5 处 keymap + 4 处 glue/状态机破坏全部被捕获，见 `变异/变异记录.md` |
-| 编译门禁 | PASS 1/1 | 容器 `qmk-air75` 实测：`vim` 编译通过，bin 75732 B；`keymaps` 符号 3264 B（16 层）、`layer_state` 4 B（32 位）、`process_record_user`/`vim_*` 已链接（日志 `日志/compile-vim.log`） |
+| 真机清单 | 生成 20 项，全部 UNVERIFIED | 不当作 PASS；交付前逐条实测或书面接受 |
+| 覆盖率 | 加权行覆盖率 91.44%（1571/1718） | `覆盖率/覆盖报告.md`；见 `覆盖率/覆盖报告.md`（逐文件行覆盖率） |
+| 编译门禁 | PASS 1/1 | 容器 `qmk-air75` 实测：`vim` 编译通过，bin 75784 B；`keymaps` 符号 3264 B（16 层）、`layer_state` 4 B（32 位）、`process_record_user`/`vim_*` 已链接（日志 `日志/compile-vim.log`） |
 
 结论：`./run-all.sh --no-compile` 退出码 0（夹具自检 / 静态 / 主机全部 PASS），
 容器内编译门禁 PASS；日志见 `日志/run-20261205-084*-vim.log`、`日志/compile-vim.log`。
 （换实现可跑 `./run-all.sh --keymap vim-a` / `vim-b`。）
 
-## 6. 当前状态与红灯说明
+## 7. 当前状态与红灯说明
 
 第 4 步要求「功能未实现时必须红灯」。本套件已实测过红灯阶段（功能缺失/行为不符时
 静态与主机会逐条 FAIL），当前 `keymaps/vim` 实现补全后已全绿。红灯机制仍然是：
@@ -113,7 +133,7 @@ make static / host / selftest / compile
 
 这些红灯来自「功能不存在」，不是写错测试制造；实现补全后同一套测试应转绿。
 
-## 7. 测试范围边界
+## 8. 测试范围边界
 
 - 主机测试只覆盖「按键事件 → 层 → 发键」链路；无线 UART 时序、侧灯、EEPROM、
   睡眠/唤醒、宿主真实剪贴板行为不在主机层（属真机清单，标 UNVERIFIED）。

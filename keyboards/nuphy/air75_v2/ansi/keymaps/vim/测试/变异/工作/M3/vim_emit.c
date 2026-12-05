@@ -217,7 +217,14 @@ static inline void action_tick(void) {
 /* 开始发键：清掉物理修饰（keep 为要保留的 8bit MOD_BIT 掩码），暂不发送报告 */
 static void emit_begin(uint8_t keep) {
     emit_saved_mods = get_mods();
-    uint8_t target  = emit_saved_mods & keep;
+    uint8_t target;
+    if (keep) {
+        /* 方向键：用「有效修饰」（影子+raw 同 scan 补判）合成单报告，
+         * 只保留 keep 位（Ctrl/Alt/GUI），丢弃旧 Shift（D-2）。 */
+        target = (uint8_t)(vim_mods_effective() & keep);
+    } else {
+        target = 0;
+    }
     if (target != emit_saved_mods) {
         set_mods(target);
     }

@@ -12,6 +12,7 @@
 ```bash
 cd keymaps/vim/测试-乙
 ./run-all.sh                 # 默认目标 keymaps/vim：gen + static + selftest + table + host + ARM 编译
+make all                     # 同上 + device（V01-V20 UNVERIFIED 清单）+ coverage（gcov 报告）
 ./run-all.sh --no-compile    # 跳过 ARM 编译（快速，~10 秒）
 ./run-all.sh --all           # vim / vim-a / vim-b 三个目标全跑
 ./run-all.sh -t vim-a        # 指定目标
@@ -83,7 +84,7 @@ static[vim]    PASS  19/19
 selftest       PASS  8/8
 table[vim]     PASS  21/21
 host[vim]      PASS  162 PASS / 1 FAIL（共 163）
-compile[vim]   PASS  产物 out/arm-vim/nuphy_air75_v2_ansi_vim.bin（73468 B）
+compile[vim]   PASS  out/arm-vim/nuphy_air75_v2_ansi_vim.bin，sha256 d664ba1a0da3c257…
 ```
 
 这是**真实的功能红灯**（第 4 步预期）；编译门禁已通过，说明红灯来自行为不符而非代码写不进去：失败全部来自“功能未实现/行为不符”，不是测试写错

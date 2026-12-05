@@ -15,6 +15,12 @@
 #include "harness.h"
 #include "cases.h"
 
+#ifdef HOST_COVERAGE
+/* gcc --coverage：子进程用 _exit，必须手动 reset/dump，否则用例执行不计入覆盖率 */
+extern void __gcov_reset(void);
+extern void __gcov_dump(void);
+#endif
+
 #define H_MAX_CASES 512
 
 typedef struct {
@@ -63,9 +69,15 @@ static int run_one(int index) {
     if (pid == 0) {
         /* 子进程：独立状态 */
         alarm(20); /* 防死循环 */
+#ifdef HOST_COVERAGE
+        __gcov_reset();
+#endif
         h_case_id = c->id;
         c->fn();
         fflush(stdout);
+#ifdef HOST_COVERAGE
+        __gcov_dump();
+#endif
         _exit(h_fail_count() == 0 ? 0 : 1);
     }
 

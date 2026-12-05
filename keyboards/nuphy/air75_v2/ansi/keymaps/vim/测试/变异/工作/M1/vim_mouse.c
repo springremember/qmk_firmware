@@ -154,6 +154,7 @@ bool vim_mouse_process(uint16_t keycode, keyrecord_t *record) {
         if (keycode == MS_BTN1 || keycode == MS_BTN2 || keycode == MS_BTN3 || keycode == MS_LEFT || keycode == MS_RGHT || keycode == MS_UP || keycode == MS_DOWN) {
             if (mouse_native_held > 0) mouse_native_held--;
         }
+        vim_sync_native_mods(); /* 同 scan 修饰同步，避免释放报告残留旧修饰（D-2） */
         return true;
     }
 

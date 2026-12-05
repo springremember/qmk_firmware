@@ -134,20 +134,24 @@ static void visual_set_cursor(int16_t c) {
  *   活动端在左：无 Shift 左移 |c| 次到最左端，再 Shift+Right × (|c|+1)。 */
 static void visual_prepare(void) {
     if (!visual_linear) return;
-    int16_t c    = visual_cursor;
-    uint8_t want = (uint8_t)((c < 0 ? -c : c) + 1);
-    if (visual_host_w == want) return;
+    int16_t c = visual_cursor;
+    /* 宿主（Chromium/文本框）模型：v 的 Shift+→ 把 anchor 定在光标边界（相对 0），
+     * 之后每次 Shift+←/→ 只移动 focus；选区 = min(0,focus)..max(0,focus)。
+     * 进入时 focus=1、Vim cursor c=0；h/l 使 focus=c+1。
+     *  - c>=0：host [0,c+1) 已等于 Vim 选区，无需动作；
+     *  - c<=-1：host 选区在 anchor 左侧且缺 anchor 字符。先无 Shift ← 一次塌陷
+     *    （有选区时只塌陷不移动），再 ← 一次把 caret 放到 c，最后 Shift+→×(1-c)
+     *    重建 [c,1)（报告 D-1 的 Chromium 实测口径）。 */
+    if (c >= 0) return;
 
-    for (uint8_t i = 0; i < visual_host_w; i++) {
-        if (!vim_action_left()) break;
+    if (c + 1 < 0) { /* 有选区：先塌陷到左端（不移动 caret） */
+        if (!vim_action_left()) return;
         vim_emit_key(KC_LEFT);
     }
-    if (c < 0) {
-        for (int16_t i = 0; i < -c; i++) {
-            if (!vim_action_left()) break;
-            vim_emit_key(KC_LEFT);
-        }
-    }
+    if (!vim_action_left()) return;
+    vim_emit_key(KC_LEFT); /* caret 移到 c */
+
+    uint8_t want = (uint8_t)(1 - c); /* 选区宽度 = |c|+1 */
     for (uint8_t i = 0; i < want; i++) {
         if (!vim_action_left()) break;
         vim_emit_chord(MOD_BIT_LSHIFT, KC_RGHT);
@@ -166,6 +170,17 @@ static void visual_left_restore(uint8_t n) {
 
 static void consume_self(const keyrecord_t *r) {
     vim_consume_push(r->event.key.row, r->event.key.col, VIM_REL_NONE, 0, vim_current_layer());
+}
+
+/* 原生放行前把真实修饰状态同步成「有效修饰」（影子+raw 补判），
+ * 让 QMK 随后的动作报告不丢/不残留同 scan 修饰（D-2）。不改回 get_mods 的
+ * 物理旧值，否则后续报告又会带错。 */
+void vim_sync_native_mods(void) {
+    uint8_t eff = vim_mods_effective();
+    uint8_t cur = get_mods();
+    if (eff == cur) return;
+    del_mods((uint8_t)(cur & ~eff));
+    add_mods((uint8_t)(eff & ~cur));
 }
 
 static uint8_t n_of_count(void) {
@@ -788,7 +803,10 @@ static bool normal_arrow(uint16_t kc, keyrecord_t *record) {
 
     if (vim_shift_effective()) {
         clear_count(); /* 非计数命令：count 一律丢弃（评审-3 #3） */
-        if (phys) return false; /* 物理方向键 + Shift：宿主原生 */
+        if (phys) { /* 物理方向键 + Shift：宿主原生，先同步同 scan 修饰 */
+            vim_sync_native_mods();
+            return false;
+        }
         if (row == 3 && col == 7) {
             /* Shift+J：合并下一行（End, Space, Delete, ←） */
             vim_emit_key(KC_END);
@@ -808,7 +826,8 @@ static bool normal_arrow(uint16_t kc, keyrecord_t *record) {
         consume_self(record);
         return true;
     }
-    /* 无 count：原生方向键（宿主自动连发） */
+    /* 无 count：原生方向键（宿主自动连发）；同步同 scan 修饰后放行（D-2） */
+    vim_sync_native_mods();
     return false;
 }
 
@@ -934,8 +953,12 @@ static bool visual_common(uint16_t kc, keyrecord_t *record, bool vline) {
 }
 
 static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
-    /* 修饰键不吞：按下/松开都交 QMK 原生处理（规格 §1.4.4 第 6 条） */
-    if (IS_MODIFIER_KEYCODE(kc)) return false;
+    /* 修饰键不吞：按下/松开都交 QMK 原生处理（规格 §1.4.4 第 6 条）；
+     * 放行前同步同 scan 修饰（D-2）。 */
+    if (IS_MODIFIER_KEYCODE(kc)) {
+        vim_sync_native_mods();
+        return false;
+    }
 
     /* 方向键（h/j/k/l 位写的是方向键；物理方向键在 VISUAL/VLINE 层是 KC_NO） */
     if (kc == KC_LEFT || kc == KC_RGHT || kc == KC_DOWN || kc == KC_UP) {
@@ -1154,7 +1177,10 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
 static bool normal_handle(uint16_t kc, keyrecord_t *record) {
     /* 修饰键不吞：按下/松开都交 QMK 原生处理（规格 §1.4.4 第 6 条）；
      * 内部约定 false=放行。 */
-    if (IS_MODIFIER_KEYCODE(kc)) return false;
+    if (IS_MODIFIER_KEYCODE(kc)) {
+        vim_sync_native_mods();
+        return false;
+    }
 
     bool ctrl  = vim_ctrl_effective();
     bool alt   = vim_alt_effective();
@@ -1495,10 +1521,14 @@ static bool normal_handle(uint16_t kc, keyrecord_t *record) {
         case KC_ENT:
         case KC_TAB:
             clear_count(); /* 透传真实按键：count 丢弃（评审-3 #3） */
+            vim_sync_native_mods();
             return false;
         default:
             clear_count(); /* 非命令键（字母/符号）丢弃 count（评审-3 #3） */
-            if (normal_passthrough(kc)) return false;
+            if (normal_passthrough(kc)) {
+                vim_sync_native_mods();
+                return false;
+            }
             consume_self(record);
             return true;
     }
@@ -1514,6 +1544,7 @@ static bool op_handle(uint8_t op, uint16_t kc, keyrecord_t *record) {
     /* 修饰键：不取消操作符命令，修饰交 QMK 透传。
      * d$ / dG 需要先按 Shift 再按 4/G，Shift 是目标键的一部分（测试 H-OP-D-DOLLAR / DG）。 */
     if (IS_MODIFIER_KEYCODE(kc)) {
+        vim_sync_native_mods();
         return false;
     }
 
@@ -1821,6 +1852,13 @@ bool vim_process_record(uint16_t keycode, keyrecord_t *record) {
                     return false;
             }
         }
+        /* 未命中消费栈：按下时已放行（或栈满未记录）→ 按 §5.8.3 放行 keyup，
+         * 否则跨层/切模式后宿主会残留按键（D-3）。鼠标模式仍需 mouse_process
+         * 释放记账，交给后面的步骤。 */
+        if (vim_current_layer() != VIM_LAYER_MOUSE) {
+            vim_sync_native_mods();
+            return true;
+        }
     }
 
     uint8_t layer = vim_current_layer();
@@ -1847,11 +1885,13 @@ bool vim_process_record(uint16_t keycode, keyrecord_t *record) {
         /* F 区/音量/亮度/电量/蓝牙：交原厂 process_record_kb；
          * 这些透传键丢弃 pending count（复审3-2 I-4） */
         if (pressed) clear_count();
+        vim_sync_native_mods();
         return true;
     }
 
     /* 6. Vim 关闭：普通键盘（Caps 已由 BASE 映射 Ctrl） */
     if (!vim_enabled) {
+        vim_sync_native_mods();
         return true;
     }
 
@@ -1913,9 +1953,11 @@ bool vim_process_record(uint16_t keycode, keyrecord_t *record) {
     /* 12. Insert（BASE）：Esc 已拦截；录制字符键 */
     if (layer == vim_base_layer()) {
         if (pressed) insert_record(keycode);
+        vim_sync_native_mods();
         return true;
     }
 
+    vim_sync_native_mods();
     return true;
 }
 
