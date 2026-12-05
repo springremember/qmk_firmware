@@ -82,10 +82,9 @@ TEST("H-R3-04", "VLINE 鼠标往返后 y：选区恢复、Ctrl+C+Esc+Up 回位",
     EXPECT_HIGHEST(L_NORMAL);
 }
 
-/* 3dl 带 count：删 3 个字符。裁决允许三种等价实现：
- *   ① Delete×3；② 操作符取消 → 3l 裸 RIGHT×3（无 Shift、无 Ctrl+X）；
- *   ③ Shift+→×3 后一次 Ctrl+X。 */
-TEST("H-R3-05", "3dl 带 count：删除 3 个字符（含操作符取消→裸 RIGHT×3）", r3_3dl_count) {
+/* 3dl 带 count：按 README §2.5.3 必须删 3 个字符：
+ *   ① Delete×3；或 ② Shift+→×3 后一次 Ctrl+X。不接受「取消操作符 + 裸 Right×3」。 */
+TEST("H-R3-05", "3dl 带 count：删除 3 个字符（Delete×3 或 Shift+→×3+Ctrl+X）", r3_3dl_count) {
     SETUP_MAC();
     ENTER_NORMAL();
     h_tap(POS_3);
@@ -103,8 +102,8 @@ TEST("H-R3-05", "3dl 带 count：删除 3 个字符（含操作符取消→裸 R
         if (f->mods == 0) bare++;
         else if (f->mods == MOD_BIT_LSHIFT) sel++;
     }
-    /* 裁决：裸 RIGHT×3 计为删除 3 字符（操作符取消路径），不得再出现 Ctrl+X */
-    bool ok = (del == 3) || (bare == 3 && cx == 0) || (sel == 3 && cx == 1);
+    (void)bare; /* 裸 Right×3 不是删除，明确不接受 */
+    bool ok = (del == 3) || (sel == 3 && cx == 1);
     H_CHECK(ok);
     EXPECT_HIGHEST(L_NORMAL);
 }
@@ -177,4 +176,86 @@ TEST("H-R3-09", "VLINE Shift+6 = ^（空操作、不记 count：随后 k 只 1 �
         if (f->type == FRAME_KBD && f->keys[0] == KC_UP && f->mods == MOD_BIT_LSHIFT) n++;
     }
     H_CHECK(n == 1);
+}
+
+/* 鼠标往返 Insert：会话保常（进入前打的字不清零），退出后 Esc 应补 Left */
+TEST("H-R3-10", "鼠标往返 Insert 会话保常：打字不被丢弃、Esc 补 Left", r3_mouse_roundtrip_session) {
+    SETUP_MAC();
+    EXPECT_INSERT();
+    h_tap(POS_A); /* 进入鼠标前已打字（非空会话） */
+    h_sync_cursor();
+    ENTER_MOUSE();
+    h_press(POS_LCTL); /* 修饰键退出回 Insert */
+    EXPECT_INSERT();
+    h_release(POS_LCTL);
+    h_sync_cursor();
+    int m = h_mark();
+    h_tap(POS_ESC);
+    H_CHECK(h_count_key_press_since(m, KC_LEFT) == 1); /* 会话保常 → 补 Left */
+    EXPECT_HIGHEST(L_NORMAL);
+}
+
+/* Visual 纵向动作后 h/l：选区模型不可信 → y 不补 Left 回位 */
+TEST("H-R3-11", "Visual 纵向动作后 h/l：y 不补 Left", r3_visual_vertical_h_y) {
+    SETUP_MAC();
+    ENTER_VISUAL();
+    h_tap(POS_J); /* 纵向扩选 */
+    h_tap(POS_L); /* 再接水平 */
+    h_sync_cursor();
+    int m = h_mark();
+    h_tap(POS_Y);
+    int cc = h_find_chord_index(m, MOD_BIT_LCTRL, KC_C);
+    int esc = h_find_chord_index(m, 0, KC_ESC);
+    H_CHECK(cc >= 0 && esc > cc);
+    int lefts = 0;
+    for (int i = esc + 1; i < h_frame_count(); i++) {
+        const frame_t *f = h_frame(i);
+        if (f->type == FRAME_KBD && f->keys[0] == KC_LEFT) lefts++;
+    }
+    H_CHECK(lefts == 0);
+    EXPECT_HIGHEST(L_NORMAL);
+}
+
+/* Visual 词动作后 h/l：同样不补 Left */
+TEST("H-R3-12", "Visual 词动作后 h/l：y 不补 Left", r3_visual_word_h_y) {
+    SETUP_MAC();
+    ENTER_VISUAL();
+    h_tap(POS_W); /* 词动作 */
+    h_tap(POS_H);
+    h_sync_cursor();
+    int m = h_mark();
+    h_tap(POS_Y);
+    int cc = h_find_chord_index(m, MOD_BIT_LCTRL, KC_C);
+    int esc = h_find_chord_index(m, 0, KC_ESC);
+    H_CHECK(cc >= 0 && esc > cc);
+    int lefts = 0;
+    for (int i = esc + 1; i < h_frame_count(); i++) {
+        const frame_t *f = h_frame(i);
+        if (f->type == FRAME_KBD && f->keys[0] == KC_LEFT) lefts++;
+    }
+    H_CHECK(lefts == 0);
+    EXPECT_HIGHEST(L_NORMAL);
+}
+
+/* Normal 带 count 按 Esc：清 count → 真 Esc → 回 Insert → 开 3s 宽限（灯光橙） */
+TEST("H-R3-13", "Normal 带 count 按 Esc：真 Esc、回 Insert、灯光橙、count 清零", r3_normal_count_esc) {
+    SETUP_MAC();
+    ENTER_NORMAL();
+    h_tap(POS_3); /* count=3，灯黄 */
+    h_sync_cursor();
+    int m = h_mark();
+    h_tap(POS_ESC);
+    EXPECT_KEYS("ESC");         /* 真 Esc */
+    EXPECT_INSERT();            /* 清 count 后按空闲规则回 Insert */
+    H_CHECK(h_count_key_press_since(m, KC_ESC) == 1);
+    H_CHECK(h_count_key_press_since(m, KC_LEFT) == 0);
+    h_render();
+    EXPECT_LED(0, 128, 63, 0);  /* Insert + 3s 宽限窗：橙（§2.1.5） */
+    /* 宽限窗仍在：窗内 <200ms 短按 Esc 仍发真 Esc、留 Insert */
+    h_set_time(100);
+    int m2 = h_mark();
+    h_tap(POS_ESC);
+    EXPECT_KEYS("ESC");
+    EXPECT_INSERT();
+    (void)m2;
 }

@@ -1,2 +1,2 @@
-8ac94534226199f0075eb099dea54b02b78f305d82dcbd30fb02d0d332939c4c  keyboards/nuphy/air75_v2/ansi/keymaps/vim/交付/nuphy_air75_v2_ansi_vim.bin
-6321b2d1c79a851b6c393003f4daabe7bfd511ff0c3c8ec7b1c3b702d1c8b40e  keyboards/nuphy/air75_v2/ansi/keymaps/vim/交付/nuphy_air75_v2_ansi_vim.hex
+f686858d2b65d0b25ba4125c904dd70eb5cc21bde7ac374b5cef48e89902bf7c  keyboards/nuphy/air75_v2/ansi/keymaps/vim/交付/nuphy_air75_v2_ansi_vim.bin
+5bfeba6469a9b15260065cde49d26144a4141c0df7ffc27e5212d0d13c25eedd  keyboards/nuphy/air75_v2/ansi/keymaps/vim/交付/nuphy_air75_v2_ansi_vim.hex

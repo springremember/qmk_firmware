@@ -91,11 +91,11 @@ make static / host / selftest / compile
 |---|---|---|
 | 夹具自检 | PASS 7/7 | 夹具自身语义可信 |
 | 静态检查 | PASS 124 / FAIL 0 / WARN 1 | 按 README §2.10.3 语义归一化；S-8-08 只扫被测实现（排除 测试/测试-乙/文档/备份/out/日志）；WARN 为「存在 matrix_scan_user，仅允许状态复位」 |
-| 主机测试 | PASS 220 / FAIL 0 | 全绿；含第 8 步 11 条、复审-1 10 条、复审-3 9 条（QK_KB 成对/重识别、鼠标退出会话补偿、VLINE 鼠标往返 y、3dl count〔含裁决：操作符取消→裸 RIGHT×3〕、VLINE 4/6 与 $/^ 区分） |
+| 主机测试 | PASS 224 / FAIL 0 | 全绿；含第 8 步 11 条、复审-1 10 条、复审-3/4 13 条（QK_KB 成对/重识别、鼠标往返 Insert 会话保常、Visual 纵向/词动作后 y 回位、3dl 必须删 3 字符、Normal+count Esc、VLINE 4/6 与 $/^ 区分） |
 | raw 回退 | PASS 2/2 | 无矩阵几何时顺序路径用影子、同 scan 退回顺序语义 |
 | 组合矩阵 | PASS（256 条，NEW-FAIL=0） | 模式×修饰×键×count 交叉基线（X-16）；基线随复审-1 实现修复更新，6 条差异均为预期变化、非回归，详见 `基线/基线更新记录.md` |
 | 变异门禁 | PASS 9/9（109 条用例变红） | 5 处 keymap + 4 处 glue/状态机破坏全部被捕获，见 `变异/变异记录.md` |
-| 编译门禁 | PASS 1/1 | 容器 `qmk-air75` 实测：`vim` 编译通过，bin 75692 B；`keymaps` 符号 3264 B（16 层）、`layer_state` 4 B（32 位）、`process_record_user`/`vim_*` 已链接（日志 `日志/compile-vim.log`） |
+| 编译门禁 | PASS 1/1 | 容器 `qmk-air75` 实测：`vim` 编译通过，bin 75732 B；`keymaps` 符号 3264 B（16 层）、`layer_state` 4 B（32 位）、`process_record_user`/`vim_*` 已链接（日志 `日志/compile-vim.log`） |
 
 结论：`./run-all.sh --no-compile` 退出码 0（夹具自检 / 静态 / 主机全部 PASS），
 容器内编译门禁 PASS；日志见 `日志/run-20261205-084*-vim.log`、`日志/compile-vim.log`。

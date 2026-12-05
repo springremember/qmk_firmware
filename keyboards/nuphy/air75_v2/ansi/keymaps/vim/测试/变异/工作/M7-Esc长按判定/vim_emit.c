@@ -134,11 +134,14 @@ static uint8_t raw_scan(uint8_t *known_mask) {
 
 __attribute__((weak)) uint8_t vim_platform_raw_mods(void) { return raw_scan(NULL); }
 
-/* raw 能观测到的修饰位掩码；无矩阵几何时返回 0（全部退回影子） */
+/* raw 可观测位掩码：有几何即 8 位全可观测（本文件候选位过滤负责 VIA 改键）；
+ * 无几何返回 0，全部退回影子。可被主机夹具替换（README §2.10.2）。 */
 __attribute__((weak)) uint8_t vim_platform_raw_known_mask(void) {
-    uint8_t known = 0;
-    raw_scan(&known);
-    return known;
+#if defined(MATRIX_ROWS) && defined(MATRIX_COLS)
+    return 0xFF;
+#else
+    return 0x00;
+#endif
 }
 
 /* 影子来源跟踪：某候选物理位当前由哪个 MOD_BIT 占着（0=无）。
@@ -166,34 +169,21 @@ void vim_shadow_pos_update(uint8_t row, uint8_t col, uint16_t keycode, bool pres
 
 uint8_t vim_mods_effective(void) {
     /* §2.10.1：影子为主；§2.10.2：raw 只对「当前 keymap 下确实映射为修饰键」的
-     * known 位做同 scan 补判（按下补上、刚松开时按来源清掉）。
-     * 无矩阵几何（known=0）时完全退回影子（I-8 / 复审 I-6）。 */
-    uint8_t known = 0;
-    uint8_t raw   = raw_scan(&known);
+     * known 位做同 scan 补判。必须走可替换弱钩子（README §2.10.2 / 第四轮裁决）：
+     * 不做 static raw_scan() 直调，A 夹具可用 --wrap 提供强符号替换。 */
+    uint8_t known = vim_platform_raw_known_mask();
+    uint8_t raw   = vim_platform_raw_mods();
     uint8_t mods  = shadow_mods;
-#if defined(MATRIX_ROWS) && defined(MATRIX_COLS)
-    if (!known) return shadow_mods;
-    mods |= raw; /* 同 scan 刚按下：补 known 位 */
+
+    if (!known && !raw) return shadow_mods; /* 无矩阵几何：完全退回影子 */
+    mods |= raw;                            /* 同 scan 刚按下：补 known 位 */
+    /* 同 scan 刚松开：raw 聚合值已无该 bit（其它同 bit 来源按着时 raw 仍有），
+     * 只有当影子的该 bit 来自候选位时才清（VIA 改到非候选位时影子权威）。 */
     for (uint8_t i = 0; i < VIM_MOD_POS_COUNT; i++) {
         uint8_t src = shadow_pos_bit[i];
         if (!src || (raw & src)) continue;
-        /* 该来源位 raw 已松开：若无同 bit 的其它来源仍按着，则清掉影子旧值 */
-        bool other = false;
-        for (uint8_t j = 0; j < VIM_MOD_POS_COUNT; j++) {
-            if (j == i || shadow_pos_bit[j] != src) continue;
-            uint8_t rj = vim_mod_positions[j][0];
-            uint8_t cj = vim_mod_positions[j][1];
-            if (raw_matrix[rj] & ((matrix_row_t)1 << cj)) {
-                other = true;
-                break;
-            }
-        }
-        if (!other) mods &= (uint8_t)~src;
+        mods &= (uint8_t)~src;
     }
-#else
-    (void)known;
-    (void)raw;
-#endif
     return mods;
 }
 

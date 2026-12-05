@@ -190,11 +190,34 @@ TEST(R_VLINE_MOUSE_Y, "评审-可视", "VLINE 进鼠标再退出后 y：仍按�
     hk_tap(K_Y);
     hk_expect_last_action("UP");
 }
-TEST(R_3DL_COUNT, "评审-操作符", "3dl：操作符取消、3 成为新 count（3 次右移）") {
+TEST(R_3DL_COUNT, "评审-操作符", "3dl：删 3 个字符（Shift+Right×3 + Ctrl+X），回 NORMAL") {
     hk_begin(0); to_normal();
     hk_tap(K_3); hk_tap(K_D); hk_tap(K_L);
-    hk_expect_actions("RGHT,RGHT,RGHT");
+    hk_expect_actions("SFT+RGHT,SFT+RGHT,SFT+RGHT,CX");
     hk_expect_layer(8);
+}
+TEST(R_MOUSE_ROUNDTRIP_INSERT, "评审-插入态", "鼠标往返 Insert 会话保持：不重放、可继续打字") {
+    hk_begin(0); to_normal(); hk_tap(K_I);
+    hk_tap(K_A);
+    hk_press(K_RALT); hk_tap(K_M); hk_release(K_RALT);
+    hk_tap(K_ESC);                 /* 退出回 Insert */
+    hk_expect_layer(0);
+    hk_tap(K_B);                   /* 会话仍在：继续插入 B */
+    hk_expect_action_count(2);     /* A、B，无重放 */
+}
+TEST(R_VIS_VERT_Y_RETURN, "评审-可视", "Visual 纵向选区后 h/l 再 y：不补 Left 回位") {
+    hk_begin(0); to_normal();
+    hk_tap(K_V); hk_tap(K_2); hk_tap(K_J); hk_tap(K_H); hk_tap(K_Y);
+    uint16_t kc; uint8_t m; unsigned n = hk_action_count();
+    hk_action_at(n - 1, &kc, &m);
+    if (kc == KC_LEFT) hk_fail("纵向选区复制后不应补 Left");
+    hk_expect_layer(8);
+}
+TEST(R_NORMAL_COUNT_ESC, "评审-Esc", "Normal+count 后 Esc：先清 count，只发 1 个 Esc 进 Insert") {
+    hk_begin(0); to_normal();
+    hk_tap(K_3); hk_tap(K_ESC);
+    hk_expect_actions("ESC");
+    hk_expect_layer(0);
 }
 TEST(R_VLINE_4646, "评审-VLINE", "VLINE Shift+4/6（$/^）不发键") {
     hk_begin(0); to_normal();
@@ -229,5 +252,8 @@ const hk_test_t hk_tests_review[] = {
     REG(R_VLINE_MOUSE_Y, "评审-可视", "VLINE 鼠标往返后 y 回位"),
     REG(R_3DL_COUNT, "评审-操作符", "3dl 带 count"),
     REG(R_VLINE_4646, "评审-VLINE", "VLINE Shift+4/6 不发键"),
+    REG(R_MOUSE_ROUNDTRIP_INSERT, "评审-插入态", "鼠标往返 Insert 会话保持"),
+    REG(R_VIS_VERT_Y_RETURN, "评审-可视", "纵向选区 y 不补回位"),
+    REG(R_NORMAL_COUNT_ESC, "评审-Esc", "Normal+count Esc"),
 };
 const unsigned hk_tests_review_n = sizeof(hk_tests_review) / sizeof(hk_tests_review[0]);
