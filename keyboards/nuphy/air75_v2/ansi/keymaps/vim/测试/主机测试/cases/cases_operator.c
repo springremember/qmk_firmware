@@ -502,7 +502,7 @@ TEST("H-2.7.2-01", "cc 的空行补偿保留自己的 Shift+Enter,←，Esc 不�
 /* ------------------------------------------------------------------------- */
 /* 粘贴与寄存器类型                                                           */
 /* ------------------------------------------------------------------------- */
-TEST("H-2.7.4-01", "字符级 p = →,Ctrl+V；行级 p = End,→,Shift+Enter,Ctrl+V", paste_p) {
+TEST("H-2.7.4-01", "字符级 p = →,Ctrl+V；行级 p = End,Delete,Shift+Enter,Ctrl+V（Delete 原换行避免多空行）", paste_p) {
     SETUP_MAC();
     ENTER_NORMAL();
     int m = h_mark();
@@ -516,7 +516,7 @@ TEST("H-2.7.4-01", "字符级 p = →,Ctrl+V；行级 p = End,→,Shift+Enter,Ct
     h_sync_cursor();
     m = h_mark();
     h_tap(POS_P);
-    EXPECT_KEYS("END RIGHT LSFT+ENTER LCTL+V");
+    EXPECT_KEYS("END DELETE LSFT+ENTER LCTL+V");
     EXPECT_LAYER(1u << L_NORMAL);
     (void)m;
 }

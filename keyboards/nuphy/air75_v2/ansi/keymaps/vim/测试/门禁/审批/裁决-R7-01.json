@@ -1,0 +1,8 @@
+{
+  "adjudication": "裁决-R7-01",
+  "approved_by": "lead（非实现方；第七轮 P1 语义验收裁决）",
+  "files": ["测试/主机测试/cases/cases_operator.c"],
+  "test_ids": ["H-2.7.4-01"],
+  "reason": "README §2.7.4 L516 行级 p 的目标是「下一行新建一行」；旧期望 End,→,Shift+Enter,Ctrl+V 在 Chromium textarea 中会先进入下一行再插入换行，实际多出一个空行（测试/语义 yy_p、V_y_p 实测 abc\\n\\nabc\\ndef，期望 abc\\nabc\\ndef）。实现改为 End,Delete,Shift+Enter,Ctrl+V：Delete 去掉原行分隔、Shift+Enter 重建分隔后再粘贴，yy/ dd 语义均正确。旧期望是把缺陷行为固化，不是规格要求；README §2.7.4 的「先 End,→」描述保留（Delete/Enter 用于修正宿主差异）。",
+  "date": "2026-12-05"
+}
