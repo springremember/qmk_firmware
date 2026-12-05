@@ -117,6 +117,13 @@ bool vim_lights_render(void) {
  * 未连接时不写，让原厂链路/配对指示照常显示。 */
 void vim_lights_render_side(void) {
     if (!vim_link_connected()) return;
+    /* 限流：每 50ms 最多写一次，且状态未变不重复写（避免占用原厂时序） */
+    static uint32_t last_ms = 0;
+    static uint8_t  last_state = 0xFF;
+    uint8_t st = vim_light_state();
+    if (st == last_state && timer_elapsed32(last_ms) < 50) return;
+    last_ms    = timer_read32();
+    last_state = st;
     uint8_t r = 0, g = 0, b = 0;
     vim_light_color(&r, &g, &b);
     vim_platform_side_set(r, g, b);
