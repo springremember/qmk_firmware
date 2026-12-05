@@ -1212,3 +1212,13 @@ uint8_t h_fn_layer(void) { return (default_layer_state & ((layer_state_t)1 << L_
 void     h_set_time(uint32_t ms) { g_now_ms = ms; }
 void     h_advance(uint32_t ms) { g_now_ms += ms; }
 uint32_t h_now(void) { return g_now_ms; }
+
+
+/* ------------------------------------------------------------------------- */
+/* 原厂键盘环境桩（供 vim_lights.c 的链路判断/侧灯写入链接）                    */
+/* 默认 USB 已连接；侧灯写入仅记录（需要断言的用例可在此加记录）               */
+/* ------------------------------------------------------------------------- */
+DEV_INFO_STRUCT dev_info = { .link_mode = LINK_USB, .rf_state = RF_CONNECT };
+
+void set_left_rgb(uint8_t r, uint8_t g, uint8_t b) { (void)r; (void)g; (void)b; }
+void set_right_rgb(uint8_t r, uint8_t g, uint8_t b) { (void)r; (void)g; (void)b; }

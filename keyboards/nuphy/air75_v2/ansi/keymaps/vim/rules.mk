@@ -6,4 +6,5 @@ VIA_ENABLE = yes
 SRC += vim_core.c \
        vim_emit.c \
        vim_mouse.c \
-       vim_lights.c
+       vim_lights.c \
+       vim_platform.c

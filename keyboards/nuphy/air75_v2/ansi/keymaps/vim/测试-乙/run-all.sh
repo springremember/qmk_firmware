@@ -38,7 +38,7 @@ LIST_ONLY=0
 
 CFLAGS=(-std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-unused-function
         -Wno-sign-compare -Wno-missing-field-initializers
-        -Istub -Igen -Itests -DQMK_KEYBOARD_H='"qmk_stub.h"')
+        -Istub -Igen -Itests -I"$KB" -DQMK_KEYBOARD_H='"qmk_stub.h"')
 # 每个目标补：目标 keymap 目录（config.h/vim.h）+ 强制包含 config.h（等价 QMK 构建）
 target_cflags() {
     local km="$KEYMAPS/$1"
@@ -190,7 +190,7 @@ step_host() {
     fi
     gen_probe "$t" || true
     local extra=()
-    while IFS= read -r f; do extra+=("$f"); done < <(find "$km" -maxdepth 1 -name '*.c' ! -name 'keymap.c' | sort)
+    while IFS= read -r f; do extra+=("$f"); done < <(find "$km" -maxdepth 1 -name '*.c' ! -name 'keymap.c' ! -name 'vim_platform.c' | sort)
     mapfile -t TCF < <(target_cflags "$t")
     if ! gcc "${CFLAGS[@]}" "${TCF[@]}" "$out/probe.c" ${extra[@]+"${extra[@]}"} \
             stub/qmk_stub.c stub/weak.c stub/host.c \
