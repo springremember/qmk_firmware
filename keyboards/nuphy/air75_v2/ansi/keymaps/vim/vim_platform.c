@@ -23,3 +23,9 @@ void vim_platform_side_set(uint8_t r, uint8_t g, uint8_t b) {
     /* 2026-12-05 裁决：Vim 状态灯只用左侧 6 颗侧灯；右侧保留原厂指示 */
     set_left_rgb(r, g, b);
 }
+
+
+/* 方案 A：Vim 开启且链路已连接 → 接管左侧灯 */
+bool vim_side_active(void) {
+    return vim_is_enabled() && vim_platform_link_connected();
+}

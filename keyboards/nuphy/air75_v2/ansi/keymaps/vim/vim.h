@@ -74,6 +74,7 @@ void vim_matrix_task(void); /* matrix_scan_user：链路/睡眠后的状态复�
 layer_state_t vim_layer_state_set(layer_state_t state); /* layer_state_set_user */
 
 uint8_t vim_light_state(void);
+bool vim_is_enabled(void);
 
 /* ---------------- 灯光渲染（vim_lights.c） ---------------- */
 bool vim_lights_render(void);

@@ -2181,3 +2181,7 @@ uint8_t vim_light_state(void) {
     }
     return VIM_LIGHT_INSERT;
 }
+
+
+/* 供 side.c 方案 A 判断：Vim 是否开启（不改原厂行为，只读状态） */
+bool vim_is_enabled(void) { return vim_enabled; }

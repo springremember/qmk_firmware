@@ -839,6 +839,18 @@ void rgb_test_show(void)
 void side_led_show(void) {
     static uint32_t side_refresh_time = 0;
 
+    /* qmk-vim-alt 方案 A（2026-12-05 用户批准）：Vim 开启且链路已连接时，
+     * 跳过原厂侧灯动画/左灯指示，左侧 6 颗由 keymap 写 Vim 状态色；
+     * Vim 关闭或未连接时仍走下面原厂逻辑（动画 + 链路指示）。 */
+    extern bool vim_side_active(void);
+    if (vim_side_active()) {
+        if (timer_elapsed32(side_refresh_time) > 30) {
+            side_refresh_time = timer_read32();
+            side_rgb_refresh();
+        }
+        return;
+    }
+
     side_play_cnt += timer_elapsed32(side_play_timer);
     side_play_timer = timer_read32();
 
