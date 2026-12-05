@@ -21,6 +21,8 @@ static uint8_t saved_span;
 static bool    saved_right;
 static bool    saved_linear;
 static uint8_t saved_vdir;
+static uint8_t saved_host_w;   /* 宿主选区宽度原值（F-3） */
+static int16_t saved_vline_off;/* VLINE 行偏移原值（F-3） */
 static bool    restore_visual;
 
 static bool is_arrow_pos(uint8_t row, uint8_t col) {
@@ -93,7 +95,7 @@ void vim_mouse_enter(void) {
     mouse_return_layer = before;
 
     if (before == VIM_LAYER_VISUAL || before == VIM_LAYER_VLINE) {
-        vim_visual_get(&saved_span, &saved_right, &saved_linear, &saved_vdir);
+        vim_visual_get(&saved_span, &saved_right, &saved_linear, &saved_vdir, &saved_host_w, &saved_vline_off);
         restore_visual = true;
     } else {
         restore_visual = false;
@@ -109,7 +111,7 @@ void vim_mouse_exit(uint8_t row, uint8_t col, bool reparse, keyrecord_t *record)
 
     /* 返回 Visual/VLINE 时恢复进入前保存的选区模型（Esc 退出由调用方清标志） */
     if (restore_visual && (mouse_return_layer == VIM_LAYER_VISUAL || mouse_return_layer == VIM_LAYER_VLINE)) {
-        vim_visual_set(saved_span, saved_right, saved_linear, saved_vdir);
+        vim_visual_set(saved_span, saved_right, saved_linear, saved_vdir, saved_host_w, saved_vline_off);
     }
     restore_visual = false;
 
@@ -194,8 +196,13 @@ bool vim_mouse_process(uint16_t keycode, keyrecord_t *record) {
     if (IS_MODIFIER_KEYCODE(keycode)) {
         vim_mouse_release_all();
         layer_move(mouse_return_layer);
+        if (mouse_return_layer == VIM_LAYER_BASE_MAC || mouse_return_layer == VIM_LAYER_BASE_WIN) {
+            vim_resume_insert_session(); /* 修饰键退出也恢复 Insert 会话（F-4/I-2） */
+        }
         vim_consume_push(row, col, VIM_REL_PASSTHRU, keycode, mouse_return_layer);
-        register_code16(keycode); /* 16 位，防 QK_KB 被截断（I-02） */
+        /* 修饰键只发修饰位，不能走 register/add_key（否则产生 0xE0 键动作） */
+        add_mods(MOD_BIT(keycode));
+        send_keyboard_report();
         return false;
     }
 

@@ -45,7 +45,8 @@ enum vim_release_kind {
     VIM_REL_ESC,       /* Esc：release 时按 2.1.2 判定 */
     VIM_REL_FN,        /* Fn 临时切换：release 时退出原厂 Fn */
     VIM_REL_MOUSE_DIR, /* 鼠标方向：release 时松开 MS_* 码 */
-    VIM_REL_PASSTHRU   /* 重识别透传：release 时松开记录键码 */
+    VIM_REL_PASSTHRU,  /* 重识别透传：release 时松开记录键码 */
+    VIM_REL_KB16       /* 16 位原厂码：release 时用同一码回调 process_record_kb */
 };
 
 /* ---------------- 灯光状态（规格 §2.1.5） ---------------- */
@@ -79,6 +80,7 @@ bool vim_lights_render(void); /* keymap.c 的 rgb_matrix_indicators_user 转调 
 
 /* ---------------- 修饰影子 / 同 scan（vim_emit.c） ---------------- */
 void    vim_shadow_update(uint16_t keycode, bool pressed);
+void    vim_shadow_pos_update(uint8_t row, uint8_t col, uint16_t keycode, bool pressed);
 void    vim_shadow_caps(bool pressed);
 void    vim_shadow_reset(void);
 uint8_t vim_shadow_mods(void);
@@ -123,5 +125,5 @@ void vim_reparse(uint8_t layer, uint8_t row, uint8_t col, keyrecord_t *record);
 uint8_t vim_mode_layer_for_mouse(void);
 void    vim_discard_pending(void);
 void    vim_resume_insert_session(void); /* 鼠标退回 BASE 时重开插入会话 */
-void    vim_visual_get(uint8_t *span, bool *right, bool *linear, uint8_t *vdir);
-void    vim_visual_set(uint8_t span, bool right, bool linear, uint8_t vdir);
+void    vim_visual_get(uint8_t *span, bool *right, bool *linear, uint8_t *vdir, uint8_t *host_w, int16_t *vline_off);
+void    vim_visual_set(uint8_t span, bool right, bool linear, uint8_t vdir, uint8_t host_w, int16_t vline_off);

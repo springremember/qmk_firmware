@@ -97,7 +97,7 @@ int main(int argc, char **argv) {
 
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--list")) list_only = 1;
-        else if (!strcmp(argv[i], "--matrix-create")) matrix_create = 1;
+        else if (!strcmp(argv[i], "--matrix-create") || !strcmp(argv[i], "--matrix-update")) matrix_create = 1;
         else if (!strcmp(argv[i], "--matrix-check")) matrix_check = 1;
         else if (!strncmp(argv[i], "--matrix=", 9)) matrix_path = argv[i] + 9;
         else if (!strncmp(argv[i], "--filter=", 9)) filter = argv[i] + 9;

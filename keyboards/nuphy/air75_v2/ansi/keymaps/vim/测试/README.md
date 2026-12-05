@@ -39,6 +39,7 @@ make static / host / selftest / compile
 | `主机测试/harness/raw_off.c` | `-noraw` 变体：强符号覆盖 raw 钩子，模拟无矩阵几何 |
 | `主机测试/harness/harness.c`（process_record_kb 桩） | 复刻原厂 `_kb → _user` 链：user 放行后 QK_KB 由原厂消费并记录 |
 | `基线/组合矩阵.txt` | 组合矩阵基线（256 条：模式 × 修饰 × 键 × count，X-16） |
+| `基线/基线更新记录.md` | 基线更新原因与差异逐条判定（评审修复导致的预期变化，非回归） |
 | `门禁/变异测试.sh` | 变异门禁：实现副本上 ≥5 处独立破坏，要求被测试捕获并记录 |
 | `变异/变异记录.md`、`变异/工作/` | 变异记录与持久工作副本（实现原文不动） |
 | `主机测试/test_main.c` | 用例注册 / fork 隔离 / 统计 / 退出码 |
@@ -71,8 +72,11 @@ make static / host / selftest / compile
   32 位回绕可测。
 - 灯光：`h_render()` 调用实现的 `rgb_matrix_indicators_user()`，记录
   `rgb_matrix_set_color` 的终值与被写索引；兼容「固定亮度 / 跟随亮度」两种策略。
-- raw 缺失回退：`make raw` 编译 `-noraw` 变体（覆盖 raw mods/known mask 钩子为不可观测），
-  验证「顺序路径以影子为准、同 scan 退回顺序语义」。
+- raw 缺失回退：`make raw` 编译 `-noraw` 变体。当前实现内部直接静态 `raw_scan()`、不走
+  `vim_platform_raw_*` 弱钩子（建议实现恢复钩子路径），夹具改用 `-Wl,--wrap=vim_key_at`
+  让候选修饰位不可观测，验证「顺序路径以影子为准、同 scan 退回顺序语义」。
+- 原厂链：`-DHOST_TEST` 已从主机构建移除，实现走真实 `process_record_kb` 链（夹具提供桩）：
+  QK_KB 的 press/release 成对交原厂（Mac F3=MAC_TASK 不残留按下）。
 - 组合矩阵：`host-tests --matrix-check` 比对 `基线/组合矩阵.txt`，任何签名变化为 NEW-FAIL。
 - 变异门禁：`./门禁/变异测试.sh`（或 `run-all.sh --with-mutation`）在副本上做 9 处破坏
   （5 处 keymap + 4 处 glue/状态机：重识别截断、Esc 判定、和弦丢修饰、鼠标不重识别），
@@ -87,11 +91,11 @@ make static / host / selftest / compile
 |---|---|---|
 | 夹具自检 | PASS 7/7 | 夹具自身语义可信 |
 | 静态检查 | PASS 124 / FAIL 0 / WARN 1 | 按 README §2.10.3 语义归一化；S-8-08 只扫被测实现（排除 测试/测试-乙/文档/备份/out/日志）；WARN 为「存在 matrix_scan_user，仅允许状态复位」 |
-| 主机测试 | PASS 211 / FAIL 0 | 全绿；含第 8 步补漏 11 条 + 复审-1 追加 10 条（N-1/N-2/N-4/N-5/I-6、QK_KB 原厂链、VIM_PASS 真实重识别） |
+| 主机测试 | PASS 220 / FAIL 0 | 全绿；含第 8 步 11 条、复审-1 10 条、复审-3 9 条（QK_KB 成对/重识别、鼠标退出会话补偿、VLINE 鼠标往返 y、3dl count〔含裁决：操作符取消→裸 RIGHT×3〕、VLINE 4/6 与 $/^ 区分） |
 | raw 回退 | PASS 2/2 | 无矩阵几何时顺序路径用影子、同 scan 退回顺序语义 |
-| 组合矩阵 | PASS（256 条，NEW-FAIL=0） | 模式×修饰×键×count 交叉基线（X-16）；基线于 2026-12-05 10:09 随复审-1 实现修复重建（已接受的行为变化） |
-| 变异门禁 | PASS 9/9（103 条用例变红） | 5 处 keymap + 4 处 glue/状态机破坏全部被捕获，见 `变异/变异记录.md` |
-| 编译门禁 | PASS 1/1 | 容器 `qmk-air75` 实测：`vim` 编译通过，bin 74656 B；`keymaps` 符号 3264 B（16 层）、`layer_state` 4 B（32 位）、`process_record_user`/`vim_*` 已链接（日志 `日志/compile-vim.log`） |
+| 组合矩阵 | PASS（256 条，NEW-FAIL=0） | 模式×修饰×键×count 交叉基线（X-16）；基线随复审-1 实现修复更新，6 条差异均为预期变化、非回归，详见 `基线/基线更新记录.md` |
+| 变异门禁 | PASS 9/9（109 条用例变红） | 5 处 keymap + 4 处 glue/状态机破坏全部被捕获，见 `变异/变异记录.md` |
+| 编译门禁 | PASS 1/1 | 容器 `qmk-air75` 实测：`vim` 编译通过，bin 75692 B；`keymaps` 符号 3264 B（16 层）、`layer_state` 4 B（32 位）、`process_record_user`/`vim_*` 已链接（日志 `日志/compile-vim.log`） |
 
 结论：`./run-all.sh --no-compile` 退出码 0（夹具自检 / 静态 / 主机全部 PASS），
 容器内编译门禁 PASS；日志见 `日志/run-20261205-084*-vim.log`、`日志/compile-vim.log`。

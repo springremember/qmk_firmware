@@ -17,6 +17,10 @@ qmk-vim-alt / NuPhy Air75 V2 —— 修饰影子、同 scan 补判、发键原�
 /* 去抖前的物理矩阵（QMK 核心 matrix_common.c 定义） */
 extern matrix_row_t raw_matrix[MATRIX_ROWS];
 
+/* 候选修饰位数量 / 影子来源跟踪（定义在下方，reset 需要提前可见） */
+#define VIM_MOD_POS_COUNT 7
+static uint8_t shadow_pos_bit[VIM_MOD_POS_COUNT];
+
 /* ------------------------------------------------------------------ */
 /* 修饰影子                                                           */
 /* ------------------------------------------------------------------ */
@@ -67,7 +71,10 @@ void vim_shadow_caps(bool pressed) {
     }
 }
 
-void vim_shadow_reset(void) { shadow_mods = 0; }
+void vim_shadow_reset(void) {
+    shadow_mods = 0;
+    for (uint8_t i = 0; i < VIM_MOD_POS_COUNT; i++) shadow_pos_bit[i] = 0;
+}
 
 uint8_t vim_shadow_mods(void) { return shadow_mods; }
 
@@ -79,7 +86,6 @@ uint8_t vim_shadow_mods(void) { return shadow_mods; }
  * 每个候选位先用 keymap 解析当前键码，只有它确实是修饰键/LM 才允许 raw 参与；
  * 这样 VIA 改修饰位/VIA 改键后不会再用「旧位置」误判。
  */
-#define VIM_MOD_POS_COUNT 7
 
 /* 键码 → 8bit MOD_BIT（含 LM() 的 5bit 修饰） */
 static uint8_t modbit_of_keycode(uint16_t kc) {
@@ -135,13 +141,60 @@ __attribute__((weak)) uint8_t vim_platform_raw_known_mask(void) {
     return known;
 }
 
+/* 影子来源跟踪：某候选物理位当前由哪个 MOD_BIT 占着（0=无）。
+ * 用于「同 scan 松开」：只有影子该 bit 确实来自这些候选位、且 raw 已全松时才清除，
+ * VIA 把修饰键移到非候选位时不会误清（复审 I-6）。 */
+
+static int8_t mod_pos_index(uint8_t row, uint8_t col) {
+    for (uint8_t i = 0; i < VIM_MOD_POS_COUNT; i++) {
+        if (vim_mod_positions[i][0] == row && vim_mod_positions[i][1] == col) return (int8_t)i;
+    }
+    return -1;
+}
+
+void vim_shadow_pos_update(uint8_t row, uint8_t col, uint16_t keycode, bool pressed) {
+    int8_t idx = mod_pos_index(row, col);
+    if (idx < 0) return;
+    if (!pressed) {
+        shadow_pos_bit[idx] = 0;
+        return;
+    }
+    uint8_t bit = modbit_of_keycode(keycode);
+    if (!bit && row == 3 && col == 0) bit = MOD_BIT_LCTRL; /* Caps 物理位 = 左 Ctrl */
+    shadow_pos_bit[idx] = bit;
+}
+
 uint8_t vim_mods_effective(void) {
-    /* 影子是顺序路径的主判断（§2.10.1）；raw 只覆盖它确实能观测到的物理修饰位，
-     * 用于同 scan 补判（修饰刚按下/刚松开而事件顺序滞后）。
-     * 无矩阵几何时 known=0，全部退回影子（I-8）。 */
-    uint8_t known = vim_platform_raw_known_mask();
-    uint8_t raw   = vim_platform_raw_mods();
-    return (uint8_t)((shadow_mods & (uint8_t)~known) | raw);
+    /* §2.10.1：影子为主；§2.10.2：raw 只对「当前 keymap 下确实映射为修饰键」的
+     * known 位做同 scan 补判（按下补上、刚松开时按来源清掉）。
+     * 无矩阵几何（known=0）时完全退回影子（I-8 / 复审 I-6）。 */
+    uint8_t known = 0;
+    uint8_t raw   = raw_scan(&known);
+    uint8_t mods  = shadow_mods;
+#if defined(MATRIX_ROWS) && defined(MATRIX_COLS)
+    if (!known) return shadow_mods;
+    mods |= raw; /* 同 scan 刚按下：补 known 位 */
+    for (uint8_t i = 0; i < VIM_MOD_POS_COUNT; i++) {
+        uint8_t src = shadow_pos_bit[i];
+        if (!src || (raw & src)) continue;
+        /* 该来源位 raw 已松开：若无同 bit 的其它来源仍按着，则清掉影子旧值 */
+        bool other = false;
+        for (uint8_t j = 0; j < VIM_MOD_POS_COUNT; j++) {
+            if (j == i || shadow_pos_bit[j] != src) continue;
+            uint8_t rj = vim_mod_positions[j][0];
+            uint8_t cj = vim_mod_positions[j][1];
+            if (raw_matrix[rj] & ((matrix_row_t)1 << cj)) {
+                other = true;
+                break;
+            }
+        }
+        if (!other) mods &= (uint8_t)~src;
+    }
+#else
+    (void)known;
+    (void)raw;
+#endif
+    return mods;
 }
 
 bool vim_shift_effective(void) { return (vim_mods_effective() & (MOD_BIT_LSHIFT | MOD_BIT_RSHIFT)) != 0; }

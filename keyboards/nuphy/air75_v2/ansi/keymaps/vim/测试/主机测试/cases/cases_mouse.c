@@ -220,7 +220,6 @@ TEST("H-4.3-01", "鼠标 Shift+J/K 同 scan：raw 补判为滚轮（不是字符
     h_release(POS_J);
     h_release(POS_LSFT);
     EXPECT_LAYER(1u << L_MOUSE);
-    H_CHECK(h_has_chord_since(0, 0, 0) || 1); /* J 不产生键盘键 */
     bool wheel = false;
     for (int i = 0; i < h_frame_count(); i++) {
         const frame_t *f = h_frame(i);

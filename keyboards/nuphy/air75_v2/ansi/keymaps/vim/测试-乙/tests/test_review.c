@@ -126,9 +126,12 @@ TEST(R_N5_G_CTRL, "评审-N5", "N-5 g+Ctrl：Ctrl+g 不置前缀（按 BASE 透�
     hk_tap(K_G);
     hk_expect_actions("CTL+G");
 }
-TEST(R_I6_CTRL_ARROW_COUNT, "评审-I6", "I-6 Ctrl+方向 count：3 次 Shift+Left 后 Ctrl+X 只一次") {
+TEST(R_I6_CTRL_ARROW_COUNT, "评审-I6", "I-6 Visual count：3h → 3 次 Shift+Left，Ctrl+X 只一次") {
     hk_begin(0); to_normal();
     hk_tap(K_V); hk_tap(K_3); hk_tap(K_H); hk_tap(K_D);
+    unsigned sl = 0, n = hk_action_count();
+    for (unsigned i = 0; i < n; i++) { uint16_t k; uint8_t m; hk_action_at(i, &k, &m); if (k == KC_LEFT && m == MOD_LSFT) sl++; }
+    if (sl != 3) hk_fail("期望 3 次 Shift+Left，实际 %u", sl);
     hk_expect_last_action("CX");
 }
 TEST(R_I8_VLINE_Y_RETURN, "评审-I8", "I-8 VLINE y 回位：Ctrl+C,Esc,Up×N") {
@@ -151,6 +154,57 @@ TEST(R_I9_INSERT_FILTER, "评审-I9", "I-9 计数插入过滤：修饰不当作�
     if (n != 4) hk_fail("期望 4 个动作（3A+Left），实际 %u（修饰键不得被当字符重放）", n);
 }
 
+TEST(R_KB_PAIR, "评审-重识别", "QK_KB press 命中、release 不产生宿主键帧/不残留") {
+    hk_begin(0); to_normal();
+    hk_press(KP(0, 3)); /* MAC_TASK：press 段必须进原厂处理器 */
+    if (hk_custom_code_hits() < 1) hk_fail("press 段未命中原厂自定义码处理器");
+    hk_release(KP(0, 3)); /* release 段允许再次进处理器（成对），但不得发宿主键 */
+    if (hk_action_count() != 0) hk_fail("自定义码产生了宿主键动作（%u）", hk_action_count());
+    for (unsigned i = 0; i < hf_count(); i++)
+        if (hf_at(i)->kind != HF_KBD) hk_fail("残留 consumer/system 报告（kind=%d）", hf_at(i)->kind);
+    if (hk_mods() != 0) hk_fail("release 后残留修饰 0x%02X", hk_mods());
+    if (hk_kbd_nkeys() != 0) hk_fail("release 后键盘报告仍按住键");
+}
+
+TEST(R_MOUSE_MOD_EXIT, "评审-插入态", "鼠标修饰键退出回 Insert：不产生会话补偿动作") {
+    hk_begin(0);
+    hk_tap(K_A); /* 进入 Insert 会话（用户实时键入） */
+    to_normal(); /* 注意：A 在 Insert，Esc 后进 Normal */
+    hk_tap(K_I); /* 再进 Insert */
+    hk_tap(K_B);
+    hk_press(K_RALT); hk_tap(K_M); hk_release(K_RALT); /* 鼠标 */
+    hk_press(K_LCTL); hk_release(K_LCTL);              /* 退出回 Insert */
+    hk_expect_layer(0);
+    /* README §2.7.2：非空插入（已打 A）按 Esc 退出补 1 个 Left，之后打 B */
+    if (hk_action_count() != 3) hk_fail("期望 3 个动作（A、Left、B），实际 %u", hk_action_count());
+    hk_expect_action_at(0, "A");
+    hk_expect_action_at(1, "LEFT");
+    hk_expect_action_at(2, "B");
+}
+TEST(R_VLINE_MOUSE_Y, "评审-可视", "VLINE 进鼠标再退出后 y：仍按行级回位（Ctrl+C,Esc,Up×N）") {
+    hk_begin(0); to_normal();
+    hk_press(K_LSFT); hk_tap(K_V); hk_release(K_LSFT); /* VLINE */
+    hk_press(K_RALT); hk_tap(K_M); hk_release(K_RALT); /* 鼠标 */
+    hk_tap(K_ESC);                                      /* 退出 -> VLINE */
+    hk_expect_layer(13);
+    hk_tap(K_Y);
+    hk_expect_last_action("UP");
+}
+TEST(R_3DL_COUNT, "评审-操作符", "3dl：操作符取消、3 成为新 count（3 次右移）") {
+    hk_begin(0); to_normal();
+    hk_tap(K_3); hk_tap(K_D); hk_tap(K_L);
+    hk_expect_actions("RGHT,RGHT,RGHT");
+    hk_expect_layer(8);
+}
+TEST(R_VLINE_4646, "评审-VLINE", "VLINE Shift+4/6（$/^）不发键") {
+    hk_begin(0); to_normal();
+    hk_press(K_LSFT); hk_tap(K_V); hk_release(K_LSFT);
+    hk_expect_actions("HOME,HOME,SE");
+    hk_press(K_LSFT); hk_tap(K_4); hk_release(K_LSFT);
+    hk_press(K_LSFT); hk_tap(K_6); hk_release(K_LSFT);
+    hk_expect_actions("HOME,HOME,SE"); /* 行范围不变：不得新增扩选/移动动作 */
+}
+
 const hk_test_t hk_tests_review[] = {
     REG(R_G_J, "评审-g前缀", "g 后接 j"),
     REG(R_G_SHIFT_G, "评审-g前缀", "g 后接 Shift+G"),
@@ -170,5 +224,10 @@ const hk_test_t hk_tests_review[] = {
     REG(R_I6_CTRL_ARROW_COUNT, "评审-I6", "Ctrl+方向 count"),
     REG(R_I8_VLINE_Y_RETURN, "评审-I8", "VLINE y 回位"),
     REG(R_I9_INSERT_FILTER, "评审-I9", "计数插入过滤"),
+    REG(R_KB_PAIR, "评审-重识别", "QK_KB press/release 成对"),
+    REG(R_MOUSE_MOD_EXIT, "评审-插入态", "鼠标修饰退出回 Insert"),
+    REG(R_VLINE_MOUSE_Y, "评审-可视", "VLINE 鼠标往返后 y 回位"),
+    REG(R_3DL_COUNT, "评审-操作符", "3dl 带 count"),
+    REG(R_VLINE_4646, "评审-VLINE", "VLINE Shift+4/6 不发键"),
 };
 const unsigned hk_tests_review_n = sizeof(hk_tests_review) / sizeof(hk_tests_review[0]);
