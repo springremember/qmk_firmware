@@ -652,6 +652,10 @@ bool     h_impl_present(void) { return g_has_impl; }
 
 void h_probe_keycode(uint16_t keycode, bool pressed) { default_action(keycode, pressed); }
 
+void h_dispatch_keycode(uint8_t row, uint8_t col, uint16_t keycode, bool pressed) {
+    dispatch(row, col, pressed, keycode);
+}
+
 /* ------------------------------------------------------------------------- */
 /* 帧访问与格式化                                                             */
 /* ------------------------------------------------------------------------- */
@@ -1008,6 +1012,14 @@ int h_count_key_press_since(int mark, uint16_t kc) {
         if (f->type == FRAME_KBD && f->keys[0] == kc && f->keys[1] == 0) n++;
     }
     return n;
+}
+
+int h_find_chord_index(int mark, uint8_t mods, uint16_t kc) {
+    for (int i = (mark < 0 ? 0 : mark); i < g_frame_count; i++) {
+        const frame_t *f = &g_frames[i];
+        if (f->type == FRAME_KBD && f->mods == mods && f->keys[0] == kc && f->keys[1] == 0) return i;
+    }
+    return -1;
 }
 
 int h_count_consumer_since(int mark, uint16_t usage) {

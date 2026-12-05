@@ -75,6 +75,9 @@ uint16_t h_last_keycode(void); /* 最近一次事件解析出的键码 */
 bool     h_last_consumed(void);/* 最近一次事件是否被实现吞掉 */
 bool     h_impl_present(void); /* 被测实现是否提供 process_record_user */
 
+/* 直接派发任意键码（用于重识别/分支顺序测试：绕过层表解析） */
+void h_dispatch_keycode(uint8_t row, uint8_t col, uint16_t keycode, bool pressed);
+
 /* 直接跑 QMK 默认动作（不经过实现），供夹具自检验证 MO/TO/修饰等原语 */
 void h_probe_keycode(uint16_t keycode, bool pressed);
 
@@ -115,6 +118,7 @@ void h_sync_cursor(void);
 bool     h_has_chord_since(int mark, uint8_t mods, uint16_t kc);
 int      h_count_key_press_since(int mark, uint16_t kc);
 int      h_count_consumer_since(int mark, uint16_t usage);
+int      h_find_chord_index(int mark, uint8_t mods, uint16_t kc);
 uint32_t h_wait_ms_total(void);
 
 /* 灯光 */

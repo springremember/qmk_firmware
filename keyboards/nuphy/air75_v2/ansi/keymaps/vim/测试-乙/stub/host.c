@@ -114,8 +114,10 @@ void hk_begin(int win) {
     hk_stub_reset();
 }
 
+void hk_raw_disable(bool disable) { g_raw_available = !disable; }
+
 void hk_press(keypos_t p) {
-    raw_matrix[p.row] |= (matrix_row_t)1 << p.col;
+    if (g_raw_available) raw_matrix[p.row] |= (matrix_row_t)1 << p.col;
     matrix[p.row] |= (matrix_row_t)1 << p.col;
     hk_inject(p, true);
 }
@@ -134,6 +136,7 @@ void hk_tap_dur(keypos_t p, uint32_t ms) {
     hk_release(p);
 }
 void hk_raw_set(keypos_t p, bool down) {
+    if (!g_raw_available) return;
     if (down) raw_matrix[p.row] |= (matrix_row_t)1 << p.col;
     else raw_matrix[p.row] &= ~((matrix_row_t)1 << p.col);
 }

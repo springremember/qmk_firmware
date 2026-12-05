@@ -12,6 +12,9 @@
 
 void h_register_case(const char *id, const char *name, void (*fn)(void));
 
+/* 组合矩阵基线（cases_matrix.c）：create=1 写基线，否则比对并返回 NEW-FAIL 数 */
+int h_matrix_run(const char *path, int create);
+
 #define TEST(id_, name_, fn_)                                              \
     static void fn_(void);                                                 \
     static void __attribute__((constructor)) reg_##fn_(void) {             \

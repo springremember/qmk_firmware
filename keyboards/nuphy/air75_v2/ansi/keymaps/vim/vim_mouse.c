@@ -38,15 +38,30 @@ static uint16_t arrow_to_ms(uint16_t kc) {
 }
 
 static uint8_t mouse_native_held; /* 原生处理（按钮/指针）的按住计数 */
-static bool    mouse_dir_held;    /* 物理方向键映射的指针按住 */
+static uint8_t mouse_dir_mask;    /* 物理方向键映射的指针按住位（按 MS 码区分） */
+
+static uint8_t dir_bit(uint16_t ms) {
+    switch (ms) {
+        case MS_LEFT: return 1 << 0;
+        case MS_DOWN: return 1 << 1;
+        case MS_UP:   return 1 << 2;
+        case MS_RGHT: return 1 << 3;
+        default:      return 0;
+    }
+}
+
+/* 物理方向键 release（由消费栈配对后回调）：按码清对应位（评审-2 I-11） */
+void vim_mouse_dir_released(uint16_t ms) {
+    mouse_dir_mask &= (uint8_t)~dir_bit(ms);
+}
 
 void vim_mouse_release_all(void) {
     /* 先判断是否需要向宿主补发归零报告；没按过任何鼠标键时不要发空帧
      * （Esc 退出等要求零帧）。 */
-    bool active = mouse_dir_held || mouse_native_held > 0;
+    bool active = mouse_dir_mask || mouse_native_held > 0;
     mousekey_clear(); /* 松开所有鼠标键/指针/滚轮 */
     if (active) mousekey_send();
-    mouse_dir_held   = false;
+    mouse_dir_mask    = 0;
     mouse_native_held = 0;
 }
 
@@ -119,7 +134,7 @@ bool vim_mouse_process(uint16_t keycode, keyrecord_t *record) {
             uint16_t ms   = arrow_to_ms(base);
             if (ms) {
                 vim_consume_push(row, col, VIM_REL_MOUSE_DIR, ms, VIM_LAYER_MOUSE);
-                mouse_dir_held = true;
+                mouse_dir_mask |= dir_bit(ms);
                 mousekey_on((uint8_t)ms);
                 mousekey_send();
             } else {
@@ -177,7 +192,7 @@ bool vim_mouse_process(uint16_t keycode, keyrecord_t *record) {
         vim_mouse_release_all();
         layer_move(mouse_return_layer);
         vim_consume_push(row, col, VIM_REL_PASSTHRU, keycode, mouse_return_layer);
-        register_code(keycode);
+        register_code16(keycode); /* 16 位，防 QK_KB 被截断（I-02） */
         return false;
     }
 

@@ -421,16 +421,19 @@ TEST("H-2.7.1-05", "非空插入 Esc 补恰好 1 个 Left", insert_nonempty) {
     EXPECT_LAYER(1u << L_NORMAL);
 }
 
-TEST("H-2.7.3-01", "3i：文本插 3 遍（不重发入口），最后补 1 个 Left", insert_3i) {
+TEST("H-2.7.3-01", "3i：用户 1 遍 + 重放 N−1=2 遍，最后补 1 个 Left", insert_3i) {
     SETUP_MAC();
     ENTER_NORMAL();
     h_tap(POS_3);
     h_tap(POS_I);
-    h_tap(POS_X); /* 用户输入 1 个字符 */
+    int start = h_mark();
+    h_tap(POS_X); /* 用户实时打 1 遍 */
     h_sync_cursor();
-    h_tap(POS_ESC);
-    EXPECT_KEYS("X X X LEFT");
-    EXPECT_LAYER(1u << L_NORMAL);
+    h_tap(POS_ESC); /* 重放 N−1=2 遍 + Left */
+    EXPECT_KEYS("X X LEFT");
+    H_CHECK(h_count_key_press_since(start, KC_X) == 3); /* 总计 1+2 遍 */
+    EXPECT_HIGHEST(L_NORMAL);
+    EXPECT_LAYER_HAS(L_NORMAL);
 }
 
 TEST("H-2.7.3-02", "3a：入口只发一次 Right，文本 3 遍 + Left", insert_3a) {
@@ -441,7 +444,7 @@ TEST("H-2.7.3-02", "3a：入口只发一次 Right，文本 3 遍 + Left", insert
     h_tap(POS_X);
     h_sync_cursor();
     h_tap(POS_ESC);
-    EXPECT_KEYS("X X X LEFT");
+    EXPECT_KEYS("X X LEFT"); /* 用户 1 遍已发，重放 N−1=2 遍 */
     /* 入口 Right 只在开始时出现一次 */
     H_CHECK(h_count_key_press_since(0, KC_RGHT) == 1);
 }
@@ -451,10 +454,11 @@ TEST("H-2.7.3-03", "3o：每遍重发入口（End,Shift+Enter），共 3 遍 + L
     ENTER_NORMAL();
     h_tap(POS_3);
     h_tap(POS_O);
-    h_tap(POS_X);
+    h_tap(POS_X); /* 用户 1 遍（含入口） */
     h_sync_cursor();
     h_tap(POS_ESC);
-    EXPECT_KEYS("END LSFT+ENTER X END LSFT+ENTER X END LSFT+ENTER X LEFT");
+    /* 重放 N−1=2 遍，每遍重发入口（End,Shift+Enter） */
+    EXPECT_KEYS("END LSFT+ENTER X END LSFT+ENTER X LEFT");
     EXPECT_LAYER(1u << L_NORMAL);
 }
 
@@ -468,7 +472,7 @@ TEST("H-2.7.3-04", "3O：每遍重发入口（Home,Shift+Enter,Up）", insert_3O
     h_tap(POS_X);
     h_sync_cursor();
     h_tap(POS_ESC);
-    EXPECT_KEYS("HOME LSFT+ENTER UP X HOME LSFT+ENTER UP X HOME LSFT+ENTER UP X LEFT");
+    EXPECT_KEYS("HOME LSFT+ENTER UP X HOME LSFT+ENTER UP X LEFT"); /* 用户 1 遍 + 重放 2 遍 */
     EXPECT_LAYER(1u << L_NORMAL);
 }
 

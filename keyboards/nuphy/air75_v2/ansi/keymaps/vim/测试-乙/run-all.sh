@@ -195,7 +195,7 @@ step_host() {
     if ! gcc "${CFLAGS[@]}" "${TCF[@]}" "$out/probe.c" ${extra[@]+"${extra[@]}"} \
             stub/qmk_stub.c stub/weak.c stub/host.c \
             tests/test_table.c tests/test_esc_normal.c tests/test_ops_visual.c \
-            tests/test_mouse_altfn_led.c tests/main.c \
+            tests/test_mouse_altfn_led.c tests/test_review.c tests/main.c \
             -o "$out/host" > "$out/host-build.log" 2>&1; then
         say "[FAIL] 主机套件编译/链接失败（实现无法用 QMK stub 编译，或缺少实现文件）："
         show_log "$out/host-build.log"

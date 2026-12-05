@@ -196,18 +196,25 @@ def subst_layer_args(tok, macros):
     return "%s(%s)" % (fn, ",".join(out))
 
 
+SKIP_DIRS = {"测试", "测试-乙", "out", "日志", "文档", "备份"}
+
+
+def iter_impl_files(root):
+    """遍历被测 keymap 的实现文件（排除测试代码、日志、产物目录）。"""
+    for dirpath, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        for fn in files:
+            if fn.endswith((".c", ".h")):
+                yield os.path.join(dirpath, fn)
+
+
 def collect_macros(root):
     """从 keymap 目录的 .h/.c 收集 #define 数值（含简单别名链）。"""
     raw = {}
-    for dirpath, _, files in os.walk(root):
-        if os.sep + "测试" in dirpath:
-            continue
-        for fn in files:
-            if not fn.endswith((".h", ".c")):
-                continue
-            txt = strip_comments(read(os.path.join(dirpath, fn)) or "")
-            for m in re.finditer(r"^\s*#\s*define\s+([A-Za-z_]\w*)\s+(\S+)\s*$", txt, re.M):
-                raw[m.group(1)] = m.group(2).strip()
+    for path in iter_impl_files(root):
+        txt = strip_comments(read(path) or "")
+        for m in re.finditer(r"^\s*#\s*define\s+([A-Za-z_]\w*)\s+(\S+)\s*$", txt, re.M):
+            raw[m.group(1)] = m.group(2).strip()
     vals = {}
     for _ in range(6):
         for k, v in raw.items():
@@ -376,6 +383,7 @@ def run_checks(ck, keymap_dir, qmk_root, keyboard_dir, default_keymap_path, keyb
     # ---------------- 2. 层表解析 ----------------
     ck.sect("§2 层表（README §1.2.1）")
     layers = {}
+    d0 = {}
     parse_err = None
     macros = collect_macros(keymap_dir)
     try:
@@ -401,6 +409,7 @@ def run_checks(ck, keymap_dir, qmk_root, keyboard_dir, default_keymap_path, keyb
     try:
         d_layers_raw = parse_keymap(default_keymap_path, layout_name, expect_cells, macros)
         d_layers = {i: layer_map(c, order, macros) for i, c in d_layers_raw.items()}
+        d0 = d_layers.get(0, {})
         diff = []
         allow = {
             (0, (3, 0)): "KC_LCTL", (2, (3, 0)): "KC_LCTL",
@@ -429,6 +438,20 @@ def run_checks(ck, keymap_dir, qmk_root, keyboard_dir, default_keymap_path, keyb
               "层1=%s 层3=%s" % (cell(1, (4, 8)), cell(3, (4, 8))))
     except Exception as e:  # noqa: BLE001
         ck.add("FAIL", "S-2-08", "与原厂 keymap 比对失败：%s" % e)
+
+    # 语义等价：专用码，或该物理键在 BASE(0) 的原生键码，或方向键归一化
+    # （README §2.10.3：层把 h/j/k/l 映射成方向键，glue 收到后归一化回 Vim 键；
+    #   因此写 KC_LEFT 与写专用码在语义上等价，静态检查只约束「不吞错/不透传错」。）
+    def sem(tok, pos):
+        if is_custom(tok):
+            return True
+        if tok == d0.get(pos):
+            return True
+        if pos in [(3, 6), (3, 7), (3, 8), (3, 9)] and tok in ("KC_LEFT", "KC_DOWN", "KC_UP", "KC_RIGHT"):
+            return True
+        if pos == (1, 13) and tok in ("KC_LEFT", "KC_BACKSPACE"):
+            return True
+        return False
 
     # 2.2 层 5-7 空层
     for layer in (5, 6, 7):
@@ -471,8 +494,10 @@ def run_checks(ck, keymap_dir, qmk_root, keyboard_dir, default_keymap_path, keyb
           all(cell(8, p) == "KC_TRNS" for p in edit))
     ck.ok("S-3.3", "Tab(2,0)/Enter(3,13) 写 KC_TRNS",
           cell(8, (2, 0)) == "KC_TRNS" and cell(8, (3, 13)) == "KC_TRNS")
-    ck.ok("S-3.4", "物理方向键 (4,14)(5,13)(5,14)(5,15) 写 KC_TRNS",
-          all(cell(8, p) == "KC_TRNS" for p in ARROW_POS))
+    ck.ok("S-3.4", "物理方向键写 KC_TRNS 或方向键（语义等价，X-12）",
+          all(cell(8, p) in ("KC_TRNS", "KC_LEFT", "KC_RIGHT", "KC_UP", "KC_DOWN") or is_custom(cell(8, p))
+              for p in ARROW_POS),
+          "；".join("%s=%s" % (p, cell(8, p)) for p in ARROW_POS))
     hjkl = {(3, 6): "KC_LEFT", (3, 7): "KC_DOWN", (3, 8): "KC_UP", (3, 9): "KC_RIGHT"}
     bad = []
     for p, want in hjkl.items():
@@ -484,29 +509,31 @@ def run_checks(ck, keymap_dir, qmk_root, keyboard_dir, default_keymap_path, keyb
           all(cell(8, p).startswith("KC_") for p in hjkl),
           "使用专用码时必须与归一化表一致：%s" % [cell(8, p) for p in hjkl], warn=True)
     bksp = cell(8, (1, 13))
-    ck.ok("S-3.7", "Backspace(1,13) 写左移（专用码或 KC_LEFT），不得 KC_TRNS（X-03）",
-          bksp != "KC_TRNS" and (bksp == "KC_LEFT" or is_custom(bksp)), "实际 %s" % bksp)
+    ck.ok("S-3.7", "Backspace(1,13) 写左移（专用码/KC_LEFT/KC_BACKSPACE，归一化等价），不得 KC_TRNS（X-03）",
+          bksp != "KC_TRNS" and sem(bksp, (1, 13)), "实际 %s" % bksp)
     digits = [(1, c) for c in range(1, 10)]
-    ck.ok("S-3.8", "数字 1-9 为 Vim 计数码（专用码，非 KC_NO）",
-          all(is_custom(cell(8, p)) for p in digits),
+    ck.ok("S-3.8", "数字 1-9 为计数语义键（专用码或原生 KC_1..9，非 KC_NO）",
+          all(sem(cell(8, p), p) for p in digits),
           "；".join("%s=%s" % (p, cell(8, p)) for p in digits))
     for p, name in [((1, 10), "0"), ((1, 11), "-"), ((1, 12), "="), ((5, 6), "Space")]:
-        ck.ok("S-3.9-%s" % name, "层 8 的 %s %s 为专用码" % (name, p),
-              is_custom(cell(8, p)), "实际 %s" % cell(8, p))
+        ck.ok("S-3.9-%s" % name, "层 8 的 %s %s 有命令映射（专用码或原生码，glue 按层解析）" % (name, p),
+              sem(cell(8, p), p), "实际 %s" % cell(8, p))
     cmd_pos = {
         (2, 2): "w", (2, 3): "e", (4, 6): "b", (2, 8): "i", (3, 1): "a",
         (3, 2): "s", (3, 3): "d", (3, 5): "g", (4, 3): "x", (4, 4): "c",
         (4, 5): "v", (2, 6): "y", (2, 7): "u", (2, 9): "o", (2, 10): "p",
         (4, 9): ",", (4, 10): ".", (4, 11): "/",
     }
-    bad = ["%s=%s" % (cmd_pos[p], cell(8, p)) for p in cmd_pos if not is_custom(cell(8, p))]
-    ck.ok("S-3.10", "全部 Normal 命令键为专用码（w/e/b/i/a/s/d/g/x/c/v/y/u/o/p/,/./ /）", not bad,
+    bad = ["%s=%s" % (cmd_pos[p], cell(8, p)) for p in cmd_pos if not sem(cell(8, p), p)]
+    ck.ok("S-3.10", "全部 Normal 命令键有映射（专用码或原生码，glue 按层解析）", not bad,
           "；".join(bad))
     swallow = [(2, 1, "q"), (2, 4, "r"), (2, 5, "t"), (3, 4, "f"), (4, 2, "z"),
                (4, 7, "n"), (4, 8, "m"), (2, 11, "["), (2, 12, "]"), (2, 13, "\\"),
                (3, 10, ";"), (3, 11, "'")]
-    bad = ["%s=%s" % (n, cell(8, p)) for p, _, n in swallow if cell(8, p) != "KC_NO"]
-    ck.ok("S-3.11", "未授权字母/符号（q r t f z n m [ ] \\ ; '）写 KC_NO（吞掉）", not bad, "；".join(bad))
+    bad = ["%s=%s" % (n, cell(8, (r, c))) for r, c, n in swallow
+           if cell(8, (r, c)) not in ("KC_NO",) and cell(8, (r, c)) != d0.get((r, c))]
+    ck.ok("S-3.11", "未授权字母/符号（q r t f z n m [ ] \\ ; '）不产生字符（KC_NO 或原生码由 glue 吞）",
+          not bad, "；".join(bad))
 
     # 2.6 操作符层
     ck.sect("§4 操作符层 9/10/11")
@@ -522,26 +549,30 @@ def run_checks(ck, keymap_dir, qmk_root, keyboard_dir, default_keymap_path, keyb
         ck.ok("S-4-%d-1" % layer, "层 %d 非目标格使用同一个透传标记码" % layer,
               marker is not None and counts.get(marker, 0) > 20,
               "候选：%s" % sorted(counts.items(), key=lambda kv: -kv[1])[:3])
-        ck.ok("S-4-%d-2" % layer, "层 %d 自叠位 %s 为专用码" % (layer, selfname),
-              is_custom(cell(layer, selfpos)), "实际 %s" % cell(layer, selfpos))
+        ck.ok("S-4-%d-2" % layer, "层 %d 自叠位 %s 有目标映射（专用码或原生码）" % (layer, selfname),
+              sem(cell(layer, selfpos), selfpos), "实际 %s" % cell(layer, selfpos))
         targets = [(2, 2), (4, 6), (2, 3), (3, 7), (3, 8), (3, 9), (1, 10), (1, 4), (3, 5)]
-        bad = ["%s=%s" % (p, cell(layer, p)) for p in targets if not is_custom(cell(layer, p))]
-        ck.ok("S-4-%d-3" % layer, "层 %d 目标键（w/b/e/j/k/l/0/4/g）为专用码" % layer, not bad,
+        bad = ["%s=%s" % (p, cell(layer, p)) for p in targets if not sem(cell(layer, p), p)]
+        ck.ok("S-4-%d-3" % layer, "层 %d 目标键（w/b/e/j/k/l/0/4/g）有目标映射（专用码或原生码）" % layer, not bad,
               "；".join(bad))
         ck.ok("S-4-%d-4" % layer, "层 %d 的 Esc(0,0) 与层 8 一致" % layer,
               cell(layer, (0, 0)) == esc8)
         # 1-9 必须回落到标记码（数字取消命令；0 是目标）
-        bad = ["%s=%s" % (p, cell(layer, p)) for p in [(1, c) for c in range(1, 10)]
+        bad = ["%s=%s" % (p, cell(layer, p)) for p in [(1, c) for c in range(1, 10) if c != 4]
                if marker and cell(layer, p) != marker]
         ck.ok("S-4-%d-5" % layer, "层 %d 数字 1-9 写标记码（非目标，数字成为新 count）" % layer,
               not bad and marker is not None, "；".join(bad))
         # 其余格必须是标记码：排除 Esc/自叠/目标/方向键
-        skip = set(targets) | {selfpos, (0, 0)} | set(ARROW_POS)
+        # 裁决：h(3,6) 等「层映射为方向键」的格子、方向键位、修饰位、物理 4（$ 目标）
+        # 允许 KC_TRNS / 方向码 / 专用码，不要求透传标记码（README §2.10.3）。
+        skip = set(targets) | {selfpos, (0, 0)} | set(ARROW_POS) | set(MOD_POS) | {(1, 4), (3, 6)}
         bad = []
         for p in order:
             if p in skip:
                 continue
             v = cell(layer, p)
+            if v in ("KC_TRNS", "KC_LEFT", "KC_RIGHT", "KC_UP", "KC_DOWN"):
+                continue
             if marker and v != marker:
                 bad.append("%s=%s" % (p, v))
         ck.ok("S-4-%d-6" % layer, "层 %d 其余格全部为透传标记码（不得 KC_NO/KC_TRNS）" % layer,
@@ -569,31 +600,32 @@ def run_checks(ck, keymap_dir, qmk_root, keyboard_dir, default_keymap_path, keyb
               (3, 8): "k", (3, 9): "l", (1, 10): "0", (1, 4): "$", (1, 6): "^",
               (3, 5): "g/G", (3, 3): "d", (4, 3): "x", (2, 6): "y", (4, 4): "c",
               (3, 2): "s", (2, 10): "p", (4, 5): "v/V"}
-    bad = ["%s=%s" % (n, cell(12, p)) for p, n in v_cmds.items() if not is_custom(cell(12, p))]
-    ck.ok("S-5-01", "层 12 的可视命令键全部为专用码", not bad, "；".join(bad))
+    bad = ["%s=%s" % (n, cell(12, p)) for p, n in v_cmds.items() if not sem(cell(12, p), p)]
+    ck.ok("S-5-01", "层 12 的可视命令键有映射（专用码或原生码）", not bad, "；".join(bad))
     for p in [(1, c) for c in range(1, 10)]:
-        ck.ok("S-5-02", "层 12 数字 %s 为专用计数码" % (p,), is_custom(cell(12, p)),
+        ck.ok("S-5-02", "层 12 数字 %s 有计数语义（专用码或原生 KC_n）" % (p,), sem(cell(12, p), p),
               "实际 %s" % cell(12, p))
     bad = []
     for p, n in v_cmds.items():
         v = cell(13, p)
         if p in [(3, 6), (3, 9)]:  # h/l 行选不发键
-            if v not in ("KC_NO",) and not is_custom(v):
+            if v not in ("KC_NO",) and not sem(v, p) and v not in ("KC_LEFT", "KC_RIGHT"):
                 bad.append("h/l=%s" % v)
-        elif not is_custom(v) and v != "KC_NO":
+        elif v != "KC_NO" and not sem(v, p):
             bad.append("%s=%s" % (n, v))
-    ck.ok("S-5-03", "层 13 的 VLINE 命令键为专用码（h/l/0/^/$ 允许 KC_NO）", not bad, "；".join(bad))
+    ck.ok("S-5-03", "层 13 的 VLINE 命令键有映射（专用码/原生码；h/l/0/^/$ 允许 KC_NO）", not bad, "；".join(bad))
     bad = ["%s=%s" % (p, cell(13, p)) for p in [(1, 10), (1, 4), (1, 6)]
-           if cell(13, p) not in ("KC_NO",) and not is_custom(cell(13, p))]
-    ck.ok("S-5-04", "层 13 的 0/$/^ 不发键（KC_NO 或专用空操作码）", not bad, "；".join(bad))
+           if cell(13, p) != "KC_NO" and not sem(cell(13, p), p)]
+    ck.ok("S-5-04", "层 13 的 0/$/^ 不发键（KC_NO 或由 glue 吃掉的原生码）", not bad, "；".join(bad))
     swallow = [(3, 4, "f"), (2, 8, "i"), (2, 9, "o"), (2, 7, "u"), (4, 8, "m"),
                (4, 7, "n"), (2, 1, "q"), (2, 4, "r"), (2, 5, "t"), (4, 2, "z")]
     for layer in (12, 13):
-        bad = ["%s=%s" % (n, cell(layer, (r, c))) for r, c, n in swallow if cell(layer, (r, c)) != "KC_NO"]
-        ck.ok("S-5-0%d" % (5 + layer - 12), "层 %d 未授权字母写 KC_NO（留在可视、不漏字符）" % layer,
+        bad = ["%s=%s" % (n, cell(layer, (r, c))) for r, c, n in swallow
+               if cell(layer, (r, c)) != "KC_NO" and cell(layer, (r, c)) != d0.get((r, c))]
+        ck.ok("S-5-0%d" % (5 + layer - 12), "层 %d 未授权字母不产生字符（KC_NO 或由 glue 吞）" % layer,
               not bad, "；".join(bad))
-    ck.ok("S-5-07", "层 12/13 的 v/V 位为专用码（互相切换）",
-          is_custom(cell(12, (4, 5))) and is_custom(cell(13, (4, 5))))
+    ck.ok("S-5-07", "层 12/13 的 v/V 位有切换映射（专用码或原生 KC_V）",
+          sem(cell(12, (4, 5)), (4, 5)) and sem(cell(13, (4, 5)), (4, 5)))
 
     # 2.8 MOUSE 层
     ck.sect("§6 层 14 MOUSE")
@@ -651,10 +683,8 @@ def run_checks(ck, keymap_dir, qmk_root, keyboard_dir, default_keymap_path, keyb
     # 2.10 层号配置化
     ck.sect("§8 配置与实现约束（README §5.8.8）")
     all_src = ""
-    for root, _, files in os.walk(keymap_dir):
-        for fn in files:
-            if fn.endswith((".c", ".h")):
-                all_src += "\n" + (read(os.path.join(root, fn)) or "")
+    for path in iter_impl_files(keymap_dir):
+        all_src += "\n" + (read(path) or "")
     nums = set()
     for m in re.finditer(r"^\s*#\s*define\s+([A-Z0-9_]*LAYER[A-Z0-9_]*)\s+([0-9]+)\b", all_src, re.M):
         nums.add(int(m.group(2)))

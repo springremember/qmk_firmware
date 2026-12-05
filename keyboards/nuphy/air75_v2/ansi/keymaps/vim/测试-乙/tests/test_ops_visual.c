@@ -239,7 +239,7 @@ TEST(H_VIS_YANK, "主机-Visual", "v y → Ctrl+C,Esc，回 NORMAL") {
     to_normal();
     hk_tap(K_V);
     hk_tap(K_Y);
-    hk_expect_actions("SR,CC,ESC");
+    hk_expect_actions("SR,CC,ESC,LEFT"); /* 右端选区：复制后补 Left×(hi-lo) 回位 */
     hk_expect_layer(8);
 }
 

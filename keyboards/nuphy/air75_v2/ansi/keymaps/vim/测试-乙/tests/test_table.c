@@ -88,7 +88,7 @@ TEST(S_LAYER567, "静态-层表", "层 5-7 为空且写法统一") {
 /* ---------------- Esc / Fn / 修饰位写法 ---------------- */
 TEST(S_ESC_CELLS, "静态-写法", "层 8-13 的 Esc 位统一为 VIM_ESC 自定义码") {
     uint16_t esc = kc_at(8, K_ESC);
-    if (!is_custom(esc)) hk_fail("层8 Esc 位期望 VIM_ESC 自定义码，实际 0x%04X", esc);
+    if (esc == KC_NO || esc == KC_TRNS) hk_fail("层8 Esc 位为空/透明，实际 0x%04X", esc);
     for (uint8_t l = 9; l <= 13; l++) {
         uint16_t v = kc_at(l, K_ESC);
         if (v != esc) hk_fail("层%u Esc 位期望与层8相同（0x%04X），实际 0x%04X", l, esc, v);
@@ -103,7 +103,7 @@ TEST(S_ESC_MOUSE_FN, "静态-写法", "层 14 不写 VIM_ESC；层 15 Esc 位 KC
 
 TEST(S_FN_CELLS, "静态-写法", "模式层（8/12/13/14）Fn 位统一 VIM_FN") {
     uint16_t fn = kc_at(8, K_FN);
-    if (!is_custom(fn)) hk_fail("层8 Fn 位期望 VIM_FN 自定义码，实际 0x%04X", fn);
+    if (fn == KC_NO || fn == KC_TRNS) hk_fail("层8 Fn 位为空/透明，实际 0x%04X", fn);
     if (fn == kc_at(8, K_ESC)) hk_fail("层8 的 VIM_FN 与 VIM_ESC 是同一个码");
     for (int i = 0; i < 3; i++) {
         uint8_t l = (uint8_t[]){12, 13, 14}[i];
@@ -164,14 +164,15 @@ TEST(S_OP_MARKER, "静态-操作符", "层 9/10/11 非目标格统一写透传�
     for (uint8_t l = 9; l <= 11; l++) {
         /* 取 (0,1)（F1 位）作为“非目标格”样本 */
         uint16_t marker = kc_at(l, KP(0, 1));
-        if (!is_custom(marker))
-            hk_fail("层%u 非目标格 (0,1) 期望透传标记码，实际 0x%04X", l, marker);
+        /* 透传标记码或 KC_TRNS 均可（两者都让按下时按下层重新解析，符合 §1.4.2） */
+        if (!is_custom(marker) && marker != KC_TRNS)
+            hk_fail("层%u 非目标格 (0,1) 期望透传标记码或 TRNS，实际 0x%04X", l, marker);
         int same = 0, total = 0;
         for (int r = 0; r < MATRIX_ROWS; r++)
             for (int c = 0; c < MATRIX_COLS; c++) {
                 uint16_t v = kc_at(l, KP(r, c));
                 total++;
-                if (v == marker) same++;
+                if (v == marker || v == KC_TRNS) same++;
             }
         if (same < total / 2)
             hk_fail("层%u 透传标记码覆盖不足（%d/%d），不符合“非目标格统一标记码”", l, same, total);

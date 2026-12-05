@@ -252,7 +252,8 @@ TEST("H-2.4.3-03", "VLINE c/s：删行、留空行（Shift+Enter,←）、进 In
 TEST("H-2.4.3-04", "VLINE UP 态（先 k）不补 Shift+→", vline_up_no_append) {
     SETUP_MAC();
     ENTER_VLINE();
-    h_tap(POS_K); /* 方向改为 UP */
+    h_tap(POS_K);      /* 方向改为 UP；本步的 LSFT+UP 属于前置，先同步游标 */
+    h_sync_cursor();
     int m = h_mark();
     h_tap(POS_D);
     EXPECT_KEYS("LCTL+X");

@@ -31,6 +31,7 @@ report_keyboard_t  keyboard_report;
 report_keyboard_t *keyboard_report_ptr = &keyboard_report;
 report_mouse_t     mouse_report;
 
+bool         g_raw_available = true;
 matrix_row_t raw_matrix[MATRIX_ROWS];
 matrix_row_t matrix[MATRIX_ROWS];
 
@@ -334,8 +335,10 @@ void register_code(uint16_t keycode) {
         else layer_on(l);
     } else if (keycode >= QK_DEF_LAYER && keycode < QK_TOGGLE_LAYER) {
         default_layer_set(1UL << (keycode & 0x1F));
-    } else if (keycode >= 0x7E00 && keycode <= 0x7E5F) {
-        /* 自定义码：真实路径由 process_record_kb 消费，这里兜底吞掉 */
+    } else if (keycode >= QK_KB_0 && keycode <= QK_USER_31) {
+        /* 16 位自定义码：等价原厂 ansi.c 的 QK_KB 处理（记录并吞掉） */
+        s_custom_hits++;
+        s_last_custom = keycode;
     } else {
         add_key(keycode);
         send_keyboard_report();
@@ -360,8 +363,8 @@ void unregister_code(uint16_t keycode) {
         layer_off(keycode & 0x1F);
     } else if (IS_QK_TO(keycode) || IS_QK_LAYER_MOD(keycode)) {
         /* TO 在抬起时不做动作（层已切走） */
-    } else if (keycode >= 0x7E00 && keycode <= 0x7E5F) {
-        /* 自定义码 */
+    } else if (keycode >= QK_KB_0 && keycode <= QK_USER_31) {
+        /* 自定义码：抬起不做动作 */
     } else {
         del_key(keycode);
         send_keyboard_report();
@@ -478,9 +481,10 @@ uint8_t rgb_matrix_get_mode(void) { return s_rgb_mode; }
 
 /* 原厂 rgb_matrix_indicators_kb（ansi.c:703-713）的等价模拟 */
 bool rgb_matrix_indicators_kb(void) {
-    s_rgb_in_kb = true;
-    bool r      = rgb_matrix_indicators_user();
+    /* 先以「user 渲染」身份调用（写 LED 记为 user），之后才是原厂 kb 行为（84 号置黑） */
     s_rgb_in_kb = false;
+    bool r      = rgb_matrix_indicators_user();
+    s_rgb_in_kb = true;
     s_rgb_user_return = r;
     if (!r) {
         s_rgb_user_false = true;
@@ -488,6 +492,7 @@ bool rgb_matrix_indicators_kb(void) {
     }
     /* 原厂随后画 BAT_NUM 电量数字（测试不模拟像素），并把 84 号置黑 */
     rgb_matrix_set_color(84, 0, 0, 0);
+    s_rgb_in_kb = false;
     return true;
 }
 

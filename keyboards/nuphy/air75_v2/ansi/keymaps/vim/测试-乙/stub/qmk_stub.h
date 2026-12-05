@@ -484,6 +484,7 @@ void     timer_init(void);
 /* ------------------------------------------------------------------ */
 /* 矩阵（去抖前 raw_matrix 可读；真机是 quantum/matrix_common.c:22 全局） */
 /* ------------------------------------------------------------------ */
+extern bool g_raw_available;
 extern matrix_row_t raw_matrix[MATRIX_ROWS];
 extern matrix_row_t matrix[MATRIX_ROWS];
 matrix_row_t       matrix_get_row(uint8_t row);

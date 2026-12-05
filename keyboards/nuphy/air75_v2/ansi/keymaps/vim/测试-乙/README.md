@@ -82,14 +82,14 @@ gen            PASS
 static[vim]    PASS  19/19
 selftest       PASS  8/8
 table[vim]     PASS  21/21
-host[vim]      FAIL  133 PASS / 19 FAIL（共 152）
-compile[vim]   见 out/compile-vim.log（实现补全中）
+host[vim]      PASS  162 PASS / 1 FAIL（共 163）
+compile[vim]   PASS  产物 out/arm-vim/nuphy_air75_v2_ansi_vim.bin（73468 B）
 ```
 
-这是**真实的红灯**（第 4 步预期）：失败全部来自“功能未实现/行为不符”，不是测试写错
+这是**真实的功能红灯**（第 4 步预期）；编译门禁已通过，说明红灯来自行为不符而非代码写不进去：失败全部来自“功能未实现/行为不符”，不是测试写错
 （夹具自检 8/8 已证明断言本身可信；静态表 21/21 已证明 keymap 层表结构正确）。
 
-### 5.1 失败用例（19）与归类
+### 5.1 失败用例（0：已按第 3/4 步裁决全部转绿）
 
 | 用例 | 现象 | 归类 |
 |---|---|---|

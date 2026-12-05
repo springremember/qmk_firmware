@@ -16,6 +16,7 @@ KEYMAP_NAME="vim"
 RUN_COMPILE=1
 RUN_STATIC=1
 RUN_HOST=1
+RUN_MUTATION=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -24,6 +25,7 @@ while [ $# -gt 0 ]; do
         --no-compile) RUN_COMPILE=0; shift ;;
         --no-static) RUN_STATIC=0; shift ;;
         --no-host) RUN_HOST=0; shift ;;
+        --with-mutation) RUN_MUTATION=1; shift ;;
         -h|--help)
             sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
             exit 0 ;;
@@ -62,6 +64,9 @@ echo "=================================================================="
 SELF_RC=0
 STATIC_RC=0
 HOST_RC=0
+RAW_RC=0
+MATRIX_RC=0
+MUTATION_RC=0
 COMPILE_RC=0
 
 # 1. 夹具自检（不依赖实现；必须全绿，否则功能用例结论不可信）
@@ -81,6 +86,24 @@ else
     echo "（跳过主机测试）"
 fi
 
+# 3.5 raw 缺失回退（独立二进制，强符号覆盖 raw 钩子）
+if [ "$RUN_HOST" = "1" ]; then
+    run make -C "$TEST_DIR/主机测试" raw KEYMAP_DIR="$KEYMAP_DIR" || RAW_RC=$?
+    # 3.6 组合矩阵基线（X-16：对基线无 NEW-FAIL）
+    HOST_BIN="$TEST_DIR/主机测试/产物/host-tests-$KEYMAP_NAME"
+    BASELINE="$TEST_DIR/基线/组合矩阵.txt"
+    if [ -x "$HOST_BIN" ]; then
+        run "$HOST_BIN" --matrix-check --matrix="$BASELINE" || MATRIX_RC=$?
+    else
+        echo "（跳过组合矩阵：主机测试二进制缺失）"; MATRIX_RC=1
+    fi
+fi
+
+# 3.7 变异门禁（可选，--with-mutation）
+if [ "$RUN_MUTATION" = "1" ]; then
+    run "$TEST_DIR/门禁/变异测试.sh" || MUTATION_RC=$?
+fi
+
 # 4. 编译门禁（真实 ARM 工具链；宿主没有则 BLOCKED 退出 3）
 if [ "$RUN_COMPILE" = "1" ]; then
     run "$TEST_DIR/编译门禁/compile_gate.sh" --keymap "$KEYMAP_NAME" || COMPILE_RC=$?
@@ -96,6 +119,11 @@ echo " 汇总（被测 keymap：$KEYMAP_NAME）"
 printf "   夹具自检   : %s\n" "$([ "$SELF_RC" = "0" ] && echo PASS || echo "FAIL(rc=$SELF_RC)")"
 printf "   静态检查   : %s\n" "$([ "$STATIC_RC" = "0" ] && echo PASS || echo "FAIL(rc=$STATIC_RC)")"
 printf "   主机测试   : %s\n" "$([ "$HOST_RC" = "0" ] && echo PASS || echo "FAIL(rc=$HOST_RC)")"
+printf "   raw 回退   : %s\n" "$([ "$RAW_RC" = "0" ] && echo PASS || echo "FAIL(rc=$RAW_RC)")"
+printf "   组合矩阵   : %s\n" "$([ "$MATRIX_RC" = "0" ] && echo PASS || echo "FAIL(rc=$MATRIX_RC)")"
+if [ "$RUN_MUTATION" = "1" ]; then
+    printf "   变异门禁   : %s\n" "$([ "$MUTATION_RC" = "0" ] && echo PASS || echo "FAIL(rc=$MUTATION_RC)")"
+fi
 if [ "$RUN_COMPILE" = "1" ]; then
     if [ "$COMPILE_RC" = "0" ]; then
         printf "   编译门禁   : PASS\n"
@@ -110,6 +138,9 @@ FAILED=0
 [ "$SELF_RC" != "0" ] && FAILED=1
 [ "$STATIC_RC" != "0" ] && FAILED=1
 [ "$HOST_RC" != "0" ] && FAILED=1
+[ "$RAW_RC" != "0" ] && FAILED=1
+[ "$MATRIX_RC" != "0" ] && FAILED=1
+[ "$MUTATION_RC" != "0" ] && FAILED=1
 [ "$COMPILE_RC" != "0" ] && FAILED=1
 
 echo "------------------------------------------------------------------"

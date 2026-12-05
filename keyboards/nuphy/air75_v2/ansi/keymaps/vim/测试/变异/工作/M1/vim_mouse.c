@@ -1,0 +1,201 @@
+/*
+qmk-vim-alt / NuPhy Air75 V2 —— 鼠标模式（层 14）
+
+规格第四章：
+  - h/j/k/l 指针；方向键按物理位置解析为指针（不退出）
+  - Shift+J/K 滚轮（Shift 判定用物理影子 + raw matrix 同 scan 补判）
+  - Space 左键按住、Enter 右键
+  - Caps/Ctrl/Alt/GUI/其它键：退出并重新识别；Shift 不退出
+  - 退出 = 松开全部鼠标键/指针/滚轮，回进入前模式层；Esc 退出不恢复选区模型
+*/
+#include "vim.h"
+
+#include "action_util.h"
+#include "modifiers.h"
+
+static uint8_t mouse_return_layer = VIM_LAYER_NORMAL;
+
+/* 进入前若在 Visual/VLINE，保存选区模型；退出回同一可视模式时恢复。
+ * Esc 退出是唯一例外：不恢复（规格 §4.4）。 */
+static uint8_t saved_span;
+static bool    saved_right;
+static bool    saved_linear;
+static uint8_t saved_vdir;
+static bool    restore_visual;
+
+static bool is_arrow_pos(uint8_t row, uint8_t col) {
+    return (row == 4 && col == 14) || (row == 5 && (col == 13 || col == 14 || col == 15));
+}
+
+static uint16_t arrow_to_ms(uint16_t kc) {
+    switch (kc) {
+        case KC_LEFT: return MS_LEFT;
+        case KC_RGHT: return MS_RGHT;
+        case KC_UP:   return MS_UP;
+        case KC_DOWN: return MS_DOWN;
+        default:      return 0;
+    }
+}
+
+static uint8_t mouse_native_held; /* 原生处理（按钮/指针）的按住计数 */
+static uint8_t mouse_dir_mask;    /* 物理方向键映射的指针按住位（按 MS 码区分） */
+
+static uint8_t dir_bit(uint16_t ms) {
+    switch (ms) {
+        case MS_LEFT: return 1 << 0;
+        case MS_DOWN: return 1 << 1;
+        case MS_UP:   return 1 << 2;
+        case MS_RGHT: return 1 << 3;
+        default:      return 0;
+    }
+}
+
+/* 物理方向键 release（由消费栈配对后回调）：按码清对应位（评审-2 I-11） */
+void vim_mouse_dir_released(uint16_t ms) {
+    mouse_dir_mask &= (uint8_t)~dir_bit(ms);
+}
+
+void vim_mouse_release_all(void) {
+    /* 先判断是否需要向宿主补发归零报告；没按过任何鼠标键时不要发空帧
+     * （Esc 退出等要求零帧）。 */
+    bool active = mouse_dir_mask || mouse_native_held > 0;
+    mousekey_clear(); /* 松开所有鼠标键/指针/滚轮 */
+    if (active) mousekey_send();
+    mouse_dir_mask    = 0;
+    mouse_native_held = 0;
+}
+
+void vim_mouse_scroll(uint16_t kc, uint8_t n) {
+    if (n == 0) n = 1;
+    for (uint8_t i = 0; i < n; i++) {
+        mousekey_on((uint8_t)kc);
+        mousekey_send();
+        mousekey_off((uint8_t)kc);
+        mousekey_send();
+    }
+}
+
+void vim_mouse_enter(void) {
+    uint8_t before = vim_mode_layer_for_mouse();
+
+    /* 鼠标模式内再按右 Alt+M：退出（测试规则 G-10），回进入前的模式层 */
+    if (before == VIM_LAYER_MOUSE) {
+        layer_off(VIM_LAYER_FUNCTION);
+        vim_mouse_exit(0, 0, false, NULL);
+        return;
+    }
+
+    if (before == VIM_LAYER_FUNCTION) before = VIM_LAYER_NORMAL;
+    /* 原厂 Fn 层/侧灯层等临时层不算模式：退出回 BASE（Insert） */
+    if (before != VIM_LAYER_BASE_MAC && before != VIM_LAYER_BASE_WIN && !vim_layer_is_mode(before)) {
+        before = vim_base_layer();
+    }
+    mouse_return_layer = before;
+
+    if (before == VIM_LAYER_VISUAL || before == VIM_LAYER_VLINE) {
+        vim_visual_get(&saved_span, &saved_right, &saved_linear, &saved_vdir);
+        restore_visual = true;
+    } else {
+        restore_visual = false;
+    }
+
+    vim_discard_pending(); /* 丢弃未完成命令 */
+    layer_off(VIM_LAYER_FUNCTION);
+    layer_move(VIM_LAYER_MOUSE);
+}
+
+void vim_mouse_exit(uint8_t row, uint8_t col, bool reparse, keyrecord_t *record) {
+    vim_mouse_release_all();
+
+    /* 返回 Visual/VLINE 时恢复进入前保存的选区模型（Esc 退出由调用方清标志） */
+    if (restore_visual && (mouse_return_layer == VIM_LAYER_VISUAL || mouse_return_layer == VIM_LAYER_VLINE)) {
+        vim_visual_set(saved_span, saved_right, saved_linear, saved_vdir);
+    }
+    restore_visual = false;
+
+    layer_move(mouse_return_layer);
+
+    if (reparse) {
+        vim_reparse(mouse_return_layer, row, col, record);
+    }
+}
+
+bool vim_mouse_process(uint16_t keycode, keyrecord_t *record) {
+    uint8_t row     = record->event.key.row;
+    uint8_t col     = record->event.key.col;
+    bool    pressed = record->event.pressed;
+    bool    shift   = vim_shift_effective();
+
+    /* 方向键必须按物理位置解析（排在「是否鼠标键」判断之前）：
+     * press 按 BASE 层查方向键 → 映射 MS_*；release 由消费栈配对释放。 */
+    if (is_arrow_pos(row, col)) {
+        if (pressed) {
+            uint16_t base = vim_key_at(vim_base_layer(), row, col);
+            uint16_t ms   = arrow_to_ms(base);
+            if (ms) {
+                vim_consume_push(row, col, VIM_REL_MOUSE_DIR, ms, VIM_LAYER_MOUSE);
+                mouse_dir_mask |= dir_bit(ms);
+                mousekey_on((uint8_t)ms);
+                mousekey_send();
+            } else {
+                vim_consume_push(row, col, VIM_REL_NONE, 0, VIM_LAYER_MOUSE);
+            }
+        }
+        return false;
+    }
+
+    if (!pressed) {
+        /* 原生 MS_* 的松开：更新按住计数，再交给 QMK 原生处理 */
+        if (keycode == MS_BTN1 || keycode == MS_BTN2 || keycode == MS_BTN3 || keycode == MS_LEFT || keycode == MS_RGHT || keycode == MS_UP || keycode == MS_DOWN) {
+            if (mouse_native_held > 0) mouse_native_held--;
+        }
+        return true;
+    }
+
+    /* Esc：退出，不发键、不恢复选区模型 */
+    if (keycode == KC_ESC) {
+        restore_visual = false; /* Esc 退出是唯一不恢复选区模型的路径（§4.4） */
+        vim_consume_push(row, col, VIM_REL_NONE, 0, VIM_LAYER_MOUSE);
+        vim_mouse_exit(row, col, false, record);
+        return false;
+    }
+
+    /* Shift：不退出（滚轮修饰） */
+    if (keycode == KC_LSFT || keycode == KC_RSFT) {
+        return true;
+    }
+
+    /* 右 Alt 位已由 vim_process_record 全局拦截，不会到达这里 */
+
+    /* Space 左键 / Enter 右键：交给 QMK mousekey（按下即按住、松开即释放） */
+    if (keycode == MS_BTN1 || keycode == MS_BTN2 || keycode == MS_BTN3) {
+        mouse_native_held++;
+        return true;
+    }
+
+    /* h/j/k/l 指针；Shift+J/K 改滚轮（不得按物理位置匹配 J/K） */
+    if (keycode == MS_LEFT || keycode == MS_DOWN || keycode == MS_UP || keycode == MS_RGHT) {
+        if (shift && (keycode == MS_DOWN || keycode == MS_UP)) {
+            uint16_t wheel = (keycode == MS_DOWN) ? MS_WHLD : MS_WHLU;
+            vim_mouse_scroll(wheel, 1);
+            vim_consume_push(row, col, VIM_REL_NONE, 0, VIM_LAYER_MOUSE);
+            return false;
+        }
+        mouse_native_held++;
+        return true;
+    }
+
+    /* 其它任意键：退出并重新识别该键码。
+     * 修饰键（Caps 在 BASE 已映射为左 Ctrl）必须按原生修饰注册，
+     * 不能走模式层的 Vim 命令解析，否则会变成 Ctrl+Ctrl 之类的错误和弦。 */
+    if (IS_MODIFIER_KEYCODE(keycode)) {
+        vim_mouse_release_all();
+        layer_move(mouse_return_layer);
+        vim_consume_push(row, col, VIM_REL_PASSTHRU, keycode, mouse_return_layer);
+        register_code16(keycode); /* 16 位，防 QK_KB 被截断（I-02） */
+        return false;
+    }
+
+    vim_mouse_exit(row, col, true, record);
+    return false;
+}

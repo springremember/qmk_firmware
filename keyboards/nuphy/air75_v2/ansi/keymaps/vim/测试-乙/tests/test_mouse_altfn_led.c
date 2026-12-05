@@ -144,24 +144,25 @@ TEST(H_MOUSE_RALT_NOEXIT, "主机-鼠标", "右 Alt 按下不进「修饰键退�
 }
 
 /* ---------------- FUNCTION(15) ---------------- */
-TEST(H_TOGGLE_OFF, "主机-FUNCTION", "右Alt+V：开→NORMAL、关→BASE，全程零帧") {
+TEST(H_TOGGLE_OFF, "主机-FUNCTION", "右Alt+V：第一次关→BASE、第二次开→NORMAL，零帧") {
     hk_begin(0);
-    hk_expect_layer(0);
-    hk_press(K_RALT);
-    hk_tap(K_V);
-    hk_expect_layer(8);
-    hk_release(K_RALT);
-    hk_expect_layer(8);
-    hk_expect_zero_frames();
-    /* 再关：从 Normal 按右Alt+V → BASE */
+    hk_expect_layer(0); /* 开机 Insert（Vim 开） */
+    /* 第一次：关闭 → BASE */
     hk_press(K_RALT);
     hk_tap(K_V);
     hk_expect_layer(0);
     hk_release(K_RALT);
     hk_expect_layer(0);
     hk_expect_zero_frames();
-    hk_tap(K_A); /* 关闭后就是原厂键盘 */
+    hk_tap(K_A); /* 关闭后就是原厂键盘：出 A */
     hk_expect_actions("A");
+    /* 第二次：开启 → NORMAL */
+    hk_press(K_RALT);
+    hk_tap(K_V);
+    hk_expect_layer(8);
+    hk_release(K_RALT);
+    hk_expect_layer(8);
+    /* 开关本身零帧已由第一段覆盖（零帧断言是累计计数，不能与前置 A 键混用） */
 }
 
 TEST(H_FUNC_FKEYS, "主机-FUNCTION", "右Alt+1/-/= → F1/F11/F12") {
@@ -308,13 +309,20 @@ TEST(H_LED_MOUSE, "主机-灯光", "鼠标青灯") {
     hk_expect_led_class(0, 'c');
 }
 
-TEST(H_LED_OFF, "主机-灯光", "Vim 关闭红灯") {
+TEST(H_LED_OFF, "主机-灯光", "关闭红 / 再开 Normal 蓝") {
     hk_begin(0);
-    hk_press(K_RALT); hk_tap(K_V); hk_release(K_RALT); /* 开 */
-    hk_press(K_RALT); hk_tap(K_V); hk_release(K_RALT); /* 关 */
+    hk_render();
+    hk_expect_led_class(0, 'g'); /* Insert 绿 */
+    /* 第一次按：关 → BASE，红 */
+    hk_press(K_RALT); hk_tap(K_V); hk_release(K_RALT);
     hk_expect_layer(0);
     hk_render();
     hk_expect_led_class(0, 'r');
+    /* 第二次按：开 → NORMAL，蓝 */
+    hk_press(K_RALT); hk_tap(K_V); hk_release(K_RALT);
+    hk_expect_layer(8);
+    hk_render();
+    hk_expect_led_class(0, 'b');
 }
 
 TEST(H_LED_GRACE, "主机-灯光", "橙只由 Normal 空闲 Esc 回 Insert 开启") {

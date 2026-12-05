@@ -13,6 +13,7 @@
 #include <sys/wait.h>
 
 #include "harness.h"
+#include "cases.h"
 
 #define H_MAX_CASES 512
 
@@ -89,11 +90,16 @@ static int run_one(int index) {
 int main(int argc, char **argv) {
     const char *filter = NULL;
     int         list_only = 0;
+    const char *matrix_path = "../基线/组合矩阵.txt";
+    int         matrix_create = 0, matrix_check = 0;
 
     setvbuf(stdout, NULL, _IOLBF, 0);
 
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--list")) list_only = 1;
+        else if (!strcmp(argv[i], "--matrix-create")) matrix_create = 1;
+        else if (!strcmp(argv[i], "--matrix-check")) matrix_check = 1;
+        else if (!strncmp(argv[i], "--matrix=", 9)) matrix_path = argv[i] + 9;
         else if (!strncmp(argv[i], "--filter=", 9)) filter = argv[i] + 9;
         else if (!strcmp(argv[i], "--help")) {
             printf("用法: host-tests [--list] [--filter=子串]\n");
@@ -102,6 +108,11 @@ int main(int argc, char **argv) {
     }
 
     h_global_init();
+
+    if (matrix_create || matrix_check) {
+        int nf = h_matrix_run(matrix_path, matrix_create);
+        return nf == 0 ? 0 : 1;
+    }
 
     if (list_only) {
         for (int i = 0; i < g_case_count; i++) printf("%s\t%s\n", g_cases[i].id, g_cases[i].name);

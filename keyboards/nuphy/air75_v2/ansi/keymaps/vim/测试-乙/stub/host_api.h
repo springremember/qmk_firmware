@@ -73,6 +73,8 @@ void hk_tap_dur(keypos_t p, uint32_t ms);
 /* 只改“去抖前 raw matrix”，不产生按键事件：用于同 scan 用例 */
 void hk_raw_set(keypos_t p, bool down);
 bool hk_raw_get(keypos_t p);
+/* 模拟“夹具没有矩阵几何”：关闭后 raw 读全 0，实现必须退回影子语义 */
+void hk_raw_disable(bool disable);
 
 /* 连续跑 n 次周期钩子（matrix_scan_user / housekeeping_task_user），
  * 返回期间新增帧数（零周期钩子断言用） */

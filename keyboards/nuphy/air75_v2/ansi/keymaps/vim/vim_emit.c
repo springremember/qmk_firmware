@@ -98,12 +98,24 @@ __attribute__((weak)) uint8_t vim_platform_raw_mods(void) {
     return m;
 }
 
+/* 矩阵几何可用性钩子（主机夹具可替换）：
+ * 有几何 → raw 可对 8 个物理修饰位做同 scan 补判；
+ * 无几何 → 退回「影子优先」的顺序语义（规格 §2.10.2 L618 / I-8）。 */
+__attribute__((weak)) uint8_t vim_platform_raw_known_mask(void) {
+#if defined(MATRIX_ROWS) && defined(MATRIX_COLS)
+    return 0xFF;
+#else
+    return 0x00;
+#endif
+}
+
 uint8_t vim_mods_effective(void) {
-    /* raw_matrix 是去抖前快照：按下与松开都比事件路径更新，作为权威来源。
-     * 同 scan 时（修饰已松开但事件未到 / 修饰刚按下但事件未到）都必须以 raw 为准，
-     * 否则 Shift 已松开会残留成大写命令（测试 H-2.10.2-01）。
-     * 无矩阵几何的宿主环境由 vim_platform_raw_mods 的 #if 退回空集。 */
-    return vim_platform_raw_mods();
+    /* 影子是顺序路径的主判断（§2.10.1）；raw 只覆盖它确实能观测到的物理修饰位，
+     * 用于同 scan 补判（修饰刚按下/刚松开而事件顺序滞后）。
+     * 无矩阵几何时 known=0，全部退回影子（I-8）。 */
+    uint8_t known = vim_platform_raw_known_mask();
+    uint8_t raw   = vim_platform_raw_mods();
+    return (uint8_t)((shadow_mods & (uint8_t)~known) | raw);
 }
 
 bool vim_shift_effective(void) { return (vim_mods_effective() & (MOD_BIT_LSHIFT | MOD_BIT_RSHIFT)) != 0; }
@@ -249,4 +261,13 @@ void vim_consume_clear(void) {
     for (uint8_t i = 0; i < VIM_CONSUME_STACK_SIZE; i++) {
         consume_stack[i].used = false;
     }
+}
+
+/* 是否有残留的消费/影子状态（vim_matrix_task 的睡眠/断链复位用） */
+bool vim_consume_dirty(void) {
+    if (shadow_mods) return true;
+    for (uint8_t i = 0; i < VIM_CONSUME_STACK_SIZE; i++) {
+        if (consume_stack[i].used) return true;
+    }
+    return false;
 }

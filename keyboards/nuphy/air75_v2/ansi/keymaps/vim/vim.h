@@ -106,6 +106,7 @@ uint16_t vim_action_used(void);
 void vim_consume_push(uint8_t row, uint8_t col, uint8_t kind, uint16_t data, uint8_t layer);
 bool vim_consume_take(uint8_t row, uint8_t col, uint8_t *kind, uint16_t *data, uint8_t *layer);
 void vim_consume_clear(void);
+bool vim_consume_dirty(void); /* 有残留消费栈/影子（睡眠复位判据） */
 
 /* ---------------- 鼠标（vim_mouse.c） ---------------- */
 bool vim_mouse_process(uint16_t keycode, keyrecord_t *record);
@@ -113,6 +114,7 @@ void vim_mouse_enter(void);
 void vim_mouse_exit(uint8_t row, uint8_t col, bool reparse, keyrecord_t *record);
 void vim_mouse_scroll(uint16_t kc, uint8_t n);
 void vim_mouse_release_all(void);
+void vim_mouse_dir_released(uint16_t ms); /* 物理方向键 release：清对应按住位 */
 
 /* ---------------- 供 vim_core 与 vim_mouse 共用 ---------------- */
 void vim_reparse(uint8_t layer, uint8_t row, uint8_t col, keyrecord_t *record);
