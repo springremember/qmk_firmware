@@ -141,3 +141,31 @@ make coverage       # 生成 覆盖率/覆盖报告.md（gcc --coverage + gcov�
   夹具提供该符号与 `matrix`/`raw_matrix` 双快照。
 - 真机清单（README §5.6 / TESTING §11）不在本套件内，交付前须逐条勾选或标
   UNVERIFIED，不得默认为 PASS。
+
+## 9. 宿主语义回放（P0-1，验收层）
+
+> 2026-12-05 新增。A/B 主机测试仍是**实现级帧测试**；本节是**验收级语义测试**，两者都要过。
+
+- 目录：`测试/语义/`（详见该目录 `README.md`）
+- 链路：`trace_runner`（真实实现 + A 版夹具）导出 HID 帧 → `run.js` 在 Chromium `<textarea>` 中重放 → 断言最终文本 / 选区 / 剪贴板。
+- 场景：12 个，覆盖 Visual 反向/纵向/词/行首/文档首、行级 `p`、Fn 层 Caps。
+- 基线：HEAD（`fef72a6e8b`）为 **PASS=4 FAIL=8**，与第六轮 3 类真实缺陷一一对应（见 `语义/基线-HEAD.md`）。**红是预期**：它证明新验收层能捕获旧测试漏掉的行为错误；修复后必须转绿。
+- 命令：
+  ```bash
+  make semantic                 # 断言模式（有 FAIL 退出 1）
+  make -C 语义 trace            # 只编译追踪器
+  node 语义/run.js --probe      # 只输出实测值
+  ```
+- 边界：仅 Chromium textarea；VS Code / macOS 原生控件 / 终端仍属真机清单；不替代 A/B 的 HID/层/预算测试。
+
+## 10. P0 结构门禁（2026-12-05）
+
+```bash
+make snapshot        # 评审快照：实现源码 + 交付 bin 与 门禁/快照/HEAD.json 一致
+make expectation     # 测试期望变更闸：改既有用例期望必须带 门禁/审批/*.json
+make structure       # snapshot + expectation + semantic 三道一起跑
+```
+
+- 快照：`python3 门禁/snapshot_guard.py --create` 冻结；评审期间实现文件/交付 bin 变化即 FAIL。
+- 审批：`python3 门禁/expectation_guard.py`；3dl 式“把红灯改绿”的改动会被拒绝。格式见 `门禁/审批/README.md`。
+- 说明：`make structure` 当前会在 `semantic` 处红，这是已知基线，不是新故障；先修 P1 三个模型再转绿。

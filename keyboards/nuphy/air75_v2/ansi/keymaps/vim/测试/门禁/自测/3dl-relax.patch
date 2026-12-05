@@ -1,0 +1,6 @@
+diff --git a/测试/主机测试/cases/cases_review3.c b/测试/主机测试/cases/cases_review3.c
+--- a/测试/主机测试/cases/cases_review3.c
++++ b/测试/主机测试/cases/cases_review3.c
+@@ -100,7 +100,8 @@ TEST("H-R3-05", "3dl 带 count：删除 3 个字符", r3_3dl_count) {
+-    bool ok = (del == 3) || (sel == 3 && cx == 1);
++    bool ok = (del == 3) || (sel == 3 && cx == 1) || (bare == 3 && cx == 0);

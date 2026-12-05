@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-05T19:47:35+08:00",
+  "commit": "bab317a181deebe3b154cd53d61d38b41ba6de0c",
+  "keymap": "keyboards/nuphy/air75_v2/ansi/keymaps/vim",
+  "bin": "交付/nuphy_air75_v2_ansi_vim.bin",
+  "bin_sha256": "d664ba1a0da3c2576082dfe6a422745c3dcacc958e2778f858cd6b3a5ab1d8a2",
+  "source_sha256": "e03ac607e01afd506d00875872e6785c87f4e1e39ecd4ee71000037a3608ae71",
+  "a_tests": {
+    "source": "测试/日志/run-20261205-130435-vim.log",
+    "pass": 224,
+    "fail": 0
+  },
+  "b_tests": {
+    "source": "测试-乙/out/vim/host.log",
+    "pass": 178,
+    "fail": 0
+  },
+  "note": "R6 实现快照：实现源码=fef72a6e8b；记录时 HEAD=bab317a181（仅报告提交）；默认校验 source+bin，HEAD 前进不误报；正式评审可用 --strict-commit。"
+}
