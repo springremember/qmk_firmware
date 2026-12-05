@@ -31,7 +31,8 @@ static uint8_t scale_channel(uint8_t base) {
 
 /* 渲染入口：由 keymap.c 的 rgb_matrix_indicators_user() 调用（实现见本文件）。
  * 返回值由 keymap.c 固定为 true（原厂 D-18 要求）。 */
-bool vim_lights_render(void) {
+/* 按当前状态取基色 */
+static void vim_light_color(uint8_t *pr, uint8_t *pg, uint8_t *pb) {
     uint8_t r = 0, g = 0, b = 0;
 
     switch (vim_light_state()) {
@@ -77,6 +78,23 @@ bool vim_lights_render(void) {
             b = 0;
             break;
     }
+    *pr = r; *pg = g; *pb = b;
+}
+
+/* 单颗灯渲染：供 rgb_matrix_indicators_advanced_user 每帧调用（effect 渲染过程中） */
+void vim_lights_render_led(uint8_t idx) {
+    uint8_t r = 0, g = 0, b = 0;
+    vim_light_color(&r, &g, &b);
+    if (idx == 0) {
+        rgb_matrix_set_color(0, scale_channel(r), scale_channel(g), scale_channel(b));
+    } else if (idx == 80) {
+        rgb_matrix_set_color(80, scale_channel((uint8_t)(r / 2)), scale_channel((uint8_t)(g / 2)), scale_channel((uint8_t)(b / 2)));
+    }
+}
+
+bool vim_lights_render(void) {
+    uint8_t r = 0, g = 0, b = 0;
+    vim_light_color(&r, &g, &b);
 
     rgb_matrix_set_color(0, scale_channel(r), scale_channel(g), scale_channel(b)); /* Esc：主锚点 */
     /* Space：辅锚点，基色减半后再跟随用户亮度 */

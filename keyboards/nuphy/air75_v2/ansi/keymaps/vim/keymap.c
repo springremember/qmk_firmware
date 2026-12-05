@@ -239,6 +239,13 @@ bool rgb_matrix_indicators_user(void) {
     return true;
 }
 
+/* 高级叠加：每帧 effect 渲染过程中调用，保证 LED0/LED80 状态灯不被灯效覆盖 */
+bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
+    if (led_min <= 0 && 0 < led_max) vim_lights_render_led(0);
+    if (led_min <= 80 && 80 < led_max) vim_lights_render_led(80);
+    return true;
+}
+
 /* 层切换钩子：外部 TO()/VIA 切层时兜底清未完成命令；
  * Fn 临时切换与右 Alt 的 FUNCTION(15) 叠加由 vim_core 自行排除（规格 §1.4.1 / §3.5）。 */
 layer_state_t layer_state_set_user(layer_state_t state) {
