@@ -169,3 +169,11 @@ make structure       # snapshot + expectation + semantic 三道一起跑
 - 快照：`python3 门禁/snapshot_guard.py --create` 冻结；评审期间实现文件/交付 bin 变化即 FAIL。
 - 审批：`python3 门禁/expectation_guard.py`；3dl 式“把红灯改绿”的改动会被拒绝。格式见 `门禁/审批/README.md`。
 - 说明：`make structure` 当前会在 `semantic` 处红，这是已知基线，不是新故障；先修 P1 三个模型再转绿。
+
+## 11. 测试规则 v2（完备版）
+
+- 主文档：`文档/测试规则-完备版.md`（四层验证、287 条需求矩阵、44 个宿主场景、门禁/裁决/DoD）。
+- 机器可读：`测试/规则/需求矩阵.csv`、`测试/规则/宿主场景.csv`；节汇总与场景目录见同目录 Markdown。
+- 核心口径：**帧测试是必要非充分条件**；会改变文本/选区/剪贴板的命令必须有 SEM；`SEM 待补` 不是 PASS，旧矩阵的 ✅ 只代表帧/静态。
+- 当前：287 条需求中 42 条 `SEM 部分`、40 条 `SEM 待补`；P0 12 场景 4 PASS / 8 FAIL。
+- 变更：改既有测试期望必须带 `测试/门禁/审批/*.json`；README 变更后先重生成矩阵再改测试。
