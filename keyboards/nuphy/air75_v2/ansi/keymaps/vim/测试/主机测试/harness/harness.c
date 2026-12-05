@@ -556,6 +556,33 @@ static void default_action(uint16_t keycode, bool pressed) {
 }
 
 /* ------------------------------------------------------------------------- */
+/* 原厂处理链（process_record_kb 桩）                                           */
+/* ------------------------------------------------------------------------- */
+/* QMK 真实顺序：process_record_kb → process_record_user（false 短路）→ 原厂处理。
+ * 夹具用本桩模拟 ansi.c 的「先 user、再 RF/侧灯/电量/自定义码」结构：
+ * QK_KB_0..31 由原厂消费（记观测值并返回 false），不产生宿主字符帧。 */
+static uint16_t g_kb_last;
+static int      g_kb_count;
+static bool     g_kb_last_pressed;
+
+uint16_t h_kb_last_keycode(void) { return g_kb_last; }
+int      h_kb_handled_count(void) { return g_kb_count; }
+bool     h_kb_last_pressed(void) { return g_kb_last_pressed; }
+
+bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
+    bool pass = true;
+    if (process_record_user) pass = process_record_user(keycode, record);
+    if (!pass) return false;
+    if (keycode >= QK_KB_0 && keycode <= QK_KB_31) {
+        g_kb_last         = keycode;
+        g_kb_last_pressed = record->event.pressed;
+        g_kb_count++;
+        return false; /* 原厂消费：LNK / MAC / BAT / SIDE 等前缀码不出宿主 */
+    }
+    return true;
+}
+
+/* ------------------------------------------------------------------------- */
 /* 注入                                                                       */
 /* ------------------------------------------------------------------------- */
 static uint16_t resolve_keycode(uint8_t row, uint8_t col) {
@@ -577,10 +604,7 @@ static void dispatch(uint8_t row, uint8_t col, bool pressed, uint16_t keycode) {
     rec.event.pressed = pressed;
     rec.event.time    = (uint16_t)g_now_ms;
 
-    bool consumed = false;
-    if (process_record_user) {
-        consumed = !process_record_user(keycode, &rec);
-    }
+    bool consumed = !process_record_kb(keycode, &rec);
     if (!consumed) default_action(keycode, pressed);
     g_last_consumed = consumed;
     g_last_keycode  = keycode;

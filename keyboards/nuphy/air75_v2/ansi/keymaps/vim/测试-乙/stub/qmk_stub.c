@@ -335,10 +335,9 @@ void register_code(uint16_t keycode) {
         else layer_on(l);
     } else if (keycode >= QK_DEF_LAYER && keycode < QK_TOGGLE_LAYER) {
         default_layer_set(1UL << (keycode & 0x1F));
-    } else if (keycode >= QK_KB_0 && keycode <= QK_USER_31) {
-        /* 16 位自定义码：等价原厂 ansi.c 的 QK_KB 处理（记录并吞掉） */
-        s_custom_hits++;
-        s_last_custom = keycode;
+    } else if (keycode > 0xFF) {
+        /* 真实 QMK：register_code 只接受 8 位基础码；16 位自定义码必须走
+         * process_record_kb → process_record_user 链（此处不兜底，暴露截断缺陷） */
     } else {
         add_key(keycode);
         send_keyboard_report();
@@ -363,8 +362,8 @@ void unregister_code(uint16_t keycode) {
         layer_off(keycode & 0x1F);
     } else if (IS_QK_TO(keycode) || IS_QK_LAYER_MOD(keycode)) {
         /* TO 在抬起时不做动作（层已切走） */
-    } else if (keycode >= QK_KB_0 && keycode <= QK_USER_31) {
-        /* 自定义码：抬起不做动作 */
+    } else if (keycode > 0xFF) {
+        /* 同上：8 位 API 不处理 16 位码 */
     } else {
         del_key(keycode);
         send_keyboard_report();

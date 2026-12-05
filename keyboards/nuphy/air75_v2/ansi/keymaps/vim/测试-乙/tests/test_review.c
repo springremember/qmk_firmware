@@ -101,6 +101,56 @@ TEST(R_RAW_PRESENT, "评审-同scan", "有 raw 几何时 Shift 同 scan 补判�
     hk_raw_set(K_LSFT, false);
 }
 
+TEST(R_N1_REVERSE_ANCHOR, "评审-N1", "N-1 可视反向跨锚点 d：统一 Ctrl+X、不补 Shift+End") {
+    hk_begin(0); to_normal();
+    hk_tap(K_V); hk_tap(K_H); hk_tap(K_H); hk_tap(K_D);
+    hk_expect_last_action("CX"); hk_expect_layer(8);
+}
+TEST(R_N2_V4J_V6K, "评审-N2", "N-2 V4j/V6k：整行扩选 Shift+Down×4 / ×6") {
+    hk_begin(0); to_normal();
+    hk_press(K_LSFT); hk_tap(K_V); hk_release(K_LSFT);
+    hk_tap(K_4); hk_tap(K_J);
+    unsigned sd=0, n=hk_action_count();
+    for (unsigned i=0;i<n;i++){uint16_t k;uint8_t m;hk_action_at(i,&k,&m); if(k==KC_DOWN&&m==MOD_LSFT) sd++;}
+    if (sd<4) hk_fail("V4j 期望至少 4 次 Shift+Down，实际 %u", sd);
+}
+TEST(R_N4_INSERT_SHIFT_ESC, "评审-N4", "N-4 Insert 宽限外 Shift+Esc：留 Insert（发 ~）") {
+    hk_begin(0);
+    hk_press(K_LSFT); hk_tap(K_ESC); hk_release(K_LSFT);
+    hk_expect_layer(0);
+}
+TEST(R_N5_G_CTRL, "评审-N5", "N-5 g+Ctrl：Ctrl+g 不置前缀（按 BASE 透传）") {
+    hk_begin(0); to_normal();
+    hk_press(K_LCTL); hk_tap(K_G); hk_release(K_LCTL);
+    hk_expect_actions("CTL+G");
+    hk_tap(K_G);
+    hk_expect_actions("CTL+G");
+}
+TEST(R_I6_CTRL_ARROW_COUNT, "评审-I6", "I-6 Ctrl+方向 count：3 次 Shift+Left 后 Ctrl+X 只一次") {
+    hk_begin(0); to_normal();
+    hk_tap(K_V); hk_tap(K_3); hk_tap(K_H); hk_tap(K_D);
+    hk_expect_last_action("CX");
+}
+TEST(R_I8_VLINE_Y_RETURN, "评审-I8", "I-8 VLINE y 回位：Ctrl+C,Esc,Up×N") {
+    hk_begin(0); to_normal();
+    hk_press(K_LSFT); hk_tap(K_V); hk_release(K_LSFT);
+    hk_tap(K_2); hk_tap(K_Y);
+    hk_expect_last_action("UP");
+}
+TEST(R_I9_INSERT_FILTER, "评审-I9", "I-9 计数插入过滤：修饰不当作字符重放（3i: 3A+Left=4 动作）") {
+    hk_begin(0); to_normal();
+    hk_tap(K_3); hk_tap(K_I);
+    hk_tap(K_A);
+    hk_press(K_LSFT); hk_release(K_LSFT); /* 修饰键：不得进入录制 */
+    hk_tap(K_ESC);
+    unsigned na = 0, nl = 0, n = hk_action_count();
+    for (unsigned i = 0; i < n; i++) { uint16_t k; uint8_t m; hk_action_at(i, &k, &m);
+        if (k == KC_A) na++; if (k == KC_LEFT) nl++; }
+    if (na != 3) hk_fail("期望 3 个 A（实时 1 + 重放 2），实际 %u（动作数 %u）", na, n);
+    if (nl != 1) hk_fail("期望 1 个 Left 补偿，实际 %u", nl);
+    if (n != 4) hk_fail("期望 4 个动作（3A+Left），实际 %u（修饰键不得被当字符重放）", n);
+}
+
 const hk_test_t hk_tests_review[] = {
     REG(R_G_J, "评审-g前缀", "g 后接 j"),
     REG(R_G_SHIFT_G, "评审-g前缀", "g 后接 Shift+G"),
@@ -113,5 +163,12 @@ const hk_test_t hk_tests_review[] = {
     REG(R_VIS_YANK_REVERSE, "评审-可视", "可视 y 反向跨锚点"),
     REG(R_RAW_MISSING, "评审-同scan", "raw 缺失退回影子"),
     REG(R_RAW_PRESENT, "评审-同scan", "raw 存在同 scan 补判"),
+    REG(R_N1_REVERSE_ANCHOR, "评审-N1", "可视反向跨锚点"),
+    REG(R_N2_V4J_V6K, "评审-N2", "V4j/V6k 扩选"),
+    REG(R_N4_INSERT_SHIFT_ESC, "评审-N4", "Insert Shift+Esc 留 Insert"),
+    REG(R_N5_G_CTRL, "评审-N5", "g+Ctrl 不置前缀"),
+    REG(R_I6_CTRL_ARROW_COUNT, "评审-I6", "Ctrl+方向 count"),
+    REG(R_I8_VLINE_Y_RETURN, "评审-I8", "VLINE y 回位"),
+    REG(R_I9_INSERT_FILTER, "评审-I9", "计数插入过滤"),
 };
 const unsigned hk_tests_review_n = sizeof(hk_tests_review) / sizeof(hk_tests_review[0]);

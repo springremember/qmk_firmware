@@ -75,7 +75,12 @@ uint16_t h_last_keycode(void); /* 最近一次事件解析出的键码 */
 bool     h_last_consumed(void);/* 最近一次事件是否被实现吞掉 */
 bool     h_impl_present(void); /* 被测实现是否提供 process_record_user */
 
-/* 直接派发任意键码（用于重识别/分支顺序测试：绕过层表解析） */
+/* 原厂处理链观测（夹具模拟 process_record_kb：user 放行后处理 QK_KB 原厂码） */
+uint16_t h_kb_last_keycode(void);
+int      h_kb_handled_count(void);
+bool     h_kb_last_pressed(void);
+
+/* 直接派发任意键码（用于重识别/分支顺序测试：绕过层表解析，但仍走原厂链） */
 void h_dispatch_keycode(uint8_t row, uint8_t col, uint16_t keycode, bool pressed);
 
 /* 直接跑 QMK 默认动作（不经过实现），供夹具自检验证 MO/TO/修饰等原语 */

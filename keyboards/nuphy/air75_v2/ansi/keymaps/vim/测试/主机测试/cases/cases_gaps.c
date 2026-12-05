@@ -38,16 +38,34 @@ TEST("H-GAP-02", "g 后按 Shift+G：按 G 重识别（Ctrl+End），不是 gg",
     H_CHECK(h_count_key_press_since(m, KC_HOME) == 0);
 }
 
-/* 原厂 QK_KB 自定义码：操作符层必须走「原厂放行」分支，不能被当操作符目标 */
-TEST("H-GAP-03", "QK_KB 在操作符层：放行、不吞、不改变层", gap_kb_operator) {
+/* 操作符层非目标键：走真实 VIM_PASS → op_pass → vim_reparse 路径（z 在 Normal 是 KC_NO） */
+TEST("H-GAP-03", "操作符层非目标键：真实 VIM_PASS→op_pass→vim_reparse 后吞掉", gap_kb_operator) {
     SETUP_MAC();
     ENTER_OP(POS_D);
     EXPECT_LAYER(1u << L_D_OP);
     h_sync_cursor();
-    h_dispatch_keycode(POS_Q, LNK_BLE1, true);  /* 模拟重识别派发原厂自定义码 */
-    h_dispatch_keycode(POS_Q, LNK_BLE1, false);
+    int m = h_mark();
+    h_tap(POS_Z); /* 层 9 = VIM_PASS → op_pass 重识别回 NORMAL → z 被吞 */
     EXPECT_ZERO();
-    EXPECT_LAYER(1u << L_D_OP);
+    EXPECT_HIGHEST(L_NORMAL);
+    EXPECT_LAYER_HAS(L_NORMAL);
+    (void)m;
+}
+
+/* 原厂 QK_KB 经「原厂处理链」：Fn 层 1 → LNK_BLE1，由 process_record_kb 消费 */
+TEST("H-GAP-03b", "QK_KB 经原厂链处理（Fn+1：LNK_BLE1 被原厂消费）", gap_kb_chain) {
+    SETUP_MAC();
+    EXPECT_INSERT();
+    h_press(POS_FN); /* 原厂 Fn（MO(1)） */
+    EXPECT_LAYER_HAS(L_FN_MAC);
+    h_sync_cursor();
+    h_tap(POS_1); /* Fn 层 (1,1) = LNK_BLE1 */
+    EXPECT_ZERO();
+    EXPECT_LAYER_HAS(L_FN_MAC);
+    H_CHECK(h_kb_last_keycode() == LNK_BLE1);
+    H_CHECK(h_kb_handled_count() >= 1);
+    h_release(POS_FN);
+    EXPECT_INSERT();
 }
 
 /* 原厂 QK_KB 自定义码：鼠标模式下按「其它键」退出并交回原厂，原码不得被吞 */
@@ -61,6 +79,7 @@ TEST("H-GAP-04", "QK_KB 在鼠标模式：退出鼠标、交回原厂码、零�
     h_dispatch_keycode(POS_Q, LNK_BLE1, false);
     EXPECT_ZERO();      /* 原厂码不产生宿主字符帧 */
     EXPECT_INSERT();    /* 已退出鼠标，回进入前模式（Insert） */
+    H_CHECK(h_kb_last_keycode() == LNK_BLE1); /* 原厂码交回原厂链，不被吞 */
 }
 
 /* Insert → 鼠标 → Esc 退出：回 Insert，退出零帧 */

@@ -28,6 +28,10 @@ MUTATIONS=(
 "M3|keymap.c|MS_LEFT|MS_RGHT|H-4.2-01"
 "M4|keymap.c|KC_LEFT,    KC_DOWN,    KC_UP,      KC_RGHT|KC_RGHT,    KC_DOWN,    KC_UP,      KC_RGHT|H-2.2.1-01"
 "M5|keymap.c|KC_D,       VIM_PASS,   KC_G|VIM_PASS,   VIM_PASS,   KC_G|H-2.5.2-01"
+"M6-重识别截断|vim_core.c|void vim_reparse(uint8_t layer, uint8_t row, uint8_t col, keyrecord_t *record) {|void vim_reparse(uint8_t layer, uint8_t row, uint8_t col, keyrecord_t *record) { return;|H-2.5.3-03"
+"M7-Esc长按判定|vim_core.c|if (esc_grace_at_press && duration < 200) {|if (esc_grace_at_press && duration < 50) {|H-2.1.2-02"
+"M8-和弦丢修饰|vim_emit.c|void vim_emit_chord(uint8_t mods, uint16_t kc) {|void vim_emit_chord(uint8_t mods, uint16_t kc) { mods = 0;|H-2.2.1-04"
+"M9-鼠标不重识别|vim_mouse.c|vim_mouse_exit(row, col, true, record);|vim_mouse_exit(row, col, false, record);|H-4.4-03"
 )
 
 echo "=================================================================="

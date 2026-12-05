@@ -37,6 +37,7 @@ make static / host / selftest / compile
 | `主机测试/harness/` | QMK 运行时 stub + 帧记录 + 帧级断言 + 矩阵注入（含同 scan 构造） |
 | `主机测试/cases/` | 用例集（`H-*`，按 README 章节分文件；`cases_gaps.c` 为第 8 步补漏，`cases_matrix.c` 为组合矩阵） |
 | `主机测试/harness/raw_off.c` | `-noraw` 变体：强符号覆盖 raw 钩子，模拟无矩阵几何 |
+| `主机测试/harness/harness.c`（process_record_kb 桩） | 复刻原厂 `_kb → _user` 链：user 放行后 QK_KB 由原厂消费并记录 |
 | `基线/组合矩阵.txt` | 组合矩阵基线（256 条：模式 × 修饰 × 键 × count，X-16） |
 | `门禁/变异测试.sh` | 变异门禁：实现副本上 ≥5 处独立破坏，要求被测试捕获并记录 |
 | `变异/变异记录.md`、`变异/工作/` | 变异记录与持久工作副本（实现原文不动） |
@@ -73,8 +74,11 @@ make static / host / selftest / compile
 - raw 缺失回退：`make raw` 编译 `-noraw` 变体（覆盖 raw mods/known mask 钩子为不可观测），
   验证「顺序路径以影子为准、同 scan 退回顺序语义」。
 - 组合矩阵：`host-tests --matrix-check` 比对 `基线/组合矩阵.txt`，任何签名变化为 NEW-FAIL。
-- 变异门禁：`./门禁/变异测试.sh`（或 `run-all.sh --with-mutation`）在副本上做 5 处破坏，
+- 变异门禁：`./门禁/变异测试.sh`（或 `run-all.sh --with-mutation`）在副本上做 9 处破坏
+  （5 处 keymap + 4 处 glue/状态机：重识别截断、Esc 判定、和弦丢修饰、鼠标不重识别），
   记录「破坏点 → 红掉规则」，实现原文哈希不变。
+- 原厂链：主机夹具提供 `process_record_kb` 桩（先 user、后原厂 QK_KB 消费），
+  `H-GAP-03` 走真实 `VIM_PASS → op_pass → vim_reparse`，`H-GAP-03b/04` 验证原厂码交回。
 - 每个用例 fork 独立执行：实现内部静态状态天然隔离，单用例崩溃不拖垮套件。
 
 ## 5. 最近一次运行（2026-12-05，A 版门禁全绿）
@@ -83,10 +87,10 @@ make static / host / selftest / compile
 |---|---|---|
 | 夹具自检 | PASS 7/7 | 夹具自身语义可信 |
 | 静态检查 | PASS 124 / FAIL 0 / WARN 1 | 按 README §2.10.3 语义归一化；S-8-08 只扫被测实现（排除 测试/测试-乙/文档/备份/out/日志）；WARN 为「存在 matrix_scan_user，仅允许状态复位」 |
-| 主机测试 | PASS 201 / FAIL 0 | 全绿；含第 8 步补漏 11 条（g+方向/Shift+G、QK_KB 重识别、Insert↔鼠标、原厂 Fn+Esc、y 跨度≥10、vh 反向、cj/ck） |
+| 主机测试 | PASS 211 / FAIL 0 | 全绿；含第 8 步补漏 11 条 + 复审-1 追加 10 条（N-1/N-2/N-4/N-5/I-6、QK_KB 原厂链、VIM_PASS 真实重识别） |
 | raw 回退 | PASS 2/2 | 无矩阵几何时顺序路径用影子、同 scan 退回顺序语义 |
-| 组合矩阵 | PASS（256 条，NEW-FAIL=0） | 模式×修饰×键×count 交叉基线（X-16） |
-| 变异门禁 | PASS 5/5（16 条用例变红） | 5 处独立破坏全部被捕获，见 `变异/变异记录.md` |
+| 组合矩阵 | PASS（256 条，NEW-FAIL=0） | 模式×修饰×键×count 交叉基线（X-16）；基线于 2026-12-05 10:09 随复审-1 实现修复重建（已接受的行为变化） |
+| 变异门禁 | PASS 9/9（103 条用例变红） | 5 处 keymap + 4 处 glue/状态机破坏全部被捕获，见 `变异/变异记录.md` |
 | 编译门禁 | PASS 1/1 | 容器 `qmk-air75` 实测：`vim` 编译通过，bin 74656 B；`keymaps` 符号 3264 B（16 层）、`layer_state` 4 B（32 位）、`process_record_user`/`vim_*` 已链接（日志 `日志/compile-vim.log`） |
 
 结论：`./run-all.sh --no-compile` 退出码 0（夹具自检 / 静态 / 主机全部 PASS），

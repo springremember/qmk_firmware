@@ -27,5 +27,7 @@ mut M1-左键改右键 's/KC_LEFT/KC_RGHT/' keymap.c || bad=$((bad+1))
 mut M2-层8-Esc清空 '0,/VIM_ESC,/s//KC_NO,/' keymap.c || bad=$((bad+1))
 mut M3-MAX_LAYER改8 's/MAX_LAYER 16/MAX_LAYER 8/' config.h || bad=$((bad+1))
 mut M4-DKL改12 's/DYNAMIC_KEYMAP_LAYER_COUNT 8/DYNAMIC_KEYMAP_LAYER_COUNT 12/' config.h || bad=$((bad+1))
+mut M6-层9标记码改KC_NO '0,/VIM_PASS,/s//KC_NO,/' keymap.c || bad=$((bad+1))
+mut M7-操作符Esc不处理 's/case VIM_ESC:/case KC_CAPS:/' vim_emit.c || bad=$((bad+1))
 mut M5-VIA关闭 's/VIA_ENABLE = yes/VIA_ENABLE = no/' rules.mk || bad=$((bad+1))
-echo "变异门禁：$((5-bad))/5 处被捕获"; [ $bad -eq 0 ]
+echo "变异门禁：$((7-bad))/7 处被捕获"; [ $bad -eq 0 ]

@@ -122,5 +122,6 @@ void vim_reparse(uint8_t layer, uint8_t row, uint8_t col, keyrecord_t *record);
 /* core 暴露给 mouse：进入前模式层、丢弃未完成命令、可视选区模型存取 */
 uint8_t vim_mode_layer_for_mouse(void);
 void    vim_discard_pending(void);
+void    vim_resume_insert_session(void); /* 鼠标退回 BASE 时重开插入会话 */
 void    vim_visual_get(uint8_t *span, bool *right, bool *linear, uint8_t *vdir);
 void    vim_visual_set(uint8_t span, bool right, bool linear, uint8_t vdir);

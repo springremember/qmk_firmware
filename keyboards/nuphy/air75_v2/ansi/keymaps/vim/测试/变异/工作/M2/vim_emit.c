@@ -74,39 +74,65 @@ uint8_t vim_shadow_mods(void) { return shadow_mods; }
 /*
  * raw matrix 补判钩子：默认读真实矩阵；主机测试可提供同名强符号替换。
  * 只允许在按键事件路径调用（规格 §2.10.2）。
+ *
+ * known 位 = raw 在当前 keymap 下确实能观测到的物理修饰位（复审-2 I-3）：
+ * 每个候选位先用 keymap 解析当前键码，只有它确实是修饰键/LM 才允许 raw 参与；
+ * 这样 VIA 改修饰位/VIA 改键后不会再用「旧位置」误判。
  */
-__attribute__((weak)) uint8_t vim_platform_raw_mods(void) {
-    uint8_t m = 0;
-#if defined(MATRIX_ROWS) && defined(MATRIX_COLS)
-    /* 左/右 Shift：LShift(4,0)、RShift(4,13) */
-    if (raw_matrix[4] & ((matrix_row_t)1 << 0)) m |= MOD_BIT_LSHIFT;
-    if (raw_matrix[4] & ((matrix_row_t)1 << 13)) m |= MOD_BIT_RSHIFT;
-    /* 左/右 Ctrl：LCtrl(5,0)、RCtrl(3,14) */
-    if (raw_matrix[5] & ((matrix_row_t)1 << 0)) m |= MOD_BIT_LCTRL;
-    if (raw_matrix[3] & ((matrix_row_t)1 << 14)) m |= MOD_BIT_RCTRL;
-    /* Caps(3,0)：Caps=Ctrl */
-    if (raw_matrix[3] & ((matrix_row_t)1 << 0)) m |= MOD_BIT_LCTRL;
-    /* 左三键随档互换：Mac=(5,1)LAlt (5,2)LGUI；Win=(5,1)LGUI (5,2)LAlt */
-    if (vim_base_layer() == VIM_LAYER_BASE_WIN) {
-        if (raw_matrix[5] & ((matrix_row_t)1 << 1)) m |= MOD_BIT_LGUI;
-        if (raw_matrix[5] & ((matrix_row_t)1 << 2)) m |= MOD_BIT_LALT;
-    } else {
-        if (raw_matrix[5] & ((matrix_row_t)1 << 1)) m |= MOD_BIT_LALT;
-        if (raw_matrix[5] & ((matrix_row_t)1 << 2)) m |= MOD_BIT_LGUI;
+#define VIM_MOD_POS_COUNT 7
+
+/* 键码 → 8bit MOD_BIT（含 LM() 的 5bit 修饰） */
+static uint8_t modbit_of_keycode(uint16_t kc) {
+    switch (kc) {
+        case KC_LSFT: return MOD_BIT_LSHIFT;
+        case KC_RSFT: return MOD_BIT_RSHIFT;
+        case KC_LCTL: return MOD_BIT_LCTRL;
+        case KC_RCTL: return MOD_BIT_RCTRL;
+        case KC_LALT: return MOD_BIT_LALT;
+        case KC_RALT: return MOD_BIT_RALT;
+        case KC_LGUI: return MOD_BIT_LGUI;
+        case KC_RGUI: return MOD_BIT_RGUI;
+        default:
+            if (IS_QK_LAYER_MOD(kc)) return mod5_to_modbit(kc & 0x1F);
+            return 0;
     }
-#endif
-    return m;
 }
 
-/* 矩阵几何可用性钩子（主机夹具可替换）：
- * 有几何 → raw 可对 8 个物理修饰位做同 scan 补判；
- * 无几何 → 退回「影子优先」的顺序语义（规格 §2.10.2 L618 / I-8）。 */
-__attribute__((weak)) uint8_t vim_platform_raw_known_mask(void) {
+/* 本键盘的候选修饰位（不含右 Alt (5,9)：它是 FUNCTION 入口）。
+ * (5,1)/(5,2) 的 Alt/GUI 由 keymap 决定，Mac/Win 档自动正确。 */
+static const uint8_t vim_mod_positions[VIM_MOD_POS_COUNT][2] = {
+    {4, 0},  /* LShift */
+    {4, 13}, /* RShift */
+    {5, 0},  /* LCtrl */
+    {3, 14}, /* RCtrl */
+    {5, 1},  /* Opt/Win */
+    {5, 2},  /* Cmd/Alt */
+    {3, 0},  /* Caps（BASE 已映射为 KC_LCTL） */
+};
+
+static uint8_t raw_scan(uint8_t *known_mask) {
+    uint8_t mods = 0, known = 0;
 #if defined(MATRIX_ROWS) && defined(MATRIX_COLS)
-    return 0xFF;
-#else
-    return 0x00;
+    for (uint8_t i = 0; i < VIM_MOD_POS_COUNT; i++) {
+        uint8_t row = vim_mod_positions[i][0];
+        uint8_t col = vim_mod_positions[i][1];
+        uint8_t bit = modbit_of_keycode(vim_key_at(vim_base_layer(), row, col));
+        if (!bit) continue; /* 该位当前不是修饰键：raw 不参与（影子权威） */
+        known |= bit;
+        if (raw_matrix[row] & ((matrix_row_t)1 << col)) mods |= bit;
+    }
 #endif
+    if (known_mask) *known_mask = known;
+    return mods;
+}
+
+__attribute__((weak)) uint8_t vim_platform_raw_mods(void) { return raw_scan(NULL); }
+
+/* raw 能观测到的修饰位掩码；无矩阵几何时返回 0（全部退回影子） */
+__attribute__((weak)) uint8_t vim_platform_raw_known_mask(void) {
+    uint8_t known = 0;
+    raw_scan(&known);
+    return known;
 }
 
 uint8_t vim_mods_effective(void) {

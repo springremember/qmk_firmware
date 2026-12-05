@@ -114,6 +114,9 @@ void vim_mouse_exit(uint8_t row, uint8_t col, bool reparse, keyrecord_t *record)
     restore_visual = false;
 
     layer_move(mouse_return_layer);
+    if (mouse_return_layer == VIM_LAYER_BASE_MAC || mouse_return_layer == VIM_LAYER_BASE_WIN) {
+        vim_resume_insert_session(); /* 退回 Insert：重新开始插入会话（复审-2 I-2） */
+    }
 
     if (reparse) {
         vim_reparse(mouse_return_layer, row, col, record);

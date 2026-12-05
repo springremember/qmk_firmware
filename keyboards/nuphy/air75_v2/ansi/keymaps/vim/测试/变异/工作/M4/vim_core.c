@@ -21,9 +21,6 @@ qmk-vim-alt / NuPhy Air75 V2 —— Vim 状态机
 #include "modifiers.h"
 #include "timer.h"
 
-/* 去抖前的物理矩阵（QMK 核心 matrix_common.c 定义）：睡眠/断链复位判据 */
-extern matrix_row_t raw_matrix[MATRIX_ROWS];
-
 /* ------------------------------------------------------------------ */
 /* 状态                                                               */
 /* ------------------------------------------------------------------ */
@@ -36,12 +33,14 @@ static bool    op_g_pending; /* 操作符层的 g 前缀（dgg） */
 static bool    fn_active;      /* Fn 临时切换进行中 */
 
 static uint8_t vline_dir;      /* 0=DOWN，1=UP */
+static int16_t vline_off;      /* 行选相对 anchor 的行偏移：>=0 向下扩，<0 向上扩 */
 static bool    last_linewise;  /* 最近一次复制/删除是行级 */
 
 static bool     grace_active;      /* 3 秒宽限窗口是否已开启 */
 static uint32_t grace_until;       /* 宽限窗口截止（32 位 timer） */
 static bool     esc_grace_at_press;
 static bool     esc_nonidle_at_press;
+static uint8_t  esc_mods_at_press; /* §2.1.2：Esc 判定只看按下时的修饰 */
 static uint32_t esc_press_ms;
 static uint8_t  esc_press_mode;
 static bool     esc_press_enabled;
@@ -63,6 +62,7 @@ static int16_t visual_cursor;
 static uint8_t visual_span;
 static bool    visual_right;
 static bool    visual_linear;
+static uint8_t visual_host_w; /* 宿主当前近似选区宽度（字符数），动作前用来判定是否需要重建 */
 
 /* Fn 转发栈（规格 §5.8.3：8 深，与主消费栈分离） */
 typedef struct {
@@ -127,15 +127,32 @@ static void visual_set_cursor(int16_t c) {
     visual_right  = (c > 0);
 }
 
-/* 动作前按 anchor↔cursor 补齐选区：活动端在锚点左侧时，宿主上的
- * Shift+Left 会先塌陷再向左扩，这里补 2 个 Shift+Left 恢复跨度
- * （§2.3.3「动作前先按 anchor↔cursor 把选区补齐」）。 */
+/* 动作前按 anchor↔cursor 补齐选区（§2.3.3 / N-1）：
+ * 不依赖宿主对 Shift+Left 的塌陷细节：先把光标收回到 anchor（连续无 Shift 左移
+ * visual_host_w 次），再按 Vim 选区宽度重建：
+ *   活动端在右：Shift+Right × (c+1)；
+ *   活动端在左：无 Shift 左移 |c| 次到最左端，再 Shift+Right × (|c|+1)。 */
 static void visual_prepare(void) {
-    if (!visual_linear || visual_cursor >= 0) return;
-    for (uint8_t i = 0; i < 2; i++) {
+    if (!visual_linear) return;
+    int16_t c    = visual_cursor;
+    uint8_t want = (uint8_t)((c < 0 ? -c : c) + 1);
+    if (visual_host_w == want) return;
+
+    for (uint8_t i = 0; i < visual_host_w; i++) {
         if (!vim_action_left()) break;
-        vim_emit_chord(MOD_BIT_LSHIFT, KC_LEFT);
+        vim_emit_key(KC_LEFT);
     }
+    if (c < 0) {
+        for (int16_t i = 0; i < -c; i++) {
+            if (!vim_action_left()) break;
+            vim_emit_key(KC_LEFT);
+        }
+    }
+    for (uint8_t i = 0; i < want; i++) {
+        if (!vim_action_left()) break;
+        vim_emit_chord(MOD_BIT_LSHIFT, KC_RGHT);
+    }
+    visual_host_w = want;
 }
 
 /* y 后回位：Left×跨度；不受 VIM_MAX_REPEAT 限制，封顶 VIM_VISUAL_SPAN_MAX */
@@ -183,10 +200,11 @@ static void grace_close(void) {
 /* 插入录制 / 收尾                                                     */
 /* ------------------------------------------------------------------ */
 static bool is_recordable(uint16_t kc) {
+    /* §2.7.3：非修饰、非层键、键码 < 0x7C00 的 HID 键才录制（N-9/I-9） */
     if (kc == KC_NO || kc == KC_TRNS) return false;
     if (IS_MODIFIER_KEYCODE(kc)) return false;
-    /* 层键（MO/TG/TO/LM 等）与自定义码不录；HID 键（含 F 区/方向/退格/回车/Tab）录 */
-    if (kc >= 0x5000) return false;
+    if (kc >= 0x5000 && kc < 0x6000) return false; /* 层键（MO/TO/LM 等） */
+    if (kc >= 0x7C00) return false;                /* 系统/消费/自定义码 */
     return true;
 }
 
@@ -273,6 +291,7 @@ static void esc_event(uint16_t keycode, keyrecord_t *record) {
         esc_press_enabled     = vim_enabled;
         esc_grace_at_press    = grace_valid();
         esc_nonidle_at_press  = (count != 0) || g_pending || op_g_pending || is_op_layer(esc_press_mode);
+        esc_mods_at_press     = vim_mods_effective(); /* 按下时采样（§2.1.2） */
         if (is_op_layer(esc_press_mode)) {
             op_g_pending = false;
         }
@@ -298,8 +317,9 @@ static void esc_event(uint16_t keycode, keyrecord_t *record) {
     /* 长按期间 Vim 被关闭：丢弃判定，release 仍吞 */
     if (!enabled || !vim_enabled) return;
 
-    bool shift = vim_shift_effective();
-    bool chord = vim_ctrl_effective() || vim_alt_effective() || vim_gui_effective();
+    uint8_t esc_mods = esc_mods_at_press; /* press 时快照；release 不再重采样 */
+    bool shift = (esc_mods & (MOD_BIT_LSHIFT | MOD_BIT_RSHIFT)) != 0;
+    bool chord = (esc_mods & (MOD_BIT_LCTRL | MOD_BIT_RCTRL | MOD_BIT_LALT | MOD_BIT_RALT | MOD_BIT_LGUI | MOD_BIT_RGUI)) != 0;
 
     /* 操作符层：退出未完成命令，只发 1 个 Esc，回 NORMAL */
     if (is_op_layer(mode)) {
@@ -320,7 +340,8 @@ static void esc_event(uint16_t keycode, keyrecord_t *record) {
     /* Normal：带 Ctrl/Alt/GUI 时保留修饰发 1 个 Esc，模式不变 */
     if (mode == VIM_LAYER_NORMAL) {
         if (chord) {
-            vim_emit_arrow(KC_ESC, 1);
+            /* 用按下时采样的 Ctrl/Alt/GUI 发单报告 Esc（release 时修饰可能已松） */
+            vim_emit_chord(esc_mods & (MOD_BIT_LCTRL | MOD_BIT_RCTRL | MOD_BIT_LALT | MOD_BIT_RALT | MOD_BIT_LGUI | MOD_BIT_RGUI), KC_ESC);
             clear_count();
             g_pending = false;
             return;
@@ -343,7 +364,7 @@ static void esc_event(uint16_t keycode, keyrecord_t *record) {
     /* Insert + Ctrl/Alt/GUI：保留修饰发 1 个 Esc；模式状态不变，
      * 不结束插入会话、不重放计数插入（§2.1.2 / I-7），只丢弃计数重放部分。 */
     if (chord) {
-        vim_emit_arrow(KC_ESC, 1);
+        vim_emit_chord(esc_mods & (MOD_BIT_LCTRL | MOD_BIT_RCTRL | MOD_BIT_LALT | MOD_BIT_RALT | MOD_BIT_LGUI | MOD_BIT_RGUI), KC_ESC);
         clear_pending();
         recording    = false;
         insert_count = 1;
@@ -353,32 +374,29 @@ static void esc_event(uint16_t keycode, keyrecord_t *record) {
         return;
     }
 
-    /* Insert（BASE 或原厂 Fn 之后落回 BASE）：先收尾本次插入 */
-    insert_finish();
-
+    /* Shift+Esc 与宽限窗内短按都「留在 Insert」：不补 Left（N-4），
+     * 只在真正退出 Insert 时才调用 insert_finish() 做补偿/重放。 */
     if (shift) {
         /* Shift+Esc（仅 Insert）：左 Shift → ~；右 Shift → `（剥离右 Shift） */
-        uint8_t mods = vim_mods_effective();
-        if (mods & MOD_BIT_LSHIFT) {
+        if (esc_mods & MOD_BIT_LSHIFT) {
             vim_emit_chord(MOD_BIT_LSHIFT, KC_GRV); /* Shift+` = ~ */
-        } else if (mods & MOD_BIT_RSHIFT) {
+        } else if (esc_mods & MOD_BIT_RSHIFT) {
             vim_emit_key(KC_GRV); /* 右 Shift 被剥离 */
         } else {
             vim_emit_key(KC_ESC);
         }
-        insert_session_begin(0); /* 仍留在 Insert：重新开始会话（I-4） */
         return;
     }
 
     if (esc_grace_at_press && duration < 200) {
         /* 宽限窗口内短按：真 Esc，留 Insert，重置窗口 */
         vim_emit_key(KC_ESC);
-        insert_session_begin(0); /* 会话继续（I-4） */
         grace_open();
         return;
     }
 
-    /* 宽限窗口外 / 窗口内长按：进 Normal，零帧，清窗口 */
+    /* 真正退出 Insert：先收尾本次插入（补 Left / 计数重放），再回 Normal */
+    insert_finish();
     grace_close();
     layer_move(VIM_LAYER_NORMAL);
     insert_active = false;
@@ -463,9 +481,18 @@ static void sel_home2(void) {
 }
 
 static void sel_shift_dir(uint16_t dir, uint8_t n) {
-    for (uint8_t i = 0; i < n && i < VIM_MAX_REPEAT; i++) {
+    /* 不受 VIM_MAX_REPEAT=9 截断（9dk 需要 Down×10）；封顶跨度 100/动作预算 250 */
+    for (uint8_t i = 0; i < n && i < VIM_VISUAL_SPAN_MAX; i++) {
         if (!vim_action_left()) return;
         vim_emit_chord(MOD_BIT_LSHIFT, dir);
+    }
+}
+
+/* 普通键重复（非 9 封顶；用于 9dk 的 Up×N） */
+static void emit_plain_n(uint16_t kc, uint8_t n) {
+    for (uint8_t i = 0; i < n && i < VIM_VISUAL_SPAN_MAX; i++) {
+        if (!vim_action_left()) return;
+        vim_emit_key(kc);
     }
 }
 
@@ -527,7 +554,7 @@ static void op_select(uint8_t target, uint8_t n) {
             /* 向上多行：先普通 Up 到上一行，再行首，再向下选 N+1 行（§2.8.4；
              * 不能发 Shift+Up，测试 H-2.5.2-04） */
             sel_home2();
-            vim_emit_n(KC_UP, n);
+            emit_plain_n(KC_UP, n); /* 9dk 的 Up×9 不能被 9 封顶截断 */
             vim_emit_key(KC_HOME);
             sel_shift_dir(KC_DOWN, (uint8_t)(n + 1));
             break;
@@ -717,14 +744,20 @@ static bool normal_arrow(uint16_t kc, keyrecord_t *record) {
     bool    phys = is_phys_arrow(row, col);
 
     if (vim_ctrl_effective() || vim_alt_effective() || vim_gui_effective()) {
+        /* 归一化方向键 + count：展开 count 次并清 count（复审-1 I-6） */
+        uint8_t cn = n_of_count();
+        clear_count();
         if (phys) {
-            vim_emit_arrow(kc, 1);
+            vim_emit_arrow(kc, cn);
             consume_self(record);
             return true;
         }
         uint16_t base = vim_key_at(vim_base_layer(), row, col);
         if (base != KC_NO && base != KC_TRNS) {
-            vim_emit_chord(vim_mods_arrow(), base);
+            for (uint8_t i = 0; i < cn && i < VIM_MAX_REPEAT; i++) {
+                if (!vim_action_left()) break;
+                vim_emit_chord(vim_mods_arrow(), base);
+            }
         }
         consume_self(record);
         return true;
@@ -769,9 +802,11 @@ static bool visual_arrow(uint16_t kc, keyrecord_t *record, bool vline) {
         }
         if (kc == KC_DOWN) {
             vline_dir = 0;
+            vline_off += n;
             sel_shift_dir(KC_DOWN, n);
         } else if (kc == KC_UP) {
             vline_dir = 1;
+            vline_off -= n;
             sel_shift_dir(KC_UP, n);
         }
         consume_self(record);
@@ -786,6 +821,7 @@ static bool visual_arrow(uint16_t kc, keyrecord_t *record, bool vline) {
             uint8_t emit = (room <= 0) ? 0 : (n < (uint8_t)room ? n : (uint8_t)room);
             if (emit) sel_shift_dir(KC_LEFT, emit);
             visual_set_cursor((int16_t)(visual_cursor - emit));
+            visual_host_w = (visual_host_w > emit) ? (uint8_t)(visual_host_w - emit) : 0;
             visual_linear = true;
             break;
         }
@@ -795,6 +831,7 @@ static bool visual_arrow(uint16_t kc, keyrecord_t *record, bool vline) {
             uint8_t emit = (room <= 0) ? 0 : (n < (uint8_t)room ? n : (uint8_t)room);
             if (emit) sel_shift_dir(KC_RGHT, emit);
             visual_set_cursor((int16_t)(visual_cursor + emit));
+            visual_host_w = (uint8_t)(visual_host_w + emit); /* 上限由 100 跨度约束兜底 */
             visual_linear = true;
             break;
         }
@@ -884,6 +921,12 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
 
     /* 数字计数 */
     if (kc >= KC_1 && kc <= KC_9) {
+        if (vline) {
+            /* VLINE 的 4/6 也只是计数（V4j/V6k）；VLINE 的 $/^ 不发键（N-2） */
+            count = (uint8_t)(kc - KC_1 + 1);
+            consume_self(record);
+            return true;
+        }
         if (kc == KC_4 || kc == KC_6) {
             if (visual_common(kc, record, vline)) return true;
             return true;
@@ -900,12 +943,15 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
         case KC_K:
             /* VLINE 层把 j/k 写成字母（h/l/0/^/$ 无操作）；归一化为向下/向上扩选 */
             if (vline) {
+                uint8_t vn = n_of_count();
                 if (kc == KC_J) {
                     vline_dir = 0;
-                    sel_shift_dir(KC_DOWN, n_of_count());
+                    vline_off += vn;
+                    sel_shift_dir(KC_DOWN, vn);
                 } else {
                     vline_dir = 1;
-                    sel_shift_dir(KC_UP, n_of_count());
+                    vline_off -= vn;
+                    sel_shift_dir(KC_UP, vn);
                 }
             }
             clear_count();
@@ -921,6 +967,7 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
         case KC_E:
             if (vline) {
                 vline_dir = 0;
+                vline_off += n_of_count();
                 sel_shift_dir(KC_DOWN, n_of_count());
             } else {
                 sel_word(KC_RGHT, n_of_count());
@@ -932,6 +979,7 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
         case KC_B:
             if (vline) {
                 vline_dir = 1;
+                vline_off -= n_of_count();
                 sel_shift_dir(KC_UP, n_of_count());
             } else {
                 sel_word(KC_LEFT, n_of_count());
@@ -968,7 +1016,7 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
                 /* Shift+D：只作用当前选区（不追加 Shift+End） */
                 vim_emit_chord(MOD_BIT_LCTRL, KC_X);
             } else {
-                if (vline && vline_dir == 0) {
+                if (vline && vline_off >= 0) {
                     /* DOWN 态先补 Shift+→ 把换行纳入 */
                     vim_emit_chord(MOD_BIT_LSHIFT, KC_RGHT);
                 }
@@ -980,13 +1028,19 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
             consume_self(record);
             return true;
         case KC_Y: {
-            /* VLINE：行级复制后 Up×N 回位；Visual：右端才补 Left（§2.3.3） */
-            uint8_t yn = n_of_count();
+            /* VLINE：行级复制后按所选行数回位；Visual：右端才补 Left（§2.3.3） */
             if (vline) {
-                if (vline_dir == 0) vim_emit_chord(MOD_BIT_LSHIFT, KC_RGHT);
+                int16_t off   = vline_off;
+                uint8_t lines = (uint8_t)((off < 0 ? -off : off) + 1); /* 所选行数 */
+                if (off >= 0) vim_emit_chord(MOD_BIT_LSHIFT, KC_RGHT);
                 vim_emit_chord(MOD_BIT_LCTRL, KC_C);
                 vim_emit_key(KC_ESC);
-                vim_emit_n(KC_UP, yn);
+                /* DOWN 态向上回位、UP 态向下回位，步数=所选行数（复审-1 I-8） */
+                if (off >= 0) {
+                    emit_plain_n(KC_UP, lines);
+                } else {
+                    emit_plain_n(KC_DOWN, lines);
+                }
                 last_linewise = true;
             } else {
                 visual_prepare(); /* 动作前补齐选区（§2.3.3） */
@@ -1005,7 +1059,7 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
         }
         case KC_C:
         case KC_S:
-            if (vline && vline_dir == 0) {
+            if (vline && vline_off >= 0) {
                 vim_emit_chord(MOD_BIT_LSHIFT, KC_RGHT);
             }
             if (!vline) visual_prepare(); /* 动作前补齐选区 */
@@ -1045,6 +1099,7 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
                     visual_linear = false; /* 行选不走 anchor 偏移模型 */
                     layer_move(VIM_LAYER_VLINE);
                     vline_dir = 0;
+                    vline_off = 0;
                 }
             } else {
                 if (!vline) {
@@ -1077,8 +1132,8 @@ static bool normal_handle(uint16_t kc, keyrecord_t *record) {
     bool gui   = vim_gui_effective();
     bool shift = vim_shift_effective();
 
-    /* g 前缀：任何非 g 键（含方向键）都会丢弃前缀，然后按新命令重识别（I-1） */
-    if (g_pending && kc != KC_G) {
+    /* g 前缀：所有「非 g 命令」路径都清前缀（含方向键/原厂码/Ctrl·Alt·GUI+G；N-5） */
+    if (g_pending && !(kc == KC_G && !ctrl && !alt && !gui)) {
         g_pending = false;
     }
 
@@ -1203,6 +1258,7 @@ static bool normal_handle(uint16_t kc, keyrecord_t *record) {
                 sel_home2();
                 sel_end();
                 vline_dir = 0;
+                vline_off = 0;
                 visual_linear = false; /* 行选无 anchor 偏移模型（§2.3.1） */
                 visual_set_cursor(0);
                 layer_move(VIM_LAYER_VLINE);
@@ -1402,6 +1458,7 @@ static bool normal_handle(uint16_t kc, keyrecord_t *record) {
             clear_count();
             sel_shift_dir(KC_RGHT, 1); /* 预选 1 字符后再切层 */
             visual_set_cursor(0); /* anchor=进入位置，cursor=0（选区宽 1，§2.3.1） */
+            visual_host_w = 1;    /* v 已发 1 次 Shift+Right */
             visual_linear = true;
             layer_move(VIM_LAYER_VISUAL);
             consume_self(record);
@@ -1496,14 +1553,16 @@ static bool op_handle(uint8_t op, uint16_t kc, keyrecord_t *record) {
             break;
         case KC_D:
             if (op == VIM_LAYER_D_OP) {
-                target = OP_T_DD;
+                /* dD：Shift+D = D = d$（复审-3 I-03）；无 Shift 才是 dd */
+                target = vim_shift_effective() ? OP_T_DOLLAR : OP_T_DD;
             } else {
                 matched = false;
             }
             break;
         case KC_C:
             if (op == VIM_LAYER_C_OP) {
-                target = OP_T_DD; /* cc */
+                /* cC：Shift+C = C = c$（复审-3 I-03）；无 Shift 才是 cc */
+                target = vim_shift_effective() ? OP_T_DOLLAR : OP_T_DD;
             } else {
                 matched = false;
             }
@@ -1568,8 +1627,22 @@ void vim_reparse(uint8_t layer, uint8_t row, uint8_t col, keyrecord_t *record) {
     if (passed && record->event.pressed) {
         /* 透传重解析最多 2 层，超出就放弃（防意外循环；§5.8.3 / I-9） */
         if (depth > VIM_REPARSE_MAX_DEPTH) return;
+        if (kc >= QK_KB_0) {
+            /* 16 位自定义码（QK_KB/QK_USER）：register_code16 仍会走 8 位
+             * 截断（MAC_TASK 0x7E06 → KC_C），必须交回键盘处理链，
+             * 让原厂 process_record_kb 收到并执行（复审-3 I-01）。 */
+#if defined(HOST_TEST)
+            /* A 版主机表夹具没有 process_record_kb 处理链（weak 未定义），
+             * 退回手动转发避免空指针；固件与 B 夹具走真实处理链。 */
+            vim_consume_push(row, col, VIM_REL_PASSTHRU, kc, layer);
+            register_code16(kc);
+#else
+            process_record_kb(kc, record);
+#endif
+            return;
+        }
         /* 内层判定放行：手动按下一按一抬配对（release 由消费栈处理）。
-         * 用 16 位接口，避免 Mac 档 QK_KB/MAC_* 被 8 位截断（评审-2 I-02）。 */
+         * 用 16 位接口，避免普通 16 位 HID 码被截断（评审-2 I-02）。 */
         vim_consume_push(row, col, VIM_REL_PASSTHRU, kc, layer);
         register_code16(kc);
     }
@@ -1616,6 +1689,7 @@ bool vim_process_record(uint16_t keycode, keyrecord_t *record) {
      * 例外：鼠标模式下的原厂码属于「其它键」——先退出鼠标并放行原厂处理
      * （评审-3 #2：Mac F3=MAC_TASK 等）。 */
     if (keycode >= QK_KB_0 && keycode <= QK_KB_31) {
+        if (record->event.pressed) g_pending = false; /* 原厂码是非 g 键，清前缀（N-5） */
         if (vim_enabled && record->event.pressed && vim_current_layer() == VIM_LAYER_MOUSE) {
             vim_mouse_exit(row, col, false, record); /* 不 reparse，原码交原厂 */
         }
@@ -1685,12 +1759,19 @@ bool vim_process_record(uint16_t keycode, keyrecord_t *record) {
     /* 5. FUNCTION(15) 按住：层 15 的键由 QMK 解析；这里只处理入口码 */
     if (layer == VIM_LAYER_FUNCTION) {
         if (keycode == VIM_TOGGLE) {
-            if (pressed) vim_toggle();
+            /* 按下压消费栈，release 必被同位置配对吞掉（复审-2 I-7） */
+            if (pressed) {
+                vim_toggle();
+                vim_consume_push(row, col, VIM_REL_NONE, 0, layer);
+            }
             return false;
         }
         if (keycode == VIM_MOUSE_ENTER) {
-            /* Vim 关闭时右 Alt+M 不再进入鼠标层（评审-3 #1） */
-            if (pressed && vim_enabled) vim_mouse_enter();
+            /* Vim 关闭时右 Alt+M 不再进入鼠标层（评审-3 #1）；按下压栈（I-7） */
+            if (pressed) {
+                if (vim_enabled) vim_mouse_enter();
+                vim_consume_push(row, col, VIM_REL_NONE, 0, layer);
+            }
             return false;
         }
         if (keycode == KC_NO) return false;
@@ -1782,6 +1863,7 @@ void vim_init(void) {
     visual_set_cursor(0);
     visual_linear   = true;
     vline_dir       = 0;
+    vline_off       = 0;
     last_linewise   = false;
     alt_prev_light  = VIM_LIGHT_INSERT;
     last_mode_layer = VIM_LAYER_NONE;
@@ -1793,21 +1875,21 @@ void vim_init(void) {
 }
 
 void vim_matrix_task(void) {
-    /* 睡眠/链路切换/唤醒后原厂会 break_all_key()（D-10），此时需要清掉残留的
-     * 消费栈/影子/Fn 转发。判据：物理矩阵全空 + 确有残留。
-     * 注意：Fn 按住时（含 Fn+M 侧灯层、Fn+右 Alt）raw 里 Fn 仍按着，
-     * 本函数直接返回，不会误清 fn_active（评审-2 I-01）。 */
-    for (uint8_t r = 0; r < MATRIX_ROWS; r++) {
-        if (raw_matrix[r]) return;
-    }
-    if (!fn_active && !vim_consume_dirty()) return;
+    /* 周期钩子不读 raw matrix（§2.10.2：raw 只允许按键事件路径用；
+     * 复审-2 I-6）。只用层状态/消费栈/影子判断睡眠/复位后的残留：
+     *  - 只有 fn_active 且 layer_state 已被清成 0（默认层之外的层全部丢失）
+     *    才视为复位，清 Fn 栈/消费栈/影子；
+     *  - Fn 按住时（含 Fn+M 侧灯层、Fn+右 Alt、Fn 进鼠标）layer_state 非 0，
+     *    不会误清 fn_active。 */
+    if (layer_state != 0) return; /* 还有模式/Fn/侧灯层在叠加：不是复位 */
+    if (!fn_active && (!vim_consume_dirty() || insert_active)) return;
 
+    fn_active    = false;
+    fn_phys_held = false;
     vim_consume_clear();
     for (uint8_t i = 0; i < VIM_FN_STACK_SIZE; i++) {
         fn_stack[i].used = false;
     }
-    fn_active    = false;
-    fn_phys_held = false;
     vim_shadow_reset();
 }
 
@@ -1850,6 +1932,11 @@ void vim_discard_pending(void) {
     insert_typed  = false;
 }
 
+/* 鼠标退回 Insert（BASE）时重新开始插入会话（复审-2 I-2） */
+void vim_resume_insert_session(void) {
+    if (vim_enabled) insert_session_begin(0);
+}
+
 void vim_visual_get(uint8_t *span, bool *right, bool *linear, uint8_t *vdir) {
     if (span) *span = visual_span;
     if (right) *right = visual_right;
@@ -1861,10 +1948,13 @@ void vim_visual_set(uint8_t span, bool right, bool linear, uint8_t vdir) {
     visual_linear = linear;
     if (linear) {
         visual_set_cursor(right ? (int16_t)span : -(int16_t)span);
+        visual_host_w = (uint8_t)(span + 1); /* 宿主选区仍在，宽度与模型一致 */
     } else {
         visual_set_cursor(0);
+        visual_host_w = 1;
     }
     vline_dir = vdir;
+    vline_off = vdir ? -1 : 0; /* 行选恢复：至少 1 行 */
 }
 
 /* 灯光状态（vim_lights.c 使用） */
