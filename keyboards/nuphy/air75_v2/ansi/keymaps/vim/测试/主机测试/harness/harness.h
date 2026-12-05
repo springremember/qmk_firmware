@@ -134,6 +134,7 @@ void h_expect_led_written_only(uint32_t mask);     /* 写过的 LED 索引集合
 void h_expect_led_only_anchors(void);              /* 只允许写 LED 0 与 LED 80 */
 void h_expect_led_written(int index, bool written);
 bool h_led_last(int index, int *r, int *g, int *b);
+bool h_side_last(int *r, int *g, int *b); /* 最近一次左侧 Vim 状态灯颜色（无写入返回 false） */
 
 /* 失败记录 */
 void        h_fail(const char *fmt, ...);

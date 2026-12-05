@@ -1086,7 +1086,9 @@ void h_sync_cursor(void) { g_expect_cursor = g_frame_count; }
 /* ------------------------------------------------------------------------- */
 /* 灯光                                                                      */
 /* ------------------------------------------------------------------------- */
+extern void housekeeping_task_user(void);
 void h_render(void) {
+    housekeeping_task_user();
     memset(g_led_written, 0, sizeof(g_led_written));
     g_led_user_ok      = false;
     g_led_user_defined = false;
@@ -1222,3 +1224,21 @@ DEV_INFO_STRUCT dev_info = { .link_mode = LINK_USB, .rf_state = RF_CONNECT };
 
 void set_left_rgb(uint8_t r, uint8_t g, uint8_t b) { (void)r; (void)g; (void)b; }
 void set_right_rgb(uint8_t r, uint8_t g, uint8_t b) { (void)r; (void)g; (void)b; }
+
+
+/* 原厂 RGB API 桩：主机测试不跑真实 RGB，仅需链接（keymap 开机默认关背光调用） */
+void rgb_matrix_disable_noeeprom(void) {}
+
+
+/* ------------------------------------------------------------------------- */
+/* Vim 状态灯平台桩：记录左侧灯写入（2026-12-05 裁决：只写左侧，主灯不写）      */
+/* ------------------------------------------------------------------------- */
+static int s_side_r = -1, s_side_g = -1, s_side_b = -1;
+void vim_platform_side_set(uint8_t r, uint8_t g, uint8_t b) {
+    s_side_r = r; s_side_g = g; s_side_b = b;
+}
+bool h_side_last(int *r, int *g, int *b) {
+    if (s_side_r < 0) return false;
+    *r = s_side_r; *g = s_side_g; *b = s_side_b;
+    return true;
+}

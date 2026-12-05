@@ -239,13 +239,6 @@ bool rgb_matrix_indicators_user(void) {
     return true;
 }
 
-/* 高级叠加：每帧 effect 渲染过程中调用，保证 LED0/LED80 状态灯不被灯效覆盖 */
-bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
-    if (led_min <= 0 && 0 < led_max) vim_lights_render_led(0);
-    if (led_min <= 80 && 80 < led_max) vim_lights_render_led(80);
-    return true;
-}
-
 /* 侧灯/灯条：在原厂 side_led_show 之后（user housekeeping）写入状态色；
  * 未连接时函数内部直接返回，保持原厂链路指示。 */
 void housekeeping_task_user(void) {
@@ -258,8 +251,14 @@ layer_state_t layer_state_set_user(layer_state_t state) {
     return vim_layer_state_set(state);
 }
 
+/* 主机测试 stub 未声明该 RGB API；显式声明对固件/测试均兼容 */
+extern void rgb_matrix_disable_noeeprom(void);
+
 void keyboard_post_init_user(void) {
     vim_init();
+    /* 2026-12-05 用户裁决 A：开机默认关闭键灯背光（用户仍可用原厂 RGB 键手动开）；
+     * Vim 状态灯只走左侧侧灯，不再占用主灯。 */
+    rgb_matrix_disable_noeeprom();
 }
 
 void matrix_scan_user(void) {

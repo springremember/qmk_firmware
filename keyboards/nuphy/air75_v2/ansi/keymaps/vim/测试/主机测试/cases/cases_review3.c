@@ -250,7 +250,7 @@ TEST("H-R3-13", "Normal 带 count 按 Esc：真 Esc、回 Insert、灯光橙、c
     H_CHECK(h_count_key_press_since(m, KC_ESC) == 1);
     H_CHECK(h_count_key_press_since(m, KC_LEFT) == 0);
     h_render();
-    EXPECT_LED(0, 128, 63, 0);  /* Insert + 3s 宽限窗：橙（§2.1.5） */
+    EXPECT_SIDE(128, 63, 0);  /* Insert + 3s 宽限窗：左侧灯橙（§2.1.5，2026-12-05 裁决） */
     /* 宽限窗仍在：窗内 <200ms 短按 Esc 仍发真 Esc、留 Insert */
     h_set_time(100);
     int m2 = h_mark();

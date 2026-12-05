@@ -32,12 +32,6 @@ __attribute__((weak)) void vim_platform_side_set(uint8_t r, uint8_t g, uint8_t b
 /* 链路已连接：USB 或无线已连；未连接时状态灯全部让位给原厂显示 */
 static bool vim_link_connected(void) { return vim_platform_link_connected(); }
 
-static uint8_t scale_channel(uint8_t base) {
-    if (base == 0) return 0;
-    uint16_t v = (uint16_t)base * rgb_matrix_get_val() / 255;
-    if (v < 24) v = 24;
-    return (uint8_t)v;
-}
 
 /* 渲染入口：由 keymap.c 的 rgb_matrix_indicators_user() 调用（实现见本文件）。
  * 返回值由 keymap.c 固定为 true（原厂 D-18 要求）。 */
@@ -91,30 +85,13 @@ static void vim_light_color(uint8_t *pr, uint8_t *pg, uint8_t *pb) {
     *pr = r; *pg = g; *pb = b;
 }
 
-/* 单颗灯渲染：供 rgb_matrix_indicators_advanced_user 每帧调用（effect 渲染过程中） */
-void vim_lights_render_led(uint8_t idx) {
-    if (!vim_link_connected()) return; /* 未连接：保持原厂模式 */
-    uint8_t r = 0, g = 0, b = 0;
-    vim_light_color(&r, &g, &b);
-    if (idx == 0) {
-        rgb_matrix_set_color(0, scale_channel(r), scale_channel(g), scale_channel(b));
-    } else if (idx == 80) {
-        rgb_matrix_set_color(80, scale_channel((uint8_t)(r / 2)), scale_channel((uint8_t)(g / 2)), scale_channel((uint8_t)(b / 2)));
-    }
-}
-
+/* 2026-12-05 用户裁决：取消主灯（Esc/Space）状态灯，只保留左侧灯；本函数恒返回 true
+ * 以满足原厂 D-18（indicators_kb 依赖 user 返回值不短路 BAT/84 黑）。 */
 bool vim_lights_render(void) {
-    if (!vim_link_connected()) return true; /* 未连接：保持原厂模式 */
-    uint8_t r = 0, g = 0, b = 0;
-    vim_light_color(&r, &g, &b);
-
-    rgb_matrix_set_color(0, scale_channel(r), scale_channel(g), scale_channel(b)); /* Esc：主锚点 */
-    /* Space：辅锚点，基色减半后再跟随用户亮度 */
-    rgb_matrix_set_color(80, scale_channel((uint8_t)(r / 2)), scale_channel((uint8_t)(g / 2)), scale_channel((uint8_t)(b / 2)));
     return true;
 }
-/* 侧灯渲染：已连接时用状态色覆盖侧灯（housekeeping_task_user 调用，在原厂 side_led_show 之后）；
- * 未连接时不写，让原厂链路/配对指示照常显示。 */
+/* 侧灯渲染：已连接时用状态色覆盖左侧灯（housekeeping_task_user 调用，在原厂 side_led_show 之后）；
+ * 未连接时不写，让原厂链路/配对指示照常显示。2026-12-05 裁决：只写左侧灯，主灯不写。 */
 void vim_lights_render_side(void) {
     if (!vim_link_connected()) return;
     /* 限流：每 50ms 最多写一次，且状态未变不重复写（避免占用原厂时序） */

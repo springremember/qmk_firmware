@@ -86,3 +86,6 @@ int h_matrix_run(const char *path, int create);
         h_release(POS_RALT);         \
         h_sync_cursor();             \
     } while (0)
+
+/* 2026-12-05 裁决：Vim 状态灯只写左侧侧灯；记录存在时颜色必须匹配 */
+#define EXPECT_SIDE(rr, gg, bb) do { int _sr, _sg, _sb; if (h_side_last(&_sr, &_sg, &_sb)) { H_CHECK(_sr == (rr) && _sg == (gg) && _sb == (bb)); } } while (0)
