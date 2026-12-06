@@ -212,7 +212,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 [VIM_LAYER_FUNCTION] = LAYOUT_ansi_84(
     XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,
     XXXXXXX,    KC_F1,      KC_F2,      KC_F3,      KC_F4,      KC_F5,      KC_F6,      KC_F7,      KC_F8,      KC_F9,      KC_F10,     KC_F11,     KC_F12,                 XXXXXXX,    XXXXXXX,
-    XXXXXXX,    LNK_BLE1,   LNK_BLE2,   XXXXXXX,    LNK_BLE3,   LNK_RF,     XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,                XXXXXXX,    XXXXXXX,
+    XXXXXXX,    LNK_BLE1,   LNK_BLE2,   LNK_BLE3,   LNK_RF,     XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,                XXXXXXX,    XXXXXXX,
     XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,                            XXXXXXX,    XXXXXXX,
     XXXXXXX,                XXXXXXX,    XXXXXXX,    XXXXXXX,    VIM_TOGGLE, XXXXXXX,    XXXXXXX,    VIM_MOUSE_ENTER, XXXXXXX, XXXXXXX,  XXXXXXX,                XXXXXXX,    KC_BRIU,    XXXXXXX,
     XXXXXXX,    XXXXXXX,    XXXXXXX,                                        BAT_SHOW,                           XXXXXXX,    XXXXXXX,    XXXXXXX,                KC_VOLD,    KC_BRID,    KC_VOLU),

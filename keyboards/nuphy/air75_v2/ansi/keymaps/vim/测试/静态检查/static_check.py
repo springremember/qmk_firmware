@@ -655,7 +655,7 @@ def run_checks(ck, keymap_dir, qmk_root, keyboard_dir, default_keymap_path, keyb
         (1, 9): "KC_F9", (1, 10): "KC_F10", (1, 11): "KC_F11", (1, 12): "KC_F12",
         (5, 13): "KC_VOLD", (5, 15): "KC_VOLU", (4, 14): "KC_BRIU", (5, 14): "KC_BRID",
         (5, 6): "BAT_SHOW", (2, 1): "LNK_BLE1", (2, 2): "LNK_BLE2",
-        (2, 4): "LNK_BLE3", (2, 5): "LNK_RF",
+        (2, 3): "LNK_BLE3", (2, 4): "LNK_RF",
     }
     bad = []
     for p, want in expect.items():

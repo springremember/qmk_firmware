@@ -64,9 +64,13 @@ TEST("H-3.3.1-04", "右 Alt+Space/Q/W/R/T：自定义功能码（宿主零字符
     h_tap(POS_SPC); /* BAT_SHOW */
     h_tap(POS_Q);   /* LNK_BLE1 */
     h_tap(POS_W);   /* LNK_BLE2 */
-    h_tap(POS_R);   /* LNK_BLE3 */
-    h_tap(POS_T);   /* LNK_RF */
+    h_tap(POS_E);   /* LNK_BLE3（2026-12-06 裁决：Q/W/E/R） */
+    h_tap(POS_R);   /* LNK_RF */
+    h_tap(POS_T);   /* 空：零帧 */
     EXPECT_ZERO();
+    /* 真实路径断言：Q/W/R/T 的 LNK_* 必须到达原厂处理链（否则真机切换无效） */
+    H_CHECK(h_kb_last_keycode() == LNK_RF);
+    H_CHECK(h_kb_handled_count() >= 4);
     EXPECT_LAYER_HAS(L_FUNCTION);
     EXPECT_HIGHEST(L_FUNCTION);
     h_release(POS_RALT);
