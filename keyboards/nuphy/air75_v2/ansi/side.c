@@ -845,7 +845,10 @@ void side_led_show(void) {
     extern bool vim_side_active(void);
     if (vim_side_active()) {
         /* 方案 A：跳过侧灯动画帧；保留原厂右侧指示（§11.3：BAT_SHOW 电量依赖 bat_led_show）。
-         * 左灯由 keymap 的 housekeeping 后写 Vim 状态色。 */
+         * 左灯由 keymap 的 housekeeping 后写 Vim 状态色。
+         * 右灯先清空：跳过动画后右灯不再被重写，否则会停在上次电量显示（全绿）；
+         * 平时熄灭，仅 BAT_SHOW/链路/Caps 等原厂指示触发时显示。 */
+        set_right_rgb(0, 0, 0);
         bat_led_show();
         sleep_sw_led_show();
         sys_sw_led_show();
