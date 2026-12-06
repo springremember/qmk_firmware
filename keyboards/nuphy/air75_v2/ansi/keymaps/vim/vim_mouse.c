@@ -70,10 +70,10 @@ void vim_mouse_release_all(void) {
 void vim_mouse_scroll(uint16_t kc, uint8_t n) {
     if (n == 0) n = 1;
     for (uint8_t i = 0; i < n; i++) {
-        mousekey_on((uint8_t)kc);
-        mousekey_send();
-        mousekey_off((uint8_t)kc);
-        mousekey_send();
+        /* §4.3 滚轮发送规范：用 QMK 原生 register_code（走 mousekey 处理）；
+         * MS_WHL* 是 QK_MOUSEKEY 键码，不能强转 uint8_t 传给 mousekey_on。 */
+        register_code(kc);
+        unregister_code(kc);
     }
 }
 

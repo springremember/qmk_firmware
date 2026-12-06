@@ -285,7 +285,7 @@ TEST("H-2.3.2-15", "Visual Esc 丢弃未消费 count", visual_esc_clears_count) 
     ENTER_VISUAL();
     h_tap(POS_3);
     h_tap(POS_ESC);
-    EXPECT_KEYS("ESC");
+    EXPECT_KEYS("ESC LEFT"); /* §2.1.2 2026-12-06：Visual 退出补 Left 清宿主选中 */
     EXPECT_LAYER(1u << L_NORMAL);
     int m = h_mark();
     h_tap(POS_J);

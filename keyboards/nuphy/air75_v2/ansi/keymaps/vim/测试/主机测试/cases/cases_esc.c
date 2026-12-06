@@ -151,24 +151,24 @@ TEST("H-2.1.2-09", "32 位计时回绕：窗内判定不受 65.5s 回绕影响",
 /* ------------------------------------------------------------------------- */
 /* Visual / VLINE / 操作符                                                     */
 /* ------------------------------------------------------------------------- */
-TEST("H-2.1.2-05", "Visual Esc：退选区回 Normal，恰好 1 个 Esc", esc_visual) {
+TEST("H-2.1.2-05", "Visual Esc：退选区回 Normal，Esc + Left（清选中）", esc_visual) {
     SETUP_MAC();
     ENTER_VISUAL();
     EXPECT_LAYER(1u << L_VISUAL);
     int m = h_mark();
     h_tap(POS_ESC);
-    EXPECT_KEYS("ESC");
+    EXPECT_KEYS("ESC LEFT"); /* §2.1.2 2026-12-06：Visual 退出补 Left 清宿主选中 */;
     EXPECT_LAYER(1u << L_NORMAL);
     (void)m;
 }
 
-TEST("H-2.1.2-06", "VLINE Esc：退选区回 Normal，恰好 1 个 Esc", esc_vline) {
+TEST("H-2.1.2-06", "VLINE Esc：退选区回 Normal，Esc + Left（清选中）", esc_vline) {
     SETUP_MAC();
     ENTER_VLINE();
     EXPECT_LAYER(1u << L_VLINE);
     int m = h_mark();
     h_tap(POS_ESC);
-    EXPECT_KEYS("ESC");
+    EXPECT_KEYS("ESC LEFT"); /* §2.1.2 2026-12-06：VLINE 退出 Esc 后再补 Left 清宿主选中 */
     EXPECT_LAYER(1u << L_NORMAL);
     (void)m;
 }

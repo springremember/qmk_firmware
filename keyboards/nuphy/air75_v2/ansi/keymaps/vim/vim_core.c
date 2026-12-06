@@ -385,9 +385,11 @@ static void esc_event(uint16_t keycode, keyrecord_t *record) {
         return;
     }
 
-    /* Visual / VLINE：退选区回 Normal，补发 1 个 Esc */
+    /* Visual / VLINE：退选区回 Normal，补发 1 个 Esc（清宿主选区），
+     * 再补 1 个 Left（§2.1.2 2026-12-06：Visual 与 VLINE 都确保宿主取消选中）。 */
     if (mode == VIM_LAYER_VISUAL || mode == VIM_LAYER_VLINE) {
         vim_emit_key(KC_ESC);
+        vim_emit_key(KC_LEFT);
         clear_pending();
         layer_move(VIM_LAYER_NORMAL);
         return;
@@ -890,10 +892,12 @@ static bool visual_arrow(uint16_t kc, keyrecord_t *record, bool vline) {
             vline_dir = 0;
             vline_off += n;
             sel_shift_dir(KC_DOWN, n);
+            sel_end(); /* 活动端扩到行尾：短行→长行也能整行覆盖 */
         } else if (kc == KC_UP) {
             vline_dir = 1;
             vline_off -= n;
             sel_shift_dir(KC_UP, n);
+            sel_end(); /* 同上，向上扩选也覆盖整行 */
         }
         consume_self(record);
         return true;
@@ -1200,7 +1204,7 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
                 if (vline) {
                     /* 已在行选：Shift+V 无操作 */
                 } else {
-                    /* Visual → VLINE：扩选整行 */
+                    /* Visual → VLINE：扩选整行（行首 + Shift+End 选中当前行整行） */
                     sel_home();
                     sel_home();
                     sel_end();
@@ -1366,8 +1370,8 @@ static bool normal_handle(uint16_t kc, keyrecord_t *record) {
                 return true;
             case KC_V:
                 clear_count();
-                sel_home2();
-                sel_end();
+                sel_home2(); /* 行首 */
+                sel_end();   /* Shift+End：进入即选中当前行整行；移动后再补 End 覆盖长行 */
                 vline_dir = 0;
                 vline_off = 0;
                 visual_linear = false; /* 行选无 anchor 偏移模型（§2.3.1） */
