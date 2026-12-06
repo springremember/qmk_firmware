@@ -113,3 +113,22 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     (VIM_LAYER_VLINE == VIM_LAYER_FUNCTION) || (VIM_LAYER_MOUSE == VIM_LAYER_FUNCTION)
 #    error "qmk-vim-alt: 层号存在重复（0-4 与 8-15 必须两两不同）"
 #endif
+
+
+/* =====================================================================
+ * 鼠标指针移动与加速（README §4.2.1，2026-12-06 用户确认）
+ * 短按只走一次（MOVE_DELTA）；按住超过 DELAY 后按 INTERVAL 重复，
+ * 速度从 1 升到 MAX_SPEED（TIME_TO_MAX 后到顶）。
+ * 显式定义，不依赖 QMK 版本默认。
+ * ===================================================================== */
+#define MOUSEKEY_DELAY           10
+#define MOUSEKEY_INTERVAL        20
+#define MOUSEKEY_MOVE_DELTA      8
+#define MOUSEKEY_MAX_SPEED       10
+#define MOUSEKEY_TIME_TO_MAX     30
+
+#define MOUSEKEY_WHEEL_DELAY     10
+#define MOUSEKEY_WHEEL_INTERVAL  80
+#define MOUSEKEY_WHEEL_DELTA     1
+#define MOUSEKEY_WHEEL_MAX_SPEED 8
+#define MOUSEKEY_WHEEL_TIME_TO_MAX 40
