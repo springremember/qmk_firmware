@@ -40,6 +40,7 @@ static uint16_t arrow_to_ms(uint16_t kc) {
 }
 
 static uint8_t mouse_native_held; /* 原生处理（按钮/指针）的按住计数 */
+static uint16_t wheel_held;        /* 当前按住的滚轮码（0=无；press on / release off） */
 static uint8_t mouse_dir_mask;    /* 物理方向键映射的指针按住位（按 MS 码区分） */
 
 static uint8_t dir_bit(uint16_t ms) {
@@ -155,6 +156,13 @@ bool vim_mouse_process(uint16_t keycode, keyrecord_t *record) {
     }
 
     if (!pressed) {
+        if (wheel_held) {
+            /* 滚轮：release 时 off + 发送，停止滚动 */
+            mousekey_off((uint8_t)wheel_held);
+            mousekey_send();
+            wheel_held = 0;
+            return false;
+        }
         /* 原生 MS_* 的松开：更新按住计数，再交给 QMK 原生处理 */
         if (keycode == MS_BTN1 || keycode == MS_BTN2 || keycode == MS_BTN3 || keycode == MS_LEFT || keycode == MS_RGHT || keycode == MS_UP || keycode == MS_DOWN) {
             if (mouse_native_held > 0) mouse_native_held--;
@@ -188,7 +196,9 @@ bool vim_mouse_process(uint16_t keycode, keyrecord_t *record) {
     if (keycode == MS_LEFT || keycode == MS_DOWN || keycode == MS_UP || keycode == MS_RGHT) {
         if (shift && (keycode == MS_DOWN || keycode == MS_UP)) {
             uint16_t wheel = (keycode == MS_DOWN) ? MS_WHLD : MS_WHLU;
-            vim_mouse_scroll(wheel, 1);
+            wheel_held = wheel;
+            mousekey_on((uint8_t)wheel);
+            mousekey_send();
             vim_consume_push(row, col, VIM_REL_NONE, 0, VIM_LAYER_MOUSE);
             return false;
         }
