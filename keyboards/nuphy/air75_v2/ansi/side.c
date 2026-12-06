@@ -844,6 +844,13 @@ void side_led_show(void) {
      * Vim 关闭或未连接时仍走下面原厂逻辑（动画 + 链路指示）。 */
     extern bool vim_side_active(void);
     if (vim_side_active()) {
+        /* 方案 A：跳过侧灯动画帧；保留原厂右侧指示（§11.3：BAT_SHOW 电量依赖 bat_led_show）。
+         * 左灯由 keymap 的 housekeeping 后写 Vim 状态色。 */
+        bat_led_show();
+        sleep_sw_led_show();
+        sys_sw_led_show();
+        sys_led_show();
+        rf_led_show();
         if (timer_elapsed32(side_refresh_time) > 30) {
             side_refresh_time = timer_read32();
             side_rgb_refresh();
