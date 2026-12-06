@@ -31,7 +31,7 @@ IMPL_FILES = [
     "keymap.c", "vim_core.c", "vim_emit.c", "vim_mouse.c",
     "vim_lights.c", "vim.h", "config.h", "rules.mk",
 ]
-BIN_REL = os.path.join("交付", "nuphy_air75_v2_ansi_vim.bin")
+BIN_REL = "nuphy_air75_v2_ansi_vim.bin"
 
 
 def sh(cmd, cwd=None):
