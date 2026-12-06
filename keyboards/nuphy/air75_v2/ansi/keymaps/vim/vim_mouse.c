@@ -41,6 +41,7 @@ static uint16_t arrow_to_ms(uint16_t kc) {
 
 static uint8_t mouse_native_held; /* 原生处理（按钮/指针）的按住计数 */
 static uint16_t wheel_held;        /* 当前按住的滚轮码（0=无；press on / release off） */
+static uint16_t wheel_keycode;     /* 触发滚轮的按键码（MS_DOWN/MS_UP），用于 release 配对 */
 static uint8_t mouse_dir_mask;    /* 物理方向键映射的指针按住位（按 MS 码区分） */
 
 static uint8_t dir_bit(uint16_t ms) {
@@ -66,21 +67,6 @@ void vim_mouse_release_all(void) {
     if (active) mousekey_send();
     mouse_dir_mask    = 0;
     mouse_native_held = 0;
-}
-
-void vim_mouse_scroll(uint16_t kc, uint8_t n) {
-    if (n == 0) n = 1;
-    for (uint8_t i = 0; i < n; i++) {
-        /* §4.3：MS_WHL* = QK_MOUSE_WHEEL_UP/DOWN（0xD9/0xDA，uint8_t 内无截断），
-         * mousekey_on/off 按 QK_MOUSE 值处理；on/send 与 off/send 之间需间隔，
-         * 否则主机只收到合并后的清零报告（滚轮失效）。 */
-        mousekey_on((uint8_t)kc);
-        mousekey_send();
-        wait_ms(2);
-        mousekey_off((uint8_t)kc);
-        mousekey_send();
-        wait_ms(2);
-    }
 }
 
 void vim_mouse_enter(void) {
@@ -156,10 +142,17 @@ bool vim_mouse_process(uint16_t keycode, keyrecord_t *record) {
     }
 
     if (!pressed) {
-        if (wheel_held) {
-            /* 滚轮：release 时 off（发送由 QMK mousekey_task 统一完成，与原生一致） */
+        if (wheel_held && keycode == wheel_keycode) {
+            /* 滚轮：只按配对键 release 才停（避免任意键 release 误停/吞键） */
             mousekey_off((uint8_t)wheel_held);
             wheel_held = 0;
+            wheel_keycode = 0;
+            /* 物理 Shift 仍按着则恢复宿主 Shift（press 时被临时摘掉） */
+            uint8_t sh = vim_mods_effective() & (MOD_BIT_LSHIFT | MOD_BIT_RSHIFT);
+            if (sh) {
+                add_mods(sh);
+                send_keyboard_report();
+            }
             return false;
         }
         /* 原生 MS_* 的松开：更新按住计数，再交给 QMK 原生处理 */
@@ -196,7 +189,14 @@ bool vim_mouse_process(uint16_t keycode, keyrecord_t *record) {
         if (shift && (keycode == MS_DOWN || keycode == MS_UP)) {
             uint16_t wheel = (keycode == MS_DOWN) ? MS_WHLD : MS_WHLU;
             wheel_held = wheel;
-            mousekey_on((uint8_t)wheel);  /* 只 on，不 send：发送由 mousekey_task 完成 */
+            wheel_keycode = keycode;
+            /* 宿主把 Shift+纵向滚轮当横向滚动：滚轮期间临时摘掉宿主 Shift */
+            uint8_t sh = get_mods() & (MOD_BIT_LSHIFT | MOD_BIT_RSHIFT);
+            if (sh) {
+                del_mods(sh);
+                send_keyboard_report();
+            }
+            mousekey_on((uint8_t)wheel);  /* 只 on，不 send：发送由 QMK 完成 */
             /* 不压消费栈：release 未命中 → 继续到本函数 !pressed 分支做 off */
             return false;
         }
