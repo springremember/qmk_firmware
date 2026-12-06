@@ -71,10 +71,13 @@ TEST("H-4.2-04", "Shift+J/K = 滚轮下/上；Shift+h/l 仍是指针", mouse_scr
     ENTER_MOUSE();
     h_press(POS_LSFT);
     int m = h_mark();
-    h_tap(POS_J);
-    EXPECT_MOUSE("MS_WHLD");
-    h_tap(POS_K);
-    EXPECT_MOUSE("MS_WHLU");
+    h_press(POS_J);
+    H_CHECK(h_mouse_v() == -1); /* press on：滚轮下（发送由 mousekey_task） */
+    h_release(POS_J);
+    H_CHECK(h_mouse_v() == 0);  /* release off */
+    h_press(POS_K);
+    H_CHECK(h_mouse_v() == 1);  /* 滚轮上 */
+    h_release(POS_K);
     h_tap(POS_H);
     EXPECT_MOUSE("MS_LEFT");
     h_tap(POS_L);
@@ -216,16 +219,11 @@ TEST("H-4.3-01", "鼠标 Shift+J/K 同 scan：raw 补判为滚轮（不是字符
     ENTER_MOUSE();
     h_raw_set(POS_LSFT, true); /* raw 已有 Shift，影子还没有 */
     h_press(POS_J);
+    H_CHECK(h_mouse_v() != 0); /* press 即滚轮（raw 补判 Shift） */
     h_press(POS_LSFT);
     h_release(POS_J);
     h_release(POS_LSFT);
     EXPECT_LAYER(1u << L_MOUSE);
-    bool wheel = false;
-    for (int i = 0; i < h_frame_count(); i++) {
-        const frame_t *f = h_frame(i);
-        if (f->type == FRAME_MOUSE && f->v != 0) wheel = true;
-    }
-    H_CHECK(wheel);
     for (int i = 0; i < h_frame_count(); i++) {
         const frame_t *f = h_frame(i);
         if (f->type == FRAME_KBD && f->keys[0] != 0) h_fail("鼠标 Shift+J 发出了键盘字符 0x%02X", f->keys[0]);

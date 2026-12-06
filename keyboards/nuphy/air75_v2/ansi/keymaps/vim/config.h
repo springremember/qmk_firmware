@@ -121,10 +121,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * 速度从 1 升到 MAX_SPEED（TIME_TO_MAX 后到顶）。
  * 显式定义，不依赖 QMK 版本默认。
  * ===================================================================== */
-#define MOUSEKEY_DELAY           10
-#define MOUSEKEY_INTERVAL        20
+#define MOUSEKEY_DELAY           8
+#define MOUSEKEY_INTERVAL        10
 #define MOUSEKEY_MOVE_DELTA      2
-#define MOUSEKEY_MAX_SPEED       10
+#define MOUSEKEY_MAX_SPEED       12
 #define MOUSEKEY_TIME_TO_MAX     30
 
 #define MOUSEKEY_WHEEL_DELAY     10

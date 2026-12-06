@@ -157,9 +157,8 @@ bool vim_mouse_process(uint16_t keycode, keyrecord_t *record) {
 
     if (!pressed) {
         if (wheel_held) {
-            /* 滚轮：release 时 off + 发送，停止滚动 */
+            /* 滚轮：release 时 off（发送由 QMK mousekey_task 统一完成，与原生一致） */
             mousekey_off((uint8_t)wheel_held);
-            mousekey_send();
             wheel_held = 0;
             return false;
         }
@@ -197,9 +196,8 @@ bool vim_mouse_process(uint16_t keycode, keyrecord_t *record) {
         if (shift && (keycode == MS_DOWN || keycode == MS_UP)) {
             uint16_t wheel = (keycode == MS_DOWN) ? MS_WHLD : MS_WHLU;
             wheel_held = wheel;
-            mousekey_on((uint8_t)wheel);
-            mousekey_send();
-            vim_consume_push(row, col, VIM_REL_NONE, 0, VIM_LAYER_MOUSE);
+            mousekey_on((uint8_t)wheel);  /* 只 on，不 send：发送由 mousekey_task 完成 */
+            /* 不压消费栈：release 未命中 → 继续到本函数 !pressed 分支做 off */
             return false;
         }
         mouse_native_held++;

@@ -695,6 +695,8 @@ uint8_t h_host_mods(void) { return g_last_sent.mods; }
 
 bool h_key_down(uint8_t kc) { return is_key_pressed(kc); }
 
+int h_mouse_v(void) { return mouse_v; }
+
 uint8_t h_mouse_buttons(void) { return mouse_buttons; }
 
 const char *h_frame_str(const frame_t *f, char *buf, int bufsz) {

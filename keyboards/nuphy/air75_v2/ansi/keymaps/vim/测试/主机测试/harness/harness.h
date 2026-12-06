@@ -96,6 +96,7 @@ void            h_frames_clear(void);
 uint8_t         h_host_mods(void);   /* 最近一次键盘报告的修饰 */
 bool            h_key_down(uint8_t kc);
 uint8_t         h_mouse_buttons(void);
+int             h_mouse_v(void); /* 当前滚轮状态（mousekey_on/off 记录） */
 
 /* ------------------------------------------------------------------------- */
 /* 帧级断言（全部为「从 mark 起」的断言）                                      */
