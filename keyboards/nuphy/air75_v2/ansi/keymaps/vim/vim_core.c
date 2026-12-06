@@ -1056,10 +1056,12 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
                     vline_dir = 0;
                     vline_off += vn;
                     sel_shift_dir(KC_DOWN, vn);
+                    sel_end(); /* 活动端扩到行尾：短行→长行整行覆盖 */
                 } else {
                     vline_dir = 1;
                     vline_off -= vn;
                     sel_shift_dir(KC_UP, vn);
+                    sel_end(); /* 同上（向上扩选） */
                 }
             }
             clear_count();
@@ -1077,6 +1079,7 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
                 vline_dir = 0;
                 vline_off += n_of_count();
                 sel_shift_dir(KC_DOWN, n_of_count());
+                sel_end(); /* 行选移动后补行尾 */
             } else {
                 sel_word(KC_RGHT, n_of_count());
                 visual_linear = false;
@@ -1090,6 +1093,7 @@ static bool visual_handle(uint16_t kc, keyrecord_t *record, bool vline) {
                 vline_dir = 1;
                 vline_off -= n_of_count();
                 sel_shift_dir(KC_UP, n_of_count());
+                sel_end(); /* 行选移动后补行尾 */
             } else {
                 uint8_t bn = n_of_count();
                 sel_word(KC_LEFT, bn);

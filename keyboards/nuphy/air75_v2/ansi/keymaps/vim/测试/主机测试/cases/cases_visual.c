@@ -207,15 +207,17 @@ TEST("H-2.4.2-02", "VLINE w/e = Shift+↓；b = Shift+↑；j/k = Shift+↓/↑"
     ENTER_VLINE();
     int m = h_mark();
     h_tap(POS_W); h_tap(POS_E); h_tap(POS_B);
-    EXPECT_KEYS("LSFT+DOWN LSFT+DOWN LSFT+UP");
+    EXPECT_KEYS("LSFT+DOWN LSFT+END LSFT+DOWN LSFT+END LSFT+UP LSFT+END");
     h_tap(POS_J);
     h_tap(POS_K);
-    EXPECT_KEYS("LSFT+DOWN LSFT+UP");
+    EXPECT_KEYS("LSFT+DOWN LSFT+END LSFT+UP LSFT+END");
+    /* 2026-12-06：行选移动后必须补 Shift+End（活动端到行尾，覆盖长行） */
+    H_CHECK(h_has_chord_since(m, MOD_BIT_LSHIFT, KC_END));
     (void)m;
     h_tap(POS_3);
     m = h_mark();
     h_tap(POS_J);
-    EXPECT_KEYS("LSFT+DOWN LSFT+DOWN LSFT+DOWN");
+    EXPECT_KEYS("LSFT+DOWN LSFT+DOWN LSFT+DOWN LSFT+END");
     (void)m;
 }
 
