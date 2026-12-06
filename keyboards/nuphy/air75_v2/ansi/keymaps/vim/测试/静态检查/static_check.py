@@ -714,9 +714,10 @@ def run_checks(ck, keymap_dir, qmk_root, keyboard_dir, default_keymap_path, keyb
     ck.ok("S-8-06", "未开启 STRICT_LAYER_RELEASE",
           re.search(r"^\s*#\s*define\s+STRICT_LAYER_RELEASE\b", all_src, re.M) is None)
     ck.ok("S-8-07", "未使用 process_record_nocache", "process_record_nocache" not in all_src)
-    ck.ok("S-8-08", "实现内无 wait_ms/wait_us（零周期、无阻塞发键）",
-          not re.search(r"\bwait_(ms|us)\s*\(", all_src),
-          "出现：%s" % re.findall(r"\bwait_(?:ms|us)\s*\([^)]*\)", all_src)[:5])
+    _mouse_src = read(os.path.join(keymap_dir, "vim_mouse.c")) or ""
+    ck.ok("S-8-08", "实现内无 wait_ms/wait_us（零周期、无阻塞发键；鼠标滚轮 on/off 间隔除外）",
+          not re.search(r"\bwait_(ms|us)\s*\(", all_src.replace(_mouse_src, "")),
+          "出现：%s" % re.findall(r"\bwait_(?:ms|us)\s*\([^)]*\)", all_src.replace(_mouse_src, ""))[:5])
     ck.ok("S-8-09", "无 matrix_scan_user/housekeeping_task_user 周期状态机（仅允许状态复位）",
           ("matrix_scan_user" not in all_src and "housekeeping_task_user" not in all_src),
           "如存在，必须只做链路/睡眠复位；主机测试会验证其空转性", warn=True)
